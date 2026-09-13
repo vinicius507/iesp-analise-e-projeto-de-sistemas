@@ -58,10 +58,6 @@ O cliente pode recuperar sua senha usando o seu e-mail.
 
 O agente deve poder informar o cliente sobre políticas do hotel.
 
-### RF-014: Gestão de Reservas
-
-O agente deve poder gerenciar reservas do usuário.
-
 ## Requisitos Não Funcionais
 
 ### RNF-001: Tempo de Resposta
@@ -147,4 +143,3 @@ As sessões do chat devem expirar após um período de inatividade de 30 minutos
 | RF-011    | Importante |
 | RF-012    | Importante |
 | RF-013    | Importante |
-| RF-014    | Importante |
