@@ -1,0 +1,62 @@
+usecase-beta
+  actor Cliente
+  actor Recepcionista
+  actor SistemaPagamento("Sistema de Pagamento") @{ type: hollow }
+  actor ServicoEmail("Serviço de E-mail") @{ type: hollow }
+  actor AgenteIA("Agente IA") @{ type: hollow }
+
+  systemBoundary PlataformaBARA ["Plataforma BA'RA Hotel"]
+
+    C001("C-001: Cadastrar-se no Sistema")
+    C002("C-002: Autenticar-se no Sistema")
+    C003("C-003: Recuperar Senha")
+    C004("C-004: Consultar Catálogo de Acomodações")
+    C005("C-005: Reservar Acomodação")
+    C006("C-006: Realizar Pagamento")
+    C007("C-007: Receber Confirmação de Reserva")
+    C008("C-008: Consultar Reservas")
+    C009("C-009: Cancelar Reserva")
+    C010("C-010: Consultar Reservas dos Hóspedes")
+    C011("C-011: Confirmar Reserva")
+    C012("C-012: Cancelar Reserva de Hóspede")
+    C013("C-013: Realizar Check-in")
+    C014("C-014: Realizar Check-out")
+    C015("C-015: Consultar Acomodações via Agente IA")
+    C016("C-016: Consultar Políticas via Agente IA")
+    C017("C-017: Consultar Atrações Turísticas via Agente IA")
+    C018("C-018: Escalar Atendimento para Humano")
+
+  end
+
+  Cliente --> C001
+  Cliente --> C002
+  Cliente --> C004
+  Cliente --> C005
+  Cliente --> C008
+  Cliente --> C009
+  Cliente --> C015
+  Cliente --> C016
+  Cliente --> C017
+
+  Recepcionista --> C010
+  Recepcionista --> C011
+  Recepcionista --> C012
+  Recepcionista --> C013
+  Recepcionista --> C014
+
+  C006 --> SistemaPagamento
+  C003 --> ServicoEmail
+  C007 --> ServicoEmail
+
+  AgenteIA --> C015
+  AgenteIA --> C016
+  AgenteIA --> C017
+  AgenteIA --> C018
+  C018 --> Recepcionista
+
+  C005 ..> : include C006
+  C006 ..> : include C007
+  C011 ..> : include C007
+
+  C003 ..> : extend C002
+  C009 ..> : extend C008

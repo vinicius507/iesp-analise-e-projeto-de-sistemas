@@ -2,81 +2,117 @@
 
 ## Contexto
 
-O dono do BA'RA Hotel, Hulk, percebeu que sua equipe de atendimento estava sendo afogada com um grande volume de atendimentos. Ele solicitou o desenvolvimento de um agente de IA concierge com objetivo de otimizar o processo de reserva das acomodações para auxiliar a equipe de atendimento.
+O dono do BA'RA Hotel, Hulk, percebeu que sua equipe de atendimento estava
+sendo sobrecarregada com um grande volume de solicitações de reservas. Ele
+solicitou o desenvolvimento de uma plataforma web de reservas que permita aos
+hóspedes consultar acomodações, realizar reservas e efetuar pagamentos de forma
+autônoma, além de oferecer ao recepcionista ferramentas para gerenciar as
+reservas e o fluxo de hóspedes.
 
 ## Requisitos Funcionais
 
-### RF-001: Consulta de Acomodações
+### RF-001: Catálogo de Acomodações
 
-O agente deve poder informar ao cliente sobre as amenidades e acomodações do hotel.
+O sistema deve exibir um catálogo de acomodações com descrição, fotos,
+capacidade e preço por diária.
 
-### RF-002: Reserva de Acomodações
+### RF-002: Reserva de Acomodação
 
-O agente pode reservar acomodações para o cliente mediante quantidade de hóspedes e disponibilidade.
+O cliente deve poder reservar acomodações selecionando datas de check-in e
+check-out, com cálculo automático do valor da estadia, mediante
+disponibilidade.
 
-### RF-003: Pagamento via Chat
+### RF-003: Pagamento via PIX
 
-O sistema deve permitir o pagamento do cliente através do chat.
+O cliente deve poder efetuar o pagamento da reserva via PIX.
 
-### RF-004: Guia Turístico
+### RF-004: Consulta de Reservas
 
-O agente deve ser capaz de compartilhar com o cliente informações sobre atrações turísticas e serviços essenciais próximos ao hotel.
+O cliente deve poder consultar suas reservas.
 
-### RF-005: Citação de Fontes
-
-O agente deverá fornecer referências bibliográficas para suas fontes (e.g. mostrar descrição de acomodação referenciada na resposta).
-
-### RF-006: Destaque na Página
-
-O agente deverá ter a autonomia de fazer marcações para o cliente acompanhar a sua navegação (i.e. highlight na landing page).
-
-### RF-007: Gestão de Reservas
-
-O agente deve poder gerenciar reservas do usuário.
-
-### RF-008: Cadastro de Cliente
+### RF-005: Cadastro de Cliente
 
 O cliente deve poder se registrar no sistema.
 
-### RF-009: Autenticação
+### RF-006: Autenticação
 
 O cliente deve poder se autenticar no sistema.
 
-### RF-010: Pagamento PIX
+### RF-007: Recuperação de Senha
 
-O cliente deve poder pagar no PIX.
+O cliente deve poder recuperar sua senha via e-mail.
 
-### RF-011: Escalonamento Humano
+### RF-008: Confirmação de Reserva
 
-O agente pode escalar o atendimento para um atendente humano.
+O sistema deve enviar confirmação de reserva por e-mail ao cliente.
 
-### RF-012: Recuperação de Senha
+### RF-009: Cancelamento de Reserva
 
-O cliente pode recuperar sua senha usando o seu e-mail.
+O cliente deve poder cancelar suas reservas.
 
-### RF-013: Políticas do Hotel
+### RF-010: Consulta de Reservas pelo Recepcionista
 
-O agente deve poder informar o cliente sobre políticas do hotel.
+O recepcionista deve poder visualizar as reservas dos hóspedes.
+
+### RF-011: Confirmação de Reserva pelo Recepcionista
+
+O recepcionista deve poder confirmar reservas dos hóspedes.
+
+### RF-012: Cancelamento de Reserva pelo Recepcionista
+
+O recepcionista deve poder cancelar reservas dos hóspedes.
+
+### RF-013: Check-in
+
+O recepcionista deve poder realizar o check-in dos hóspedes.
+
+### RF-014: Check-out
+
+O recepcionista deve poder realizar o check-out dos hóspedes.
+
+### RF-015: Consulta de Acomodações via Agente IA
+
+O agente de IA deve poder informar o cliente sobre as acomodações e amenidades
+do hotel.
+
+### RF-016: Consulta de Políticas via Agente IA
+
+O agente de IA deve poder informar o cliente sobre as políticas do hotel.
+
+### RF-017: Guia Turístico via Agente IA
+
+O agente de IA deve ser capaz de compartilhar com o cliente informações sobre
+atrações turísticas e serviços essenciais próximos ao hotel.
+
+### RF-018: Citação de Fontes
+
+O agente de IA deve fornecer referências para as fontes utilizadas em suas
+respostas.
+
+### RF-019: Escalonamento Humano
+
+O agente de IA deve poder escalar o atendimento para um atendente humano.
 
 ## Requisitos Não Funcionais
 
-### RNF-001: Tempo de Resposta
+### RNF-001: Tempo de Resposta do Agente
 
 **Tipo:** Desempenho
 
-O agente deve responder o usuário dentro de um período de no máximo 5 segundos.
+O agente de IA deve responder ao cliente em no máximo 5 segundos.
 
 ### RNF-002: Dados Reais
 
 **Tipo:** Confiabilidade
 
-O agente deve utilizar dados reais para basear suas respostas.
+O sistema deve utilizar dados reais para basear suas informações.
 
 ### RNF-003: Privacidade de Dados
 
 **Tipo:** Segurança
 
-O agente não deve ter acesso aos dados pessoais dos clientes.
+O sistema deve restringir o acesso a dados pessoais conforme o princípio do
+menor privilégio.
 
 ### RNF-004: Alta Disponibilidade
 
@@ -88,7 +124,8 @@ O sistema deve estar disponível 99,9% do tempo em um período de 365 dias.
 
 **Tipo:** Confiabilidade
 
-O sistema deve ter mecanismo de fallback caso o provedor fique indisponível.
+O sistema deve ter mecanismo de fallback caso o provedor de IA fique
+indisponível.
 
 ### RNF-006: Escalabilidade
 
@@ -118,13 +155,14 @@ A interface deve ser mobile first.
 
 **Tipo:** Conformidade
 
-O sistema deve estar conforme a LGPD.
+O sistema deve estar em conformidade com a LGPD.
 
 ### RNF-011: Expiração de Sessão do Chat
 
 **Tipo:** Segurança
 
-As sessões do chat devem expirar após um período de inatividade de 30 minutos.
+As sessões do chat com o agente de IA devem expirar após 30 minutos de
+inatividade.
 
 ## Priorização
 
@@ -133,13 +171,19 @@ As sessões do chat devem expirar após um período de inatividade de 30 minutos
 | RF-001    | Importante |
 | RF-002    | Importante |
 | RF-003    | Importante |
-| RF-004    | Desejável  |
-| RF-005    | Desejável  |
-| RF-006    | Essencial  |
-| RF-007    | Importante |
-| RF-008    | Importante |
-| RF-009    | Importante |
-| RF-010    | Importante |
-| RF-011    | Importante |
-| RF-012    | Importante |
-| RF-013    | Importante |
+| RF-004    | Importante |
+| RF-005    | Importante |
+| RF-006    | Importante |
+| RF-007    | Desejável  |
+| RF-008    | Desejável  |
+| RF-009    | Desejável  |
+| RF-010    | Desejável  |
+| RF-011    | Desejável  |
+| RF-012    | Desejável  |
+| RF-013    | Desejável  |
+| RF-014    | Desejável  |
+| RF-015    | Essencial  |
+| RF-016    | Essencial  |
+| RF-017    | Essencial  |
+| RF-018    | Essencial  |
+| RF-019    | Essencial  |
