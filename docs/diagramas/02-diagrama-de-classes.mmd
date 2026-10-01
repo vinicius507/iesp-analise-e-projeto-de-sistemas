@@ -1,0 +1,137 @@
+classDiagram
+    direction TB
+
+    class Usuario {
+        <<abstract>>
+        -nome: String
+        -email: String
+        -senha: String
+        -telefone: String
+    }
+
+    class Cliente {
+        -cpf: String
+        +solicitarReserva()
+        +consultarReservas()
+        +iniciarConversa()
+    }
+
+    class Recepcionista {
+        +assumirConversa(conversa)
+    }
+
+    class TipoAcomodacao {
+        -nome: String
+        -descricao: String
+        -capacidade: int
+        -precoDiaria: decimal
+        -amenidades: String[]
+        -fotos: String[]
+    }
+
+    class Acomodacao {
+        -numero: int
+        -andar: int
+        +verificarDisponibilidade(dataCheckIn, dataCheckOut)
+    }
+
+    class Reserva {
+        -/valorTotal: decimal
+        -status: StatusReserva
+        -dataCriacao: Date
+        +calcularValorTotal()
+        +confirmar()
+        +cancelar()
+    }
+
+    class ItemReserva {
+        -dataCheckIn: Date
+        -dataCheckOut: Date
+        -/valorParcial: decimal
+        -status: StatusItemReserva
+        +calcularValorParcial()
+        +realizarCheckIn()
+        +realizarCheckOut()
+    }
+
+    class Fatura {
+        -valorTotal: decimal
+        -dataEmissao: Date
+        -status: StatusFatura
+        +emitir()
+        +cancelar()
+    }
+
+    class Pagamento {
+        -valor: decimal
+        -codigoPix: String
+        -status: StatusPagamento
+        -dataHora: DateTime
+        +gerarCodigoPix()
+        +confirmar()
+    }
+
+    class Conversa {
+        -dataInicio: DateTime
+        -status: StatusConversa
+        -dataExpiracao: DateTime
+        +iniciar()
+        +encerrar()
+        +escalarParaHumano()
+    }
+
+    class StatusReserva {
+        <<enumeration>>
+        PENDENTE
+        CONFIRMADA
+        CANCELADA
+    }
+
+    class StatusItemReserva {
+        <<enumeration>>
+        AGUARDANDO
+        CHECK_IN
+        CHECK_OUT
+    }
+
+    class StatusFatura {
+        <<enumeration>>
+        EMITIDA
+        PAGA
+        CANCELADA
+    }
+
+    class StatusPagamento {
+        <<enumeration>>
+        AGUARDANDO
+        CONFIRMADO
+        EXPIRADO
+    }
+
+    class StatusConversa {
+        <<enumeration>>
+        ATIVA
+        ESCALADA
+        ENCERRADA
+        EXPIRADA
+    }
+
+    Usuario <|-- Cliente
+    Usuario <|-- Recepcionista
+
+    Cliente "1" -- "0..*" Reserva : solicita
+    Cliente "1" *-- "0..*" Conversa : mantém
+    Recepcionista "0..*" -- "0..*" Reserva : gerencia
+    Recepcionista "0..1" -- "0..*" Conversa : assume
+
+    Acomodacao "0..*" -- "1" TipoAcomodacao : pertence a
+    Reserva "1" *-- "1..*" ItemReserva : contém
+    ItemReserva "0..*" -- "1" Acomodacao : refere-se a
+    Reserva "1" *-- "1" Fatura : gera
+    Fatura "1" *-- "0..*" Pagamento : recebe
+
+    Reserva ..> StatusReserva : usa
+    ItemReserva ..> StatusItemReserva : usa
+    Fatura ..> StatusFatura : usa
+    Pagamento ..> StatusPagamento : usa
+    Conversa ..> StatusConversa : usa
