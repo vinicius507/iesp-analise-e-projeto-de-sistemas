@@ -6,17 +6,21 @@ classDiagram
         -nome: String
         -email: String
         -senha: String
-        -telefone: String
     }
 
     class Cliente {
-        -cpf: String
         +solicitarReserva()
         +consultarReservas()
+        +cancelarReserva(reserva)
         +iniciarConversa()
     }
 
     class Recepcionista {
+        +consultarReservas()
+        +confirmarReserva(reserva)
+        +cancelarReserva(reserva)
+        +realizarCheckIn(reserva)
+        +realizarCheckOut(reserva)
         +assumirConversa(conversa)
     }
 
@@ -31,53 +35,55 @@ classDiagram
 
     class Acomodacao {
         -numero: int
-        -andar: int
-        +verificarDisponibilidade(dataCheckIn, dataCheckOut)
     }
 
     class Reserva {
-        -/valorTotal: decimal
         -status: StatusReserva
+        -/valorTotal: decimal
+        -dataCheckIn: Date
+        -dataCheckOut: Date
         -dataCriacao: Date
         +calcularValorTotal()
         +confirmar()
         +cancelar()
-    }
-
-    class ItemReserva {
-        -dataCheckIn: Date
-        -dataCheckOut: Date
-        -/valorParcial: decimal
-        -status: StatusItemReserva
-        +calcularValorParcial()
         +realizarCheckIn()
         +realizarCheckOut()
     }
 
-    class Fatura {
-        -valorTotal: decimal
-        -dataEmissao: Date
-        -status: StatusFatura
-        +emitir()
-        +cancelar()
-    }
-
     class Pagamento {
-        -valor: decimal
-        -codigoPix: String
+        <<interface>>
         -status: StatusPagamento
+        -valor: decimal
         -dataHora: DateTime
-        +gerarCodigoPix()
         +confirmar()
     }
 
+    class PagamentoPix {
+        +confirmar()
+        +gerarCobranca()
+    }
+
+    class CobrancaPix {
+        -codigo: String
+        -dataExpiracao: DateTime
+        -status: StatusCobrancaPix
+    }
+
     class Conversa {
-        -dataInicio: DateTime
         -status: StatusConversa
+        -dataInicio: DateTime
         -dataExpiracao: DateTime
         +iniciar()
         +encerrar()
         +escalarParaHumano()
+        +enviarMensagem(mensagem)
+    }
+
+    class Mensagem {
+        -conteudo: String
+        -remetente: TipoRemetente
+        -dataHora: DateTime
+        -referencias: String[]
     }
 
     class StatusReserva {
@@ -85,27 +91,21 @@ classDiagram
         PENDENTE
         CONFIRMADA
         CANCELADA
-    }
-
-    class StatusItemReserva {
-        <<enumeration>>
-        AGUARDANDO
-        CHECK_IN
-        CHECK_OUT
-    }
-
-    class StatusFatura {
-        <<enumeration>>
-        EMITIDA
-        PAGA
-        CANCELADA
+        CHECK_IN_REALIZADO
+        CHECK_OUT_REALIZADO
     }
 
     class StatusPagamento {
         <<enumeration>>
         AGUARDANDO
         CONFIRMADO
-        EXPIRADO
+    }
+
+    class StatusCobrancaPix {
+        <<enumeration>>
+        ATIVA
+        PAGA
+        EXPIRADA
     }
 
     class StatusConversa {
@@ -116,22 +116,36 @@ classDiagram
         EXPIRADA
     }
 
+    class TipoRemetente {
+        <<enumeration>>
+        CLIENTE
+        AGENTE_IA
+        RECEPCIONISTA
+    }
+
     Usuario <|-- Cliente
     Usuario <|-- Recepcionista
 
     Cliente "1" -- "0..*" Reserva : solicita
-    Cliente "1" *-- "0..*" Conversa : mantém
-    Recepcionista "0..*" -- "0..*" Reserva : gerencia
+    Cliente "1" -- "0..*" Conversa : participa
     Recepcionista "0..1" -- "0..*" Conversa : assume
+    Recepcionista ..> Reserva : confirma, cancela, registra check-in/out
 
-    Acomodacao "0..*" -- "1" TipoAcomodacao : pertence a
-    Reserva "1" *-- "1..*" ItemReserva : contém
-    ItemReserva "0..*" -- "1" Acomodacao : refere-se a
-    Reserva "1" *-- "1" Fatura : gera
-    Fatura "1" *-- "0..*" Pagamento : recebe
+    TipoAcomodacao "1" -- "0..*" Acomodacao : descreve
+    Reserva "0..*" -- "1" Acomodacao : reserva
+
+    Reserva "1" -- "0..1" Pagamento : é paga por
+    Pagamento <|.. PagamentoPix
+    PagamentoPix "1" *-- "1..*" CobrancaPix : gera
+
+    Conversa "1" *-- "0..*" Mensagem : contém
 
     Reserva ..> StatusReserva : usa
-    ItemReserva ..> StatusItemReserva : usa
-    Fatura ..> StatusFatura : usa
     Pagamento ..> StatusPagamento : usa
+    CobrancaPix ..> StatusCobrancaPix : usa
     Conversa ..> StatusConversa : usa
+    Mensagem ..> TipoRemetente : usa
+
+    note for Reserva "Restrição: não pode haver duas reservas<br>não canceladas para a mesma Acomodação<br>com períodos sobrepostos (RF-002)"
+    note for Pagamento "Ponto de extensão: hoje só PIX (RF-003)"
+    note for Mensagem "Ordenadas por dataHora.<br>referencias só quando o remetente<br>é AGENTE_IA (RF-018)"
