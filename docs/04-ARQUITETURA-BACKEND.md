@@ -110,6 +110,12 @@ Uma migration temporária foi utilizada apenas para validar geração, upgrade, 
 
 Ruff não substitui testes nem verificação estática de tipos. Um verificador de tipos não faz parte desta entrega.
 
+## Decisões aceitas para a próxima entrega
+
+A [issue #1](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/issues/1) especifica autenticação e a mudança do prefixo da API para `/api`, incluindo `/api/health`. Até sua implementação, o contrato descrito acima permanece o estado atual. Os trade-offs estão nos ADRs de [JWTs stateless](adr/0001-autenticacao-jwt-stateless.md) e [cookies na mesma origem](adr/0002-autenticacao-exclusiva-por-cookies.md).
+
+A entrega assume um único processo, com SlowAPI em memória: limites por IP configuráveis de 5/minuto no login, 3/hora no cadastro e 30/minuto no refresh, retornando 429 e Retry-After. Contadores reiniciam com o processo e não são compartilhados. Múltiplos workers/réplicas exigirão armazenamento compartilhado ou limitação no proxy; não confiar em headers de encaminhamento de fontes não confiáveis.
+
 ## Limites e continuidade
 
 Permanecem fora desta etapa: funcionalidades de negócio, autenticação, esquema completo, extensões antecipadas e `CONTRIBUTING.md`. As decisões de negócio pendentes continuam registradas no modelo lógico; esta base não as resolve implicitamente.

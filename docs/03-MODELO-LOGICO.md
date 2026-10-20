@@ -10,6 +10,14 @@ Modelo acadêmico com **18 tabelas**, em terceira forma normal (3FN) sob as prem
 
 Este documento não é uma migração SQL. No ERD, `PK`, `FK` e `UK` indicam chave primária, estrangeira e unicidade individual. Vários atributos marcados como PK formam uma chave composta. Unicidades compostas adicionais são descritas adiante. Campos são obrigatórios salvo indicação de opcionalidade. `numeric` monetário significa `numeric(12,2)`, em reais; `vector` será `vector(D)` após escolher o modelo de embeddings. Datas de estadia usam `date`; instantes usam `timestamptz`.
 
+### Entrega incremental de autenticação
+
+A [issue #1](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/issues/1) define a primeira migração: usuário com UUID, e-mail único sem distinção de caixa, hash de senha, `criado_em` e `atualizado_em`. Nome, perfil, idioma e desativação ficam fora dessa entrega; as regras abaixo continuam sendo o modelo futuro, não o schema inicial. Não há autorização diferenciada de Cliente e Recepcionista nesta etapa.
+
+Usar `criado_em` e `atualizado_em` nas tabelas que necessitem acompanhar criação e atualização, com instantes em UTC e fuso horário. Não duplicar esses campos em recursos especializados quando pertencerem à entidade generalizada; fatos históricos e registros especializados mantêm sua semântica própria de tempo. Esta convenção não antecipa migrações das demais tabelas.
+
+A autenticação adota [JWTs sem estado de sessões](adr/0001-autenticacao-jwt-stateless.md) e [cookies na mesma origem](adr/0002-autenticacao-exclusiva-por-cookies.md). Essas decisões estão aceitas, mas sua implementação permanece na issue.
+
 ## 2. Premissas e simplificações
 
 1. Um hotel, uma moeda e uma acomodação física por reserva. Tipo de acomodação reúne características comuns; acomodação identifica a unidade reservável.
