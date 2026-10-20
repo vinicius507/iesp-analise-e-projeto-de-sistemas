@@ -33,7 +33,7 @@ Identificadores de domínio devem estar em português, seguindo o [glossário](.
 A árvore de dependências é construída pelo FastAPI:
 
 ```text
-Route → Depends(Service) → Depends(Repository) → SessionDependency
+Route → Depends(Service) → Depends(Repository) → DatabaseSession
 ```
 
 - O repository é uma classe que recebe a sessão no `__init__` e expõe métodos de acesso ao banco.
