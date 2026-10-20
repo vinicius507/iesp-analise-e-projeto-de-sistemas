@@ -5,7 +5,7 @@ setup:
 	uv run --locked pre-commit install
 
 dev:
-	uv run --locked uvicorn bara_hotel.app:create_app --factory --reload
+	uv run --locked fastapi dev --entrypoint bara_hotel.app:create_app
 
 db-up:
 	docker compose up -d --wait
