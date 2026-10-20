@@ -1,0 +1,117 @@
+# Base do backend
+
+Decisões confirmadas na definição da infraestrutura e atualizadas após a adoção de dependências por classe.
+
+## Escopo
+
+A entrega estabelece a infraestrutura executável, sem implementar funcionalidades de negócio ou antecipar as 18 tabelas do [modelo lógico](03-MODELO-LOGICO.md).
+
+Stack: Python 3.15, FastAPI, Pydantic, Pydantic Settings, SQLAlchemy assíncrono, Psycopg 3 e PostgreSQL 18. Dependências e comandos Python são gerenciados com `uv`; `uv.lock` é versionado.
+
+## Organização e dependências
+
+Usamos camadas dentro de fatias verticais, em vez de pastas globais por camada:
+
+```text
+src/aegir_hotel/
+├── app.py
+├── core/                  # configuração e infraestrutura compartilhada
+└── modules/
+    └── <funcionalidade>/
+        ├── router.py      # contrato HTTP
+        ├── schemas.py     # validação e DTOs Pydantic
+        ├── service.py     # casos de uso
+        ├── repository.py  # persistência
+        ├── errors.py      # exceções independentes da infraestrutura
+        └── models.py      # modelos SQLAlchemy, quando necessários
+```
+
+Criar arquivos e módulos somente quando necessários. Não introduzir repositório genérico, interfaces abstratas ou funcionalidades fictícias para preencher a estrutura.
+
+Identificadores de domínio devem estar em português, seguindo o [glossário](../GLOSSARY.md). Conceitos técnicos e infraestrutura podem usar inglês. Documentação e mensagens públicas são escritas em português brasileiro.
+
+A árvore de dependências é construída pelo FastAPI:
+
+```text
+Route → Depends(Service) → Depends(Repository) → SessionDependency
+```
+
+- O repository é uma classe que recebe a sessão no `__init__` e expõe métodos de acesso ao banco.
+- O service é uma classe que recebe o repository via `Depends` no `__init__`.
+- A rota recebe o service via `Depends`; não instancia manualmente a árvore nem acessa o banco diretamente.
+- Cada camada declara suas próprias dependências. O repository de health recebe também a configuração do timeout; a rota não acessa `request.app.state` nem repassa configuração ao serviço.
+- DTOs Pydantic são separados dos modelos SQLAlchemy.
+- A sessão mantém uma dependência geradora com `yield`, responsável pelo fechamento do recurso.
+
+Aceitamos o acoplamento dos construtores ao mecanismo `Depends` do FastAPI em troca da composição automática. As classes continuam podendo ser instanciadas diretamente com dependências explícitas em testes.
+
+## Erros e transações
+
+O repository traduz falhas conhecidas da persistência em exceções de domínio/aplicação, sem tipos SQLAlchemy no contrato consumido pelo service. Preservar a causa com `raise ... from exc`, sem expor credenciais, SQL ou mensagens brutas ao cliente.
+
+O service trata essas exceções para produzir o resultado do caso de uso. Erros de programação não devem ser convertidos indiscriminadamente em indisponibilidade.
+
+Na fatia técnica de health, `HealthRepository` traduz falhas SQLAlchemy, de conexão e timeout para `DatabaseUnavailableError`. `HealthService` trata somente essa exceção e retorna o DTO apropriado.
+
+O engine é compartilhado pela aplicação e descartado no shutdown. Cada requisição recebe sua própria sessão. Para futuros casos de uso de escrita, o serviço delimita a operação transacional; repositórios podem fazer `flush`, mas não commits independentes. A dependência de sessão não faz commit automático.
+
+O health check executa apenas uma consulta, sem commit ou bloco transacional explícito. A transação implícita de leitura é encerrada ao fechar a sessão. O mecanismo para coordenar futuras operações de escrita e traduzir falhas de commit ainda deverá ser implementado; a fatia de health não demonstra esse fluxo.
+
+## Configuração e ambiente local
+
+- `Settings` usa `pydantic-settings`, variáveis de ambiente e `.env` opcional.
+- Campos obrigatórios usam `Field(default=...)`.
+- `DATABASE_URL` é obrigatória e utiliza o esquema `postgresql+psycopg`.
+- Configuração inválida impede a criação da aplicação. Banco temporariamente indisponível não impede a inicialização.
+- `.env` não é versionado; `.env.example` contém somente exemplos locais.
+- PostgreSQL 18 roda via Docker Compose, com volume persistente e porta publicada somente em localhost. As credenciais do Compose são exclusivas de desenvolvimento.
+- A aplicação roda no host com `uv`. Extensões como `pgvector` e `btree_gist` entram quando necessárias às funcionalidades correspondentes.
+
+## Health check
+
+Somente `GET /health`, com consulta `SELECT 1` e timeout configurável:
+
+- HTTP 200: `{"status": "ok"}`.
+- HTTP 503: `{"status": "error", "message": "Não foi possível acessar o banco de dados."}`.
+
+A resposta Pydantic é uma união discriminada por `status`. A verificação comprova acesso ao banco, não a atualização do schema. Não há endpoints separados de liveness e readiness nesta entrega.
+
+## Migrations e comandos
+
+Alembic usa engine assíncrono e o metadata compartilhado. Ao introduzir modelos, seus módulos precisam ser importados em `migrations/env.py` para participar do autogenerate.
+
+Migrations são executadas explicitamente, nunca na inicialização da API. O histórico começa com a primeira mudança real de schema, sem revisão vazia artificial. Revisões geradas exigem revisão humana, especialmente para constraints e extensões.
+
+| Comando | Objetivo |
+| --- | --- |
+| `make setup` | Sincronizar dependências e instalar hooks |
+| `make dev` | Executar API com reload |
+| `make db-up` / `make db-down` | Subir/parar banco local, preservando o volume |
+| `make migration message="..."` | Gerar revisão por autogenerate |
+| `make migrate` | Aplicar `upgrade head` |
+| `make downgrade revision="..."` | Reverter para destino explícito |
+| `make migration-status` | Exibir revisão atual e heads |
+| `make lint` / `make format` | Verificar lint / aplicar formatação |
+| `make check` | Verificar lint e formatação sem modificar arquivos |
+| `make test` | Executar todos os testes |
+| `make test-unit` | Executar testes sem integração |
+
+Uma migration temporária foi utilizada apenas para validar geração, upgrade, status e downgrade durante a implementação e removida ao final. A suíte executa as migrations reais; não gera migrations fictícias. Sem revisões reais, o teste comprova a configuração do Alembic, não a evolução de tabelas de negócio.
+
+## Qualidade e testes
+
+- Ruff executa lint (`E4`, `E7`, `E9`, `F`, `I`, `UP`, `B`) e formatação.
+- Hooks locais executam `ruff check --fix` e `ruff format` por `uv run --locked`, usando a versão do lockfile.
+- O CI no GitHub Actions verifica sem corrigir arquivos e executa todos os testes.
+- pytest usa PostgreSQL 18 via Testcontainers, com um container por sessão de testes. Não usa o banco do Compose nem exige URL manual de banco de testes.
+- Testes de integração exigem Docker acessível e falham com orientação quando indisponível; não são ignorados silenciosamente.
+- O runner Linux do CI usa Testcontainers, sem serviço PostgreSQL paralelo.
+- Os testes cobrem configuração, contrato HTTP, timeout, tradução de erros, overrides de dependências por classe e migrations reais.
+
+Ruff não substitui testes nem verificação estática de tipos. Um verificador de tipos não faz parte desta entrega.
+
+## Limites e continuidade
+
+Permanecem fora desta etapa: funcionalidades de negócio, autenticação, esquema completo, extensões antecipadas e `CONTRIBUTING.md`. As decisões de negócio pendentes continuam registradas no modelo lógico; esta base não as resolve implicitamente.
+
+As ferramentas do servidor de documentação externa não ficaram disponíveis na sessão de implementação. Não houve consulta por essas ferramentas; as verificações executadas foram locais, incluindo testes contra PostgreSQL 18 via Testcontainers.

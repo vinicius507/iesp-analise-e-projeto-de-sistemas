@@ -187,3 +187,24 @@ inatividade.
 | RF-017    | Essencial  |
 | RF-018    | Essencial  |
 | RF-019    | Essencial  |
+
+**Legenda:**
+
+- **Importante:** Um requisito que realmente é fundamental para o sistema, sem
+  o qual o sistema não pode ser dado como “completo”, ou “apto para produção”.
+  São requisitos que se não são implementados impedem uma implantação ou a
+  conclusão do sistema. São compulsórios, não sendo possível aplicar soluções de
+  contorno ou paliativos para eles.
+- **Desejável:** Um requisito que deve ser parte do escopo, mas não bloqueia o
+  sistema a entrar em produção. É como se o sistema ficasse com uma “pendência”
+  de escopo, criando débito técnico, que será atendido em momento oportuno. Sem
+  um requisito desejável, o sistema poderá rodar, funcionar, ser utilizado. Um
+  requisito priorizado com desejável pode ser postergado para pós-implantação, ou
+  ser atendido temporariamente por soluções de contorno ou paliativos.
+- **Essencial:** Um requisito que não é indispensável para o sistema estar
+  completo para entrar em produção. Também não é algo que, deverá ser feito
+  obrigatoriamente. Sem um requisito essencial o sistema deve funcionar de
+  maneira satisfatória, atendendo completamente seu objetivo. Por ser algo que
+  não precisa ser feito para que o sistema esteja completo, é a menor das
+  prioridades, e deve ser postergado para, se for possível, ser viabilizado no
+  futuro.
