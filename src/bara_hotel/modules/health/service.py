@@ -2,9 +2,9 @@ from typing import Annotated
 
 from fastapi import Depends
 
-from aegir_hotel.modules.health.errors import DatabaseUnavailableError
-from aegir_hotel.modules.health.repository import HealthRepository
-from aegir_hotel.modules.health.schemas import HealthError, HealthOk, HealthResponse
+from bara_hotel.modules.health.errors import DatabaseUnavailableError
+from bara_hotel.modules.health.repository import HealthRepository
+from bara_hotel.modules.health.schemas import HealthError, HealthOk, HealthResponse
 
 
 class HealthService:

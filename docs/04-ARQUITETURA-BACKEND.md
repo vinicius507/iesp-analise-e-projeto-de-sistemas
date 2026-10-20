@@ -13,7 +13,7 @@ Stack: Python 3.15, FastAPI, Pydantic, Pydantic Settings, SQLAlchemy assíncrono
 Usamos camadas dentro de fatias verticais, em vez de pastas globais por camada:
 
 ```text
-src/aegir_hotel/
+src/bara_hotel/
 ├── app.py
 ├── core/                  # configuração e infraestrutura compartilhada
 └── modules/
@@ -82,19 +82,19 @@ Alembic usa engine assíncrono e o metadata compartilhado. Ao introduzir modelos
 
 Migrations são executadas explicitamente, nunca na inicialização da API. O histórico começa com a primeira mudança real de schema, sem revisão vazia artificial. Revisões geradas exigem revisão humana, especialmente para constraints e extensões.
 
-| Comando | Objetivo |
-| --- | --- |
-| `make setup` | Sincronizar dependências e instalar hooks |
-| `make dev` | Executar API com reload |
-| `make db-up` / `make db-down` | Subir/parar banco local, preservando o volume |
-| `make migration message="..."` | Gerar revisão por autogenerate |
-| `make migrate` | Aplicar `upgrade head` |
-| `make downgrade revision="..."` | Reverter para destino explícito |
-| `make migration-status` | Exibir revisão atual e heads |
-| `make lint` / `make format` | Verificar lint / aplicar formatação |
-| `make check` | Verificar lint e formatação sem modificar arquivos |
-| `make test` | Executar todos os testes |
-| `make test-unit` | Executar testes sem integração |
+| Comando                         | Objetivo                                           |
+| ------------------------------- | -------------------------------------------------- |
+| `make setup`                    | Sincronizar dependências e instalar hooks          |
+| `make dev`                      | Executar API com reload                            |
+| `make db-up` / `make db-down`   | Subir/parar banco local, preservando o volume      |
+| `make migration message="..."`  | Gerar revisão por autogenerate                     |
+| `make migrate`                  | Aplicar `upgrade head`                             |
+| `make downgrade revision="..."` | Reverter para destino explícito                    |
+| `make migration-status`         | Exibir revisão atual e heads                       |
+| `make lint` / `make format`     | Verificar lint / aplicar formatação                |
+| `make check`                    | Verificar lint e formatação sem modificar arquivos |
+| `make test`                     | Executar todos os testes                           |
+| `make test-unit`                | Executar testes sem integração                     |
 
 Uma migration temporária foi utilizada apenas para validar geração, upgrade, status e downgrade durante a implementação e removida ao final. A suíte executa as migrations reais; não gera migrations fictícias. Sem revisões reais, o teste comprova a configuração do Alembic, não a evolução de tabelas de negócio.
 

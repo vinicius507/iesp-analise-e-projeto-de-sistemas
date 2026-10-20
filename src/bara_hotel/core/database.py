@@ -6,7 +6,7 @@ from sqlalchemy import MetaData
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase
 
-from aegir_hotel.core.config import Settings
+from bara_hotel.core.config import Settings
 
 
 class Base(DeclarativeBase):

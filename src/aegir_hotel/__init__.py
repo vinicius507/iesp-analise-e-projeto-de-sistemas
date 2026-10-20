@@ -1,1 +1,0 @@
-"""Backend do Aegir Hotel."""

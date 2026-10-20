@@ -3,9 +3,9 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from aegir_hotel.core.config import Settings
-from aegir_hotel.core.database import create_engine
-from aegir_hotel.modules.health.router import router
+from bara_hotel.core.config import Settings
+from bara_hotel.core.database import create_engine
+from bara_hotel.modules.health.router import router
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -21,6 +21,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         finally:
             await engine.dispose()
 
-    app = FastAPI(title="Aegir Hotel", lifespan=lifespan)
+    app = FastAPI(title="BA'RA Hotel", lifespan=lifespan)
     app.include_router(router)
     return app

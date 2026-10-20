@@ -5,7 +5,7 @@ setup:
 	uv run --locked pre-commit install
 
 dev:
-	uv run --locked uvicorn aegir_hotel.app:create_app --factory --reload
+	uv run --locked uvicorn bara_hotel.app:create_app --factory --reload
 
 db-up:
 	docker compose up -d --wait

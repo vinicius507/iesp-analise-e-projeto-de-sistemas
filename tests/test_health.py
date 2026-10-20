@@ -5,12 +5,12 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.exc import OperationalError
 
-from aegir_hotel.app import create_app
-from aegir_hotel.core.config import Settings
-from aegir_hotel.core.database import get_session
-from aegir_hotel.modules.health.errors import DatabaseUnavailableError
-from aegir_hotel.modules.health.repository import HealthRepository
-from aegir_hotel.modules.health.service import HealthService
+from bara_hotel.app import create_app
+from bara_hotel.core.config import Settings
+from bara_hotel.core.database import get_session
+from bara_hotel.modules.health.errors import DatabaseUnavailableError
+from bara_hotel.modules.health.repository import HealthRepository
+from bara_hotel.modules.health.service import HealthService
 
 
 def settings(url="postgresql+psycopg://user:secret@localhost/db"):
@@ -87,7 +87,7 @@ async def test_service_does_not_hide_programming_errors():
 
 @pytest.mark.parametrize("dependency", [HealthRepository, HealthService])
 def test_class_dependency_override(dependency):
-    from aegir_hotel.modules.health.schemas import HealthOk
+    from bara_hotel.modules.health.schemas import HealthOk
 
     replacement = AsyncMock(spec=dependency)
     if dependency is HealthService:

@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from aegir_hotel.core.config import Settings
+from bara_hotel.core.config import Settings
 
 
 def test_database_url_required(monkeypatch):
