@@ -35,7 +35,6 @@ class DatabaseState(Protocol):
 
 
 async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
-    # O lifespan inicializa este contrato; o estado do Starlette é dinâmico.
     app = cast(FastAPI, request.scope["app"])
     state = cast(DatabaseState, cast(object, app.state))
 
