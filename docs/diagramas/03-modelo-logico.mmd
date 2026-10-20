@@ -1,0 +1,170 @@
+erDiagram
+    direction TB
+
+    subgraph CORE["Core"]
+        direction TB
+        IDIOMA {
+            varchar codigo PK "Padrao de codificacao a definir"
+            varchar nome_nativo
+        }
+        USUARIO {
+            uuid id PK
+            varchar nome
+            varchar email UK "Unico sem distincao de caixa"
+            text senha_hash
+            varchar perfil "CLIENTE ou RECEPCIONISTA"
+            varchar idioma FK "IDIOMA.codigo"
+            timestamptz criado_em
+            timestamptz desativado_em "Opcional"
+        }
+        RECUPERACAO_SENHA {
+            uuid id PK
+            uuid usuario_id FK
+            text token_hash UK
+            timestamptz expira_em
+            timestamptz utilizado_em "Opcional"
+        }
+        TIPO_ACOMODACAO {
+            uuid id PK
+            int capacidade
+            numeric preco_diaria "BRL numeric 12-2"
+        }
+        TIPO_ACOMODACAO_TRADUCAO {
+            uuid tipo_acomodacao_id PK, FK
+            varchar idioma PK, FK "IDIOMA.codigo"
+            varchar nome
+            text descricao
+        }
+        AMENIDADE_TIPO {
+            uuid id PK
+            uuid tipo_acomodacao_id FK
+            varchar codigo "Unico por tipo - independente do idioma"
+        }
+        AMENIDADE_TIPO_TRADUCAO {
+            uuid amenidade_tipo_id PK, FK
+            varchar idioma PK, FK "IDIOMA.codigo"
+            varchar nome
+            text descricao
+        }
+        FOTO_ACOMODACAO {
+            uuid id PK
+            uuid tipo_acomodacao_id FK
+            text url
+            int ordem "Unica por tipo"
+        }
+        ACOMODACAO {
+            uuid id PK
+            varchar numero UK
+            uuid tipo_acomodacao_id FK
+        }
+        RESERVA {
+            uuid id PK
+            uuid cliente_id FK "USUARIO com perfil CLIENTE"
+            uuid acomodacao_id FK
+            date data_check_in
+            date data_check_out
+            numeric diaria_contratada "BRL numeric 12-2"
+            varchar status
+            timestamptz criada_em
+            timestamptz check_in_realizado_em "Opcional"
+            timestamptz check_out_realizado_em "Opcional"
+        }
+        PAGAMENTO {
+            uuid id PK
+            uuid reserva_id FK, UK
+            numeric valor "BRL numeric 12-2"
+            varchar status
+            timestamptz criado_em
+            timestamptz confirmado_em "Opcional"
+        }
+        COBRANCA_PIX {
+            uuid id PK
+            uuid pagamento_id FK
+            varchar txid UK
+            text codigo
+            varchar status
+            timestamptz criada_em
+            timestamptz expira_em
+            timestamptz paga_em "Opcional"
+            varchar end_to_end_id UK "Opcional ate liquidacao"
+        }
+        EVENTO_AUDITORIA {
+            uuid id PK
+            uuid ator_usuario_id FK "Nulo para sistema"
+            uuid reserva_id FK "Opcional"
+            uuid conversa_id FK "Opcional"
+            varchar acao
+            timestamptz ocorrido_em
+            uuid correlacao_id
+        }
+    end
+
+    subgraph ESSENCIAL["Essencial — RF-015 a RF-019"]
+        direction TB
+        CONVERSA {
+            uuid id PK
+            uuid cliente_id FK "USUARIO com perfil CLIENTE"
+            uuid recepcionista_id FK "USUARIO RECEPCIONISTA - opcional"
+            varchar status
+            varchar idioma FK "IDIOMA.codigo"
+            timestamptz iniciada_em
+            timestamptz ultima_atividade_em
+            timestamptz encerrada_em "Opcional"
+        }
+        MENSAGEM {
+            uuid id PK
+            uuid conversa_id FK
+            uuid autor_usuario_id FK "Nulo somente para IA"
+            varchar remetente
+            text conteudo
+            timestamptz enviada_em
+        }
+        DOCUMENTO_CONHECIMENTO {
+            uuid id PK
+            varchar titulo
+            text url_fonte "Nao unica - permite novas coletas"
+            varchar idioma FK "IDIOMA.codigo"
+            varchar categoria "ACOMODACOES AMENIDADES POLITICAS TURISMO SERVICOS"
+            timestamptz coletado_em
+            boolean ativo "Disponivel para recuperacao"
+        }
+        FRAGMENTO_CONHECIMENTO {
+            uuid id PK
+            uuid documento_id FK
+            int ordem "Unica por documento"
+            text localizador "Pagina ou secao"
+            text conteudo
+            vector embedding "pgvector vector D - dimensao fixa a definir"
+        }
+        CITACAO {
+            uuid mensagem_id PK, FK
+            uuid fragmento_id PK, FK
+            int ordem "Unica por mensagem"
+        }
+    end
+
+    IDIOMA ||--o{ USUARIO : preferido_por
+    IDIOMA ||--o{ TIPO_ACOMODACAO_TRADUCAO : localiza
+    IDIOMA ||--o{ AMENIDADE_TIPO_TRADUCAO : localiza
+    IDIOMA ||--o{ CONVERSA : utilizado_em
+    IDIOMA ||--o{ DOCUMENTO_CONHECIMENTO : identifica_idioma
+    USUARIO ||--o{ RECUPERACAO_SENHA : solicita
+    USUARIO ||--o{ RESERVA : solicita_como_cliente
+    TIPO_ACOMODACAO ||--|{ TIPO_ACOMODACAO_TRADUCAO : possui
+    AMENIDADE_TIPO ||--|{ AMENIDADE_TIPO_TRADUCAO : possui
+    TIPO_ACOMODACAO ||--o{ FOTO_ACOMODACAO : apresenta
+    TIPO_ACOMODACAO ||--o{ AMENIDADE_TIPO : oferece
+    TIPO_ACOMODACAO ||--o{ ACOMODACAO : descreve
+    ACOMODACAO ||--o{ RESERVA : recebe
+    RESERVA ||--o| PAGAMENTO : possui
+    PAGAMENTO ||--|{ COBRANCA_PIX : gera
+    USUARIO ||--o{ CONVERSA : participa_como_cliente
+    USUARIO o|--o{ CONVERSA : assume_como_recepcionista
+    CONVERSA ||--o{ MENSAGEM : contem
+    USUARIO o|--o{ MENSAGEM : envia
+    MENSAGEM ||--o{ CITACAO : apresenta
+    DOCUMENTO_CONHECIMENTO ||--|{ FRAGMENTO_CONHECIMENTO : contem
+    FRAGMENTO_CONHECIMENTO ||--o{ CITACAO : fundamenta
+    USUARIO o|--o{ EVENTO_AUDITORIA : executa
+    RESERVA o|--o{ EVENTO_AUDITORIA : possui_evento
+    CONVERSA o|--o{ EVENTO_AUDITORIA : possui_evento
