@@ -2,6 +2,11 @@
 
 Vocabulário do domínio de reservas e atendimento do hotel, extraído dos requisitos e do diagrama de classes. As extensões propostas para conhecimento e citações estão identificadas abaixo.
 
+## Identidade
+
+**Usuário**:
+Pessoa cadastrada no sistema, com credenciais de acesso. Cada usuário tem um único perfil: Cliente ou Recepcionista.
+
 ## Reservas e estadia
 
 **Cliente**:

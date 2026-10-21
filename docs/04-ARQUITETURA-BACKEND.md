@@ -45,6 +45,23 @@ Route → Depends(Service) → Depends(Repository) → DatabaseSession
 
 Aceitamos o acoplamento dos construtores ao mecanismo `Depends` do FastAPI em troca da composição automática. As classes continuam podendo ser instanciadas diretamente com dependências explícitas em testes.
 
+### Identidade e fronteiras dos módulos
+
+O módulo `modules/identidade/` é responsável pelo ciclo de vida de usuários: cadastro, credenciais, autenticação, recuperação de senha e, quando implementados, perfil de acesso e desativação. Autenticação é uma capacidade de identidade, não a proprietária isolada do cadastro. Cliente e Recepcionista permanecem perfis de Usuário, sem módulos ou entidades adicionais apenas para separá-los.
+
+A reestruturação inicial apenas move o esboço de `UsuariosRepository` de `modules/auth/` para `modules/identidade/`. Não implementa o modelo `Usuario`, migrations ou operações de negócio. Nome, perfil, idioma e desativação continuam fora da primeira entrega de autenticação. A desativação permanece uma capacidade futura a confirmar: a retirada de `desativado_em` do ERD não decide seu escopo nem sua representação, conforme a pendência no modelo lógico. A mudança do pacote Python não altera as rotas `/api/auth` previstas no ADR de cookies.
+
+As fronteiras seguem estas convenções, sem fiscalização automatizada de dependências por enquanto:
+
+- Cada modelo SQLAlchemy pertence ao módulo responsável pelos seus dados, em `models.py` ou em um pacote local quando necessário. Não há pacote global de modelos de negócio.
+- Somente o módulo responsável altera suas entidades. Modelos e repositories são detalhes internos, não pontos de acesso para outros módulos.
+- Integrações devem ter contratos explícitos e não expor objetos ORM. A organização das fatias verticais e a forma desses contratos serão discutidas com o primeiro caso concreto; não se estabelece uma fachada obrigatória de serviços nem se criam interfaces ou arquivos públicos antecipadamente.
+- Regras de cada capacidade permanecem no módulo responsável. Identidade informa identidade e perfil; isso não centraliza nela regras como a autorização para cancelar uma reserva específica.
+- PostgreSQL, `Base`, metadata e histórico de migrations continuam compartilhados. FKs entre módulos são permitidas; não substituem validações de negócio ou autorização. Evitar relacionamentos ORM que atravessem fronteiras, preferindo referências por ID.
+- O Alembic pode importar os módulos de modelos para compor o metadata. Esse registro de infraestrutura não concede acesso irrestrito entre funcionalidades.
+
+A direção continua sendo fatias verticais, sem fixar agora sua granularidade ou todo o mapa futuro de módulos. Criar novas divisões somente quando houver casos de uso concretos, sem pastas vazias para antecipar o sistema completo.
+
 ## Persistência com SQLModel
 
 SQLModel é a API preferencial para modelos e consultas. Os modelos de tabela devem herdar de `core.database.Base`, com `table=True`. Essa base compartilha um único metadata da aplicação com o Alembic e preserva as convenções de nomes para índices e constraints; checks exigem nome explícito.
@@ -64,6 +81,8 @@ O service trata essas exceções para produzir o resultado do caso de uso. Erros
 Na fatia técnica de health, `HealthRepository` traduz falhas SQLAlchemy, de conexão e timeout para `DatabaseUnavailableError`. `HealthService` trata somente essa exceção e retorna o DTO apropriado.
 
 O engine é compartilhado pela aplicação e descartado no shutdown. Cada requisição recebe sua própria sessão. Para futuros casos de uso de escrita, o serviço delimita a operação transacional; repositórios podem fazer `flush`, mas não commits independentes. A dependência de sessão não faz commit automático.
+
+Quando uma operação exigir atomicidade entre etapas ou módulos, todas as escritas participantes devem ocorrer em uma única transação, delimitada pelo caso de uso coordenador. Etapas internas não fazem commits independentes. A composição concreta desse fluxo será definida no primeiro caso de escrita que precisar dele; esta reestruturação não introduz Unit of Work, eventos ou outro mecanismo transacional.
 
 O health check executa apenas uma consulta, sem commit ou bloco transacional explícito. A transação implícita de leitura é encerrada ao fechar a sessão. O mecanismo para coordenar futuras operações de escrita e traduzir falhas de commit ainda deverá ser implementado; a fatia de health não demonstra esse fluxo.
 
