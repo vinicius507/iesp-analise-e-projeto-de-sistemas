@@ -1,15 +1,15 @@
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from typing import Annotated, ClassVar, Protocol, cast
 
 from fastapi import Depends, FastAPI, Request
-from sqlalchemy import MetaData
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlmodel import MetaData, SQLModel
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from bara_hotel.core.config import Settings
 
 
-class Base(DeclarativeBase):
+class Base(SQLModel):
     metadata: ClassVar[MetaData] = MetaData(
         naming_convention={
             "ix": "ix_%(table_name)s_%(column_0_name)s",
@@ -34,7 +34,7 @@ class DatabaseState(Protocol):
     session_factory: async_sessionmaker[AsyncSession]
 
 
-async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
+async def get_session(request: Request) -> AsyncGenerator[AsyncSession]:
     app = cast(FastAPI, request.scope["app"])
     state = cast(DatabaseState, cast(object, app.state))
 

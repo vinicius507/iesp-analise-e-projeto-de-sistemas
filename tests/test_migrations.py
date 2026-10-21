@@ -4,7 +4,7 @@ import pytest
 from alembic.config import Config
 from alembic.migration import MigrationContext
 from alembic.script import ScriptDirectory
-from sqlalchemy import create_engine
+from sqlmodel import create_engine
 
 
 @pytest.mark.integration

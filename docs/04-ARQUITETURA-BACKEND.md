@@ -6,7 +6,7 @@ Decisões confirmadas na definição da infraestrutura e atualizadas após a ado
 
 A entrega estabelece a infraestrutura executável, sem implementar funcionalidades de negócio ou antecipar o esquema completo do [modelo lógico](03-MODELO-LOGICO.md).
 
-Stack: Python 3.15, FastAPI, Pydantic, Pydantic Settings, SQLAlchemy assíncrono, Psycopg 3 e PostgreSQL 18. Dependências e comandos Python são gerenciados com `uv`; `uv.lock` é versionado.
+Stack: Python 3.15, FastAPI, Pydantic, Pydantic Settings, SQLModel com acesso assíncrono, Psycopg 3 e PostgreSQL 18. Dependências e comandos Python são gerenciados com `uv`; `uv.lock` é versionado.
 
 ## Organização e dependências
 
@@ -23,7 +23,7 @@ src/bara_hotel/
         ├── service.py     # casos de uso
         ├── repository.py  # persistência
         ├── errors.py      # exceções independentes da infraestrutura
-        └── models.py      # modelos SQLAlchemy, quando necessários
+        └── models.py      # modelos SQLModel de tabela, quando necessários
 ```
 
 Criar arquivos e módulos somente quando necessários. Não introduzir repositório genérico, interfaces abstratas ou funcionalidades fictícias para preencher a estrutura.
@@ -40,10 +40,20 @@ Route → Depends(Service) → Depends(Repository) → DatabaseSession
 - O service é uma classe que recebe o repository via `Depends` no `__init__`.
 - A rota recebe o service via `Depends`; não instancia manualmente a árvore nem acessa o banco diretamente.
 - Cada camada declara suas próprias dependências. O repository de health recebe também a configuração do timeout; a rota não acessa `request.app.state` nem repassa configuração ao serviço.
-- DTOs Pydantic são separados dos modelos SQLAlchemy.
+- Modelos de tabela SQLModel são separados dos contratos de entrada e saída. Compartilhar campos é permitido quando fizer sentido, sem expor automaticamente campos persistidos na API. Schemas sem persistência, como os de health, continuam usando `BaseModel` do Pydantic.
 - A sessão mantém uma dependência geradora com `yield`, responsável pelo fechamento do recurso.
 
 Aceitamos o acoplamento dos construtores ao mecanismo `Depends` do FastAPI em troca da composição automática. As classes continuam podendo ser instanciadas diretamente com dependências explícitas em testes.
+
+## Persistência com SQLModel
+
+SQLModel é a API preferencial para modelos e consultas. Os modelos de tabela devem herdar de `core.database.Base`, com `table=True`. Essa base compartilha um único metadata da aplicação com o Alembic e preserva as convenções de nomes para índices e constraints; checks exigem nome explícito.
+
+A sessão é `sqlmodel.ext.asyncio.session.AsyncSession`, configurada com `expire_on_commit=False`. Consultas usam `exec()`; o health executa `select(literal_column("1"))`, equivalente a `SELECT 1`.
+
+SQLModel usa SQLAlchemy internamente, não o substitui como dependência. Imports diretos permanecem onde necessários: criação do engine e da fábrica de sessões async, exceções, suporte ao Alembic e APIs sem equivalente público no SQLModel. Mantemos `sqlalchemy[asyncio]` declarado para esses usos. Não criamos wrappers apenas para esconder imports.
+
+A adoção prepara a infraestrutura antes do primeiro modelo de negócio. Não cria tabelas, migrations ou funcionalidades de autenticação.
 
 ## Erros e transações
 
@@ -78,7 +88,7 @@ A resposta Pydantic é uma união discriminada por `status`. A verificação com
 
 ## Migrations e comandos
 
-Alembic usa engine assíncrono e o metadata compartilhado. Ao introduzir modelos, seus módulos precisam ser importados em `migrations/env.py` para participar do autogenerate.
+Alembic usa engine assíncrono e `Base.metadata`, compartilhado pelos modelos SQLModel da aplicação. O template importa `sqlmodel` para suportar tipos como `AutoString` nas revisões geradas. Ao introduzir modelos, seus módulos precisam ser importados em `migrations/env.py` para participar do autogenerate.
 
 Migrations são executadas explicitamente, nunca na inicialização da API. O histórico começa com a primeira mudança real de schema, sem revisão vazia artificial. Revisões geradas exigem revisão humana, especialmente para constraints e extensões.
 
@@ -96,7 +106,7 @@ Migrations são executadas explicitamente, nunca na inicialização da API. O hi
 | `make test`                     | Executar todos os testes                           |
 | `make test-unit`                | Executar testes sem integração                     |
 
-Uma migration temporária foi utilizada apenas para validar geração, upgrade, status e downgrade durante a implementação e removida ao final. A suíte executa as migrations reais; não gera migrations fictícias. Sem revisões reais, o teste comprova a configuração do Alembic, não a evolução de tabelas de negócio.
+O teste das migrations reais executa o histórico versionado sem gerar revisões. Sem revisões reais, ele comprova a configuração do Alembic, não a evolução de tabelas de negócio. Separadamente, o teste isolado de SQLModel gera uma revisão somente em diretório temporário para validar o template, upgrade e downgrade; essa revisão nunca entra no histórico da aplicação.
 
 ## Qualidade e testes
 
@@ -107,6 +117,8 @@ Uma migration temporária foi utilizada apenas para validar geração, upgrade, 
 - Testes de integração exigem Docker acessível e falham com orientação quando indisponível; não são ignorados silenciosamente.
 - O runner Linux do CI usa Testcontainers, sem serviço PostgreSQL paralelo.
 - Os testes cobrem configuração, contrato HTTP, timeout, tradução de erros, overrides de dependências por classe e migrations reais.
+- Um modelo SQLModel exclusivo de teste, com registry e metadata isolados, valida mapeamento, convenções, persistência/consulta async e rollback ao fechar sessão sem commit. Ele nunca é registrado no metadata da aplicação.
+- O teste de autogenerate detecta a tabela e o índice isolados, renderiza uma revisão em diretório temporário com o template real e executa upgrade/downgrade no PostgreSQL. Verifica ausência de diferenças após o upgrade e detecção da tabela após o downgrade. Não adiciona revisão ao histórico da aplicação nem substitui o teste das migrations reais.
 
 Ruff não substitui testes nem verificação estática de tipos. Um verificador de tipos não faz parte desta entrega.
 
@@ -120,4 +132,4 @@ A entrega assume um único processo, com SlowAPI em memória: limites por IP con
 
 Permanecem fora desta etapa: funcionalidades de negócio, autenticação, esquema completo, extensões antecipadas e `CONTRIBUTING.md`. As decisões de negócio pendentes continuam registradas no modelo lógico; esta base não as resolve implicitamente.
 
-As ferramentas do servidor de documentação externa não ficaram disponíveis na sessão de implementação. Não houve consulta por essas ferramentas; as verificações executadas foram locais, incluindo testes contra PostgreSQL 18 via Testcontainers.
+Na implementação inicial, as ferramentas do servidor de documentação externa não estavam disponíveis. Na adoção de SQLModel, consultamos essas ferramentas para verificar a [relação com SQLAlchemy/Pydantic](https://sqlmodel.tiangolo.com/features/), a [separação de modelos](https://sqlmodel.tiangolo.com/tutorial/fastapi/multiple-models/) e o [exemplo oficial de sessão async](https://github.com/fastapi/sqlmodel/blob/main/tests/test_asyncio.py). A compatibilidade também é validada localmente com PostgreSQL 18 via Testcontainers.

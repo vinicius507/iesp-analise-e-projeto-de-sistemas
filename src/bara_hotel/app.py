@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import async_sessionmaker
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from bara_hotel.core.config import Settings
 from bara_hotel.core.database import create_engine
@@ -15,7 +16,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI):
         engine = create_engine(settings)
         app.state.settings = settings
-        app.state.session_factory = async_sessionmaker(engine, expire_on_commit=False)
+        app.state.session_factory = async_sessionmaker(
+            engine, class_=AsyncSession, expire_on_commit=False
+        )
         try:
             yield
         finally:

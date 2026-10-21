@@ -21,9 +21,7 @@ def settings(url="postgresql+psycopg://user:secret@localhost/db"):
 def test_health_contract(available):
     session = AsyncMock()
     if not available:
-        session.execute.side_effect = OperationalError(
-            "SELECT 1", {}, Exception("secret")
-        )
+        session.exec.side_effect = OperationalError("SELECT 1", {}, Exception("secret"))
 
     async def override_session():
         yield session
@@ -48,7 +46,7 @@ async def test_health_timeout():
         await asyncio.sleep(10)
 
     session = AsyncMock()
-    session.execute.side_effect = slow_query
+    session.exec.side_effect = slow_query
     with pytest.raises(DatabaseUnavailableError) as exc:
         config = settings().model_copy(update={"health_timeout_seconds": 0.01})
         await HealthRepository(session, config).check_database()
@@ -61,7 +59,7 @@ async def test_health_timeout():
 )
 async def test_repository_translates_database_errors(error):
     session = AsyncMock()
-    session.execute.side_effect = error
+    session.exec.side_effect = error
     with pytest.raises(DatabaseUnavailableError) as exc:
         await HealthRepository(session, settings()).check_database()
     assert exc.value.__cause__ is error
