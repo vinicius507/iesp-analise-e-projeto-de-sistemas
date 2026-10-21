@@ -49,7 +49,7 @@ Aceitamos o acoplamento dos construtores ao mecanismo `Depends` do FastAPI em tr
 
 O módulo `modules/identidade/` é responsável pelo ciclo de vida de usuários: cadastro, credenciais, autenticação, recuperação de senha e, quando implementados, perfil de acesso e desativação. Autenticação é uma capacidade de identidade, não a proprietária isolada do cadastro. Cliente e Recepcionista permanecem perfis de Usuário, sem módulos ou entidades adicionais apenas para separá-los.
 
-A reestruturação inicial apenas move o esboço de `UsuariosRepository` de `modules/auth/` para `modules/identidade/`. Não implementa o modelo `Usuario`, migrations ou operações de negócio. Nome, perfil, idioma e desativação continuam fora da primeira entrega de autenticação. A desativação permanece uma capacidade futura a confirmar: a retirada de `desativado_em` do ERD não decide seu escopo nem sua representação, conforme a pendência no modelo lógico. A mudança do pacote Python não altera as rotas `/api/auth` previstas no ADR de cookies.
+A base atual contém apenas a fatia `modules/health/`: não há `modules/auth/`, `modules/identidade/` ou esboço de `UsuariosRepository` a mover. Esta definição é documental e não cria modelo `Usuario`, migrations ou operações de negócio. O módulo `modules/identidade/` será criado com os casos de uso da [issue #1](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/issues/1), sem uma etapa separada de movimentação ou criação de arquivos vazios. Nome, perfil, idioma e desativação continuam fora da primeira entrega de autenticação. A desativação permanece uma capacidade futura a confirmar: a retirada de `desativado_em` do ERD não decide seu escopo nem sua representação, conforme a pendência no modelo lógico. A mudança do pacote Python não altera as rotas `/api/auth` previstas no ADR de cookies.
 
 As fronteiras seguem estas convenções, sem fiscalização automatizada de dependências por enquanto:
 
@@ -82,7 +82,7 @@ Na fatia técnica de health, `HealthRepository` traduz falhas SQLAlchemy, de con
 
 O engine é compartilhado pela aplicação e descartado no shutdown. Cada requisição recebe sua própria sessão. Para futuros casos de uso de escrita, o serviço delimita a operação transacional; repositórios podem fazer `flush`, mas não commits independentes. A dependência de sessão não faz commit automático.
 
-Quando uma operação exigir atomicidade entre etapas ou módulos, todas as escritas participantes devem ocorrer em uma única transação, delimitada pelo caso de uso coordenador. Etapas internas não fazem commits independentes. A composição concreta desse fluxo será definida no primeiro caso de escrita que precisar dele; esta reestruturação não introduz Unit of Work, eventos ou outro mecanismo transacional.
+Quando uma operação exigir atomicidade entre etapas ou módulos, todas as escritas participantes devem ocorrer em uma única transação, delimitada pelo caso de uso coordenador. Etapas internas não fazem commits independentes. A composição concreta desse fluxo será definida no primeiro caso de escrita que precisar dele; esta definição não introduz Unit of Work, eventos ou outro mecanismo transacional.
 
 O health check executa apenas uma consulta, sem commit ou bloco transacional explícito. A transação implícita de leitura é encerrada ao fechar a sessão. O mecanismo para coordenar futuras operações de escrita e traduzir falhas de commit ainda deverá ser implementado; a fatia de health não demonstra esse fluxo.
 
@@ -143,9 +143,9 @@ Ruff não substitui testes nem verificação estática de tipos. Um verificador 
 
 ## Decisões aceitas para a próxima entrega
 
-A [issue #1](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/issues/1) especifica autenticação e a mudança do prefixo da API para `/api`, incluindo `/api/health`. Até sua implementação, o contrato descrito acima permanece o estado atual. Os trade-offs estão nos ADRs de [JWTs stateless](adr/0001-autenticacao-jwt-stateless.md) e [cookies na mesma origem](adr/0002-autenticacao-exclusiva-por-cookies.md).
+A [issue #1](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/issues/1) especifica a autenticação básica para a demonstração acadêmica, implementada em `modules/identidade/`, com cadastro, login, identificação do usuário autenticado, renovação e logout sob `/api/auth`. O contrato de health permanece `GET /health`, inclusive após essa entrega. Os trade-offs estão nos ADRs de [JWTs stateless](adr/0001-autenticacao-jwt-stateless.md) e [cookies na mesma origem](adr/0002-autenticacao-exclusiva-por-cookies.md).
 
-A entrega assume um único processo, com SlowAPI em memória: limites por IP configuráveis de 5/minuto no login, 3/hora no cadastro e 30/minuto no refresh, retornando 429 e Retry-After. Contadores reiniciam com o processo e não são compartilhados. Múltiplos workers/réplicas exigirão armazenamento compartilhado ou limitação no proxy; não confiar em headers de encaminhamento de fontes não confiáveis.
+Rate limiting (incluindo SlowAPI, limites configuráveis e respostas `429`), preparação para produção e padronização global do prefixo `/api` ficam fora da #1. São assuntos adiados, sem requisitos de implementação nesta entrega. A revisão documental das decisões anteriores de stack e arquitetura é acompanhada na [issue #2](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/issues/2), sem ampliar o escopo da autenticação.
 
 ## Limites e continuidade
 
