@@ -4,7 +4,7 @@ Decisões confirmadas na definição da infraestrutura e atualizadas após a ado
 
 ## Escopo
 
-A entrega estabelece a infraestrutura executável, sem implementar funcionalidades de negócio ou antecipar as 18 tabelas do [modelo lógico](03-MODELO-LOGICO.md).
+A entrega estabelece a infraestrutura executável, sem implementar funcionalidades de negócio ou antecipar o esquema completo do [modelo lógico](03-MODELO-LOGICO.md).
 
 Stack: Python 3.15, FastAPI, Pydantic, Pydantic Settings, SQLAlchemy assíncrono, Psycopg 3 e PostgreSQL 18. Dependências e comandos Python são gerenciados com `uv`; `uv.lock` é versionado.
 

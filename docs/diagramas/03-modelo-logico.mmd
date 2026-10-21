@@ -3,168 +3,222 @@ erDiagram
 
     subgraph CORE["Core"]
         direction TB
-        IDIOMA {
-            varchar codigo PK "Padrao de codificacao a definir"
+
+        idiomas {
+            varchar codigo PK "Padrão IETF BCP 47"
             varchar nome_nativo
         }
-        USUARIO {
+
+        usuarios {
             uuid id PK
             varchar nome
-            varchar email UK "Unico sem distincao de caixa"
+            varchar email UK
             text senha_hash
-            varchar perfil "CLIENTE ou RECEPCIONISTA"
-            varchar idioma FK "IDIOMA.codigo"
+            varchar perfil "enum?: cliente, recepcionista"
+            varchar idioma FK "idiomas.codigo"
             timestamptz criado_em
-            timestamptz desativado_em "Opcional"
+            timestamptz atualizado_em
         }
-        RECUPERACAO_SENHA {
+
+        recuperacoes_senha {
             uuid id PK
             uuid usuario_id FK
             text token_hash UK
             timestamptz expira_em
-            timestamptz utilizado_em "Opcional"
+            timestamptz? utilizado_em
         }
-        TIPO_ACOMODACAO {
+
+        tipos_acomodacao {
             uuid id PK
             int capacidade
             numeric preco_diaria "BRL numeric 12-2"
+            timestamptz criado_em
+            timestamptz atualizado_em
         }
-        TIPO_ACOMODACAO_TRADUCAO {
+
+        tipos_acomodacao_traducoes {
             uuid tipo_acomodacao_id PK, FK
-            varchar idioma PK, FK "IDIOMA.codigo"
+            varchar idioma PK, FK "idiomas.codigo"
             varchar nome
             text descricao
+            timestamptz criado_em
+            timestamptz atualizado_em
         }
-        AMENIDADE_TIPO {
+
+        amenidades_tipo {
             uuid id PK
             uuid tipo_acomodacao_id FK
-            varchar codigo "Unico por tipo - independente do idioma"
+            varchar codigo "Único por tipo: UNIQUE (tipo_acomodacao_id, codigo)"
+            timestamptz criado_em
+            timestamptz atualizado_em
         }
-        AMENIDADE_TIPO_TRADUCAO {
+
+        amenidades_tipo_traducoes {
             uuid amenidade_tipo_id PK, FK
-            varchar idioma PK, FK "IDIOMA.codigo"
+            varchar idioma PK, FK "idiomas.codigo"
             varchar nome
             text descricao
+            timestamptz criado_em
+            timestamptz atualizado_em
         }
-        FOTO_ACOMODACAO {
+
+        fotos_acomodacao {
             uuid id PK
             uuid tipo_acomodacao_id FK
             text url
             int ordem "Unica por tipo"
+            timestamptz criado_em
+            timestamptz atualizado_em
         }
-        ACOMODACAO {
+
+        acomodacoes {
             uuid id PK
             varchar numero UK
             uuid tipo_acomodacao_id FK
+            timestamptz criado_em
+            timestamptz atualizado_em
         }
-        RESERVA {
+
+        reservas {
             uuid id PK
-            uuid cliente_id FK "USUARIO com perfil CLIENTE"
+            uuid cliente_id FK "usuarios.id WHERE perfil = 'cliente'"
             uuid acomodacao_id FK
             date data_check_in
             date data_check_out
             numeric diaria_contratada "BRL numeric 12-2"
             varchar status
-            timestamptz criada_em
-            timestamptz check_in_realizado_em "Opcional"
-            timestamptz check_out_realizado_em "Opcional"
+            timestamptz? check_in_realizado_em
+            timestamptz? check_out_realizado_em
+            timestamptz criado_em
+            timestamptz atualizado_em
         }
-        PAGAMENTO {
+
+        pagamentos {
             uuid id PK
             uuid reserva_id FK, UK
-            numeric valor "BRL numeric 12-2"
             varchar status
+            numeric valor "BRL numeric 12-2"
+            timestamptz? confirmado_em
             timestamptz criado_em
-            timestamptz confirmado_em "Opcional"
+            timestamptz atualizado_em
         }
-        COBRANCA_PIX {
+
+        cobrancas_pix {
             uuid id PK
             uuid pagamento_id FK
             varchar txid UK
             text codigo
             varchar status
-            timestamptz criada_em
+            timestamptz? paga_em
+            varchar? end_to_end_id UK "Código único de identificação de cada transação Pix; disponível após liquidação"
             timestamptz expira_em
-            timestamptz paga_em "Opcional"
-            varchar end_to_end_id UK "Opcional ate liquidacao"
+            timestamptz criado_em
+            timestamptz atualizado_em
         }
-        EVENTO_AUDITORIA {
+
+        eventos_auditoria {
             uuid id PK
-            uuid ator_usuario_id FK "Nulo para sistema"
-            uuid reserva_id FK "Opcional"
-            uuid conversa_id FK "Opcional"
+            uuid? ator_usuario_id FK "Nulo para sistema"
+            varchar tipo_evento "enum: RESERVA, CONVERSA"
             varchar acao
             timestamptz ocorrido_em
             uuid correlacao_id
+        }
+
+        eventos_auditoria_reserva {
+            uuid evento_auditoria_id PK, FK
+            uuid reserva_id FK
         }
     end
 
     subgraph ESSENCIAL["Essencial — RF-015 a RF-019"]
         direction TB
-        CONVERSA {
+
+        eventos_auditoria_conversa {
+            uuid evento_auditoria_id PK, FK
+            uuid conversa_id FK
+        }
+
+        conversas {
             uuid id PK
-            uuid cliente_id FK "USUARIO com perfil CLIENTE"
-            uuid recepcionista_id FK "USUARIO RECEPCIONISTA - opcional"
+            uuid cliente_id FK "usuarios.id WHERE perfil = 'cliente'"
+            uuid? recepcionista_id FK "usuarios.id WHERE perfil = 'recepcionista'"
             varchar status
-            varchar idioma FK "IDIOMA.codigo"
+            varchar idioma FK "idiomas.codigo"
             timestamptz iniciada_em
             timestamptz ultima_atividade_em
-            timestamptz encerrada_em "Opcional"
+            timestamptz? encerrada_em
+            timestamptz criado_em
+            timestamptz atualizado_em
         }
-        MENSAGEM {
+
+        mensagens {
             uuid id PK
             uuid conversa_id FK
-            uuid autor_usuario_id FK "Nulo somente para IA"
+            uuid? autor_usuario_id FK "Nulo somente para IA"
             varchar remetente
             text conteudo
             timestamptz enviada_em
+            timestamptz criado_em
+            timestamptz atualizado_em
         }
-        DOCUMENTO_CONHECIMENTO {
+
+        documentos_conhecimento {
             uuid id PK
             varchar titulo
             text url_fonte "Nao unica - permite novas coletas"
-            varchar idioma FK "IDIOMA.codigo"
+            varchar idioma FK "idiomas.codigo"
             varchar categoria "ACOMODACOES AMENIDADES POLITICAS TURISMO SERVICOS"
-            timestamptz coletado_em
             boolean ativo "Disponivel para recuperacao"
+            timestamptz coletado_em
+            timestamptz criado_em
+            timestamptz atualizado_em
         }
-        FRAGMENTO_CONHECIMENTO {
+
+        fragmentos_conhecimento {
             uuid id PK
             uuid documento_id FK
             int ordem "Unica por documento"
             text localizador "Pagina ou secao"
             text conteudo
             vector embedding "pgvector vector D - dimensao fixa a definir"
+            timestamptz criado_em
+            timestamptz atualizado_em
         }
-        CITACAO {
+
+        citacoes {
             uuid mensagem_id PK, FK
             uuid fragmento_id PK, FK
             int ordem "Unica por mensagem"
+            timestamptz criado_em
+            timestamptz atualizado_em
         }
     end
 
-    IDIOMA ||--o{ USUARIO : preferido_por
-    IDIOMA ||--o{ TIPO_ACOMODACAO_TRADUCAO : localiza
-    IDIOMA ||--o{ AMENIDADE_TIPO_TRADUCAO : localiza
-    IDIOMA ||--o{ CONVERSA : utilizado_em
-    IDIOMA ||--o{ DOCUMENTO_CONHECIMENTO : identifica_idioma
-    USUARIO ||--o{ RECUPERACAO_SENHA : solicita
-    USUARIO ||--o{ RESERVA : solicita_como_cliente
-    TIPO_ACOMODACAO ||--|{ TIPO_ACOMODACAO_TRADUCAO : possui
-    AMENIDADE_TIPO ||--|{ AMENIDADE_TIPO_TRADUCAO : possui
-    TIPO_ACOMODACAO ||--o{ FOTO_ACOMODACAO : apresenta
-    TIPO_ACOMODACAO ||--o{ AMENIDADE_TIPO : oferece
-    TIPO_ACOMODACAO ||--o{ ACOMODACAO : descreve
-    ACOMODACAO ||--o{ RESERVA : recebe
-    RESERVA ||--o| PAGAMENTO : possui
-    PAGAMENTO ||--|{ COBRANCA_PIX : gera
-    USUARIO ||--o{ CONVERSA : participa_como_cliente
-    USUARIO o|--o{ CONVERSA : assume_como_recepcionista
-    CONVERSA ||--o{ MENSAGEM : contem
-    USUARIO o|--o{ MENSAGEM : envia
-    MENSAGEM ||--o{ CITACAO : apresenta
-    DOCUMENTO_CONHECIMENTO ||--|{ FRAGMENTO_CONHECIMENTO : contem
-    FRAGMENTO_CONHECIMENTO ||--o{ CITACAO : fundamenta
-    USUARIO o|--o{ EVENTO_AUDITORIA : executa
-    RESERVA o|--o{ EVENTO_AUDITORIA : possui_evento
-    CONVERSA o|--o{ EVENTO_AUDITORIA : possui_evento
+    idiomas ||--o{ usuarios : preferido_por
+    idiomas ||--o{ tipos_acomodacao_traducoes : localiza
+    idiomas ||--o{ amenidades_tipo_traducoes : localiza
+    idiomas ||--o{ conversas : utilizado_em
+    idiomas ||--o{ documentos_conhecimento : identifica_idioma
+    usuarios ||--o{ recuperacoes_senha : solicita
+    usuarios ||--o{ reservas : solicita_como_cliente
+    tipos_acomodacao ||--|{ tipos_acomodacao_traducoes : possui
+    amenidades_tipo ||--|{ amenidades_tipo_traducoes : possui
+    tipos_acomodacao ||--o{ fotos_acomodacao : apresenta
+    tipos_acomodacao ||--o{ amenidades_tipo : oferece
+    tipos_acomodacao ||--o{ acomodacoes : descreve
+    acomodacoes ||--o{ reservas : recebe
+    reservas ||--o| pagamentos : possui
+    pagamentos ||--|{ cobrancas_pix : gera
+    usuarios ||--o{ conversas : participa_como_cliente
+    usuarios o|--o{ conversas : assume_como_recepcionista
+    conversas ||--o{ mensagens : contem
+    usuarios o|--o{ mensagens : envia
+    mensagens ||--o{ citacoes : apresenta
+    documentos_conhecimento ||--|{ fragmentos_conhecimento : contem
+    fragmentos_conhecimento ||--o{ citacoes : fundamenta
+    usuarios o|--o{ eventos_auditoria : executa
+    eventos_auditoria ||--o| eventos_auditoria_reserva : especializa
+    eventos_auditoria ||--o| eventos_auditoria_conversa : especializa
+    reservas ||--o{ eventos_auditoria_reserva : possui_evento
+    conversas ||--o{ eventos_auditoria_conversa : possui_evento
