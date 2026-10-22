@@ -2,6 +2,8 @@
 
 Decisões confirmadas na definição da infraestrutura e atualizadas após a adoção de dependências por classe.
 
+A retrospectiva da [issue #2](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/issues/2) registra os trade-offs nos ADRs de [SQLModel](adr/0003-sqlmodel-na-persistencia-assincrona.md), [composição por classe](adr/0004-composicao-por-dependencias-de-classe.md) e [fronteiras e transações](adr/0005-fronteiras-modulares-e-transacoes.md). Esta descrição da base implementada toma como referência o commit `6e9fabb`; decisões futuras estão identificadas separadamente.
+
 ## Escopo
 
 A entrega estabelece a infraestrutura executável, sem implementar funcionalidades de negócio ou antecipar o esquema completo do [modelo lógico](03-MODELO-LOGICO.md).
@@ -49,11 +51,11 @@ Aceitamos o acoplamento dos construtores ao mecanismo `Depends` do FastAPI em tr
 
 O módulo `modules/identidade/` é responsável pelo ciclo de vida de usuários: cadastro, credenciais, autenticação, recuperação de senha e, quando implementados, perfil de acesso e desativação. Autenticação é uma capacidade de identidade, não a proprietária isolada do cadastro. Cliente e Recepcionista permanecem perfis de Usuário, sem módulos ou entidades adicionais apenas para separá-los.
 
-A base atual contém apenas a fatia `modules/health/`: não há `modules/auth/`, `modules/identidade/` ou esboço de `UsuariosRepository` a mover. Esta definição é documental e não cria modelo `Usuario`, migrations ou operações de negócio. O módulo `modules/identidade/` será criado com os casos de uso da [issue #1](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/issues/1), sem uma etapa separada de movimentação ou criação de arquivos vazios. Nome, perfil, idioma e desativação continuam fora da primeira entrega de autenticação. A desativação permanece uma capacidade futura a confirmar: a retirada de `desativado_em` do ERD não decide seu escopo nem sua representação, conforme a pendência no modelo lógico. A mudança do pacote Python não altera as rotas `/api/auth` previstas no ADR de cookies.
+Na base versionada de referência, existe apenas a fatia `modules/health/`: não há `modules/auth/`, `modules/identidade/` ou esboço de `UsuariosRepository` a mover. Esta definição é documental e não cria modelo `Usuario`, migrations ou operações de negócio. O módulo `modules/identidade/` será criado com os casos de uso da [issue #1](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/issues/1), sem uma etapa separada de movimentação ou criação de arquivos vazios. Nome, perfil, idioma e desativação continuam fora da primeira entrega de autenticação. A desativação permanece uma capacidade futura a confirmar: a retirada de `desativado_em` do ERD não decide seu escopo nem sua representação, conforme a pendência no modelo lógico. A mudança do pacote Python não altera as rotas `/api/auth` previstas no ADR de cookies.
 
 As fronteiras seguem estas convenções, sem fiscalização automatizada de dependências por enquanto:
 
-- Cada modelo SQLAlchemy pertence ao módulo responsável pelos seus dados, em `models.py` ou em um pacote local quando necessário. Não há pacote global de modelos de negócio.
+- Cada modelo de tabela SQLModel pertence ao módulo responsável pelos seus dados, em `models.py` ou em um pacote local quando necessário. Não há pacote global de modelos de negócio.
 - Somente o módulo responsável altera suas entidades. Modelos e repositories são detalhes internos, não pontos de acesso para outros módulos.
 - Integrações devem ter contratos explícitos e não expor objetos ORM. A organização das fatias verticais e a forma desses contratos serão discutidas com o primeiro caso concreto; não se estabelece uma fachada obrigatória de serviços nem se criam interfaces ou arquivos públicos antecipadamente.
 - Regras de cada capacidade permanecem no módulo responsável. Identidade informa identidade e perfil; isso não centraliza nela regras como a autorização para cancelar uma reserva específica.
