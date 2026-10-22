@@ -1,4 +1,4 @@
-# Modelo lógico — BA'RA Hotel
+# Modelo lógico — Aegir Hotel
 
 ## 1. Escopo e artefatos
 
@@ -31,13 +31,13 @@ A autenticação adota [JWTs sem estado de sessões](adr/0001-autenticacao-jwt-s
 
 ### O que saiu do desenho anterior
 
-| Simplificação | Motivo e custo aceito |
-|---|---|
-| CLIENTE e RECEPCIONISTA → perfil em usuarios | Não tinham atributos próprios. FKs agora garantem existência do usuário, não seu perfil; este exige validação adicional. |
-| Traduções em tabelas próprias | Nome e descrição dependem da entidade e do idioma; capacidade e preço não são duplicados. |
-| Três tabelas de amenidades → amenidades_tipo e amenidades_tipo_traducoes | Características locais do tipo, com textos localizados, sem taxonomia global ou associação N:N. |
-| Fonte separada → URL no documento | A origem continua identificável, sem administrar uma entidade adicional. |
-| Remoção de EMAIL_SAIDA | Envio pelo Resend, sem outbox própria; não há garantia de envio transacional durável. |
+| Simplificação                                                            | Motivo e custo aceito                                                                                                    |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| CLIENTE e RECEPCIONISTA → perfil em usuarios                             | Não tinham atributos próprios. FKs agora garantem existência do usuário, não seu perfil; este exige validação adicional. |
+| Traduções em tabelas próprias                                            | Nome e descrição dependem da entidade e do idioma; capacidade e preço não são duplicados.                                |
+| Três tabelas de amenidades → amenidades_tipo e amenidades_tipo_traducoes | Características locais do tipo, com textos localizados, sem taxonomia global ou associação N:N.                          |
+| Fonte separada → URL no documento                                        | A origem continua identificável, sem administrar uma entidade adicional.                                                 |
+| Remoção de EMAIL_SAIDA                                                   | Envio pelo Resend, sem outbox própria; não há garantia de envio transacional durável.                                    |
 
 Resultado em relação ao desenho original: **22 − 2 − 1 − 1 − 1 + 1 + 2 = 20 tabelas** (remoção das duas tabelas de perfis, da associação global de amenidades, da fonte e da outbox; inclusão de idiomas e de duas especializações de auditoria). A versão simplificada de 15 tabelas recebeu duas tabelas de tradução, uma tabela de referência de idiomas e duas especializações de auditoria. Permanecem recuperação de senha, fotos, cobranças, fragmentos, citações e auditoria porque representam necessidades concretas, não flexibilidade futura.
 
@@ -51,12 +51,12 @@ O modelo usa dois blocos `subgraph`: **Essencial — RF-015 a RF-019**, com seis
 
 A representação usa a sintaxe nativa Mermaid `erDiagram`, com atributos, tipos, PKs, FKs, UKs e cardinalidades em pé de galinha. Os agrupamentos usam `subgraph`, suportado nas versões recentes do Mermaid. Por exemplo, `reservas ||--o| pagamentos : possui` significa que uma reserva tem zero ou um pagamento e cada pagamento pertence a exatamente uma reserva. A versão anterior foi validada com o parser do Mermaid **12.2.0**. A versão atual contém 20 entidades, 27 relacionamentos e dois grupos; a validação do parser precisa ser repetida após as alterações, incluindo os tipos com `?`. O visualizador utilizado também precisa suportar agrupamentos em ERD.
 
-| Tabelas do grupo Essencial | Requisitos que justificam a classificação |
-|---|---|
-| conversas, mensagens | Atendimento pelo agente em RF-015 a RF-017 e escalonamento em RF-019 |
-| documentos_conhecimento, fragmentos_conhecimento | Conhecimento para RF-015 a RF-017 e evidências de RF-018 |
-| citacoes | Referências exigidas por RF-018 |
-| eventos_auditoria_conversa | Especialização da auditoria do atendimento, incluindo escalonamento em RF-019 |
+| Tabelas do grupo Essencial                       | Requisitos que justificam a classificação                                     |
+| ------------------------------------------------ | ----------------------------------------------------------------------------- |
+| conversas, mensagens                             | Atendimento pelo agente em RF-015 a RF-017 e escalonamento em RF-019          |
+| documentos_conhecimento, fragmentos_conhecimento | Conhecimento para RF-015 a RF-017 e evidências de RF-018                      |
+| citacoes                                         | Referências exigidas por RF-018                                               |
+| eventos_auditoria_conversa                       | Especialização da auditoria do atendimento, incluindo escalonamento em RF-019 |
 
 amenidades_tipo e amenidades_tipo_traducoes ficam nas estruturas compartilhadas: amenidades são características do tipo de acomodação no diagrama de classes, independentemente do chat. O agente consulta esses dados, mas não é o motivo de sua existência.
 
@@ -68,15 +68,15 @@ O ERD continua representando o escopo completo. Em uma entrega sem o grupo Essen
 
 ## 3. Mapeamento das classes e do domínio
 
-| Classes/elementos | Tabelas | Interpretação |
-|---|---|---|
-| Usuario, Cliente, Recepcionista | usuarios | Herança mapeada em uma tabela com discriminador de perfil |
-| TipoAcomodacao, fotos, amenidades | tipos_acomodacao, tipos_acomodacao_traducoes, fotos_acomodacao, amenidades_tipo, amenidades_tipo_traducoes | Características comuns, coleções e textos por idioma em relações próprias |
-| Acomodacao, Reserva | acomodacoes, reservas | Unidade física e contratação do período |
-| Pagamento, PagamentoPix, CobrancaPix | pagamentos, cobrancas_pix | Um pagamento por reserva, várias emissões PIX |
-| Conversa, Mensagem | conversas, mensagens | Sessão, responsável e autoria |
-| referencias | documentos_conhecimento, fragmentos_conhecimento, citacoes | Origem e evidência de cada resposta |
-| Complementos dos requisitos | recuperacoes_senha, eventos_auditoria, eventos_auditoria_reserva, eventos_auditoria_conversa, idiomas | Uso único do token, auditoria com Table per Type e idiomas suportados |
+| Classes/elementos                    | Tabelas                                                                                                    | Interpretação                                                             |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Usuario, Cliente, Recepcionista      | usuarios                                                                                                   | Herança mapeada em uma tabela com discriminador de perfil                 |
+| TipoAcomodacao, fotos, amenidades    | tipos_acomodacao, tipos_acomodacao_traducoes, fotos_acomodacao, amenidades_tipo, amenidades_tipo_traducoes | Características comuns, coleções e textos por idioma em relações próprias |
+| Acomodacao, Reserva                  | acomodacoes, reservas                                                                                      | Unidade física e contratação do período                                   |
+| Pagamento, PagamentoPix, CobrancaPix | pagamentos, cobrancas_pix                                                                                  | Um pagamento por reserva, várias emissões PIX                             |
+| Conversa, Mensagem                   | conversas, mensagens                                                                                       | Sessão, responsável e autoria                                             |
+| referencias                          | documentos_conhecimento, fragmentos_conhecimento, citacoes                                                 | Origem e evidência de cada resposta                                       |
+| Complementos dos requisitos          | recuperacoes_senha, eventos_auditoria, eventos_auditoria_reserva, eventos_auditoria_conversa, idiomas      | Uso único do token, auditoria com Table per Type e idiomas suportados     |
 
 Enumerações das classes são atributos com CHECK ou ENUM, não novas tabelas. Fonte continua sendo um conceito do glossário, mas não precisa ser uma entidade independente. O modelo lógico é um mapeamento das classes, não uma reprodução de sua herança em tabelas.
 
@@ -153,11 +153,11 @@ Falha de envio deve ser registrada sem segredos e permitir retentativa pela apli
 
 ## 6. Normalização
 
-| Forma | Aplicação |
-|---|---|
-| 1FN | Fotos, amenidades, mensagens e referências em linhas próprias, sem listas em colunas. Embedding é um valor do domínio especializado pgvector, não uma coleção de entidades de negócio. |
-| 2FN | Textos traduzidos dependem do par entidade/idioma; a ordem da citação depende do par mensagem/fragmento. Não há atributos dependentes de apenas parte dessas PKs compostas. |
-| 3FN | Reserva não repete dados do cliente ou do tipo; acomodação não repete características da categoria; fragmento não repete título/URL do documento; mensagem não replica metadados da evidência. |
+| Forma | Aplicação                                                                                                                                                                                      |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1FN   | Fotos, amenidades, mensagens e referências em linhas próprias, sem listas em colunas. Embedding é um valor do domínio especializado pgvector, não uma coleção de entidades de negócio.         |
+| 2FN   | Textos traduzidos dependem do par entidade/idioma; a ordem da citação depende do par mensagem/fragmento. Não há atributos dependentes de apenas parte dessas PKs compostas.                    |
+| 3FN   | Reserva não repete dados do cliente ou do tipo; acomodação não repete características da categoria; fragmento não repete título/URL do documento; mensagem não replica metadados da evidência. |
 
 Dependências principais: `codigo_idioma → nome_nativo`; `usuario_id → nome, email, perfil`; `tipo_id → capacidade, preço`; `(tipo_id, idioma) → nome, descrição`; `amenidade_id → tipo_id, código`; `(amenidade_id, idioma) → nome, descrição`; `acomodacao_id → número, tipo_id`; `reserva_id → cliente, unidade, datas, diária, estado`; `documento_id → título, origem, idioma, coleta`; `(documento_id, ordem) → fragmento`; `(mensagem_id, fragmento_id) → ordem da citação`.
 
@@ -169,38 +169,38 @@ Diária contratada é um fato histórico distinto do preço corrente; valor do p
 
 ### Funcionais
 
-| Requisito | Suporte |
-|---|---|
-| RF-001 | Tipo, fotos, tradução do tipo e unidades |
-| RF-002 | Reserva, preço contratado e exclusão de sobreposição |
-| RF-003 | Pagamento e cobranças PIX |
-| RF-004 | Consulta por cliente com autorização |
-| RF-005 / RF-006 | Usuário, perfil e hash de senha |
-| RF-007 | Recuperação de senha + envio via Resend |
-| RF-008 | Confirmação de reserva + envio via Resend |
-| RF-009 / RF-012 | Cancelamento autorizado e auditado |
-| RF-010 / RF-011 | Perfil recepcionista, consulta e confirmação |
-| RF-013 / RF-014 | Estados e timestamps reais de entrada/saída |
-| RF-015 | Catálogo, amenidades com traduções e documentos de acomodações/amenidades |
-| RF-016 / RF-017 | Documentos de políticas, turismo e serviços |
-| RF-018 | Mensagem → citação → fragmento → documento com origem |
-| RF-019 | Estado escalado, responsável opcional e auditoria |
+| Requisito       | Suporte                                                                   |
+| --------------- | ------------------------------------------------------------------------- |
+| RF-001          | Tipo, fotos, tradução do tipo e unidades                                  |
+| RF-002          | Reserva, preço contratado e exclusão de sobreposição                      |
+| RF-003          | Pagamento e cobranças PIX                                                 |
+| RF-004          | Consulta por cliente com autorização                                      |
+| RF-005 / RF-006 | Usuário, perfil e hash de senha                                           |
+| RF-007          | Recuperação de senha + envio via Resend                                   |
+| RF-008          | Confirmação de reserva + envio via Resend                                 |
+| RF-009 / RF-012 | Cancelamento autorizado e auditado                                        |
+| RF-010 / RF-011 | Perfil recepcionista, consulta e confirmação                              |
+| RF-013 / RF-014 | Estados e timestamps reais de entrada/saída                               |
+| RF-015          | Catálogo, amenidades com traduções e documentos de acomodações/amenidades |
+| RF-016 / RF-017 | Documentos de políticas, turismo e serviços                               |
+| RF-018          | Mensagem → citação → fragmento → documento com origem                     |
+| RF-019          | Estado escalado, responsável opcional e auditoria                         |
 
 ### Não funcionais
 
-| Requisito | Suporte e limite |
-|---|---|
-| RNF-001 — até 5 s | Índice vetorial e consultas limitadas; medir ponta a ponta incluindo geração. |
-| RNF-002 — dados reais | Curadoria, origem identificável e conteúdo coletado preservado. URL/vetor não garantem veracidade. |
-| RNF-003 — menor privilégio | Perfil, propriedade, autorização e/ou RLS; restringir credenciais, conversas e auditoria. |
-| RNF-004 — 99,9% | Infraestrutura, backups, failover e monitoramento; ERD não garante disponibilidade. |
-| RNF-005 — fallback | Roteamento de provedores na aplicação, sem entidade adicional. |
-| RNF-006 — 10.000 simultâneos | Pool, índices, paginação e testes de carga; não 10.000 conexões ao banco. |
-| RNF-007 — auditoria/telemetria | Eventos persistidos e logs técnicos correlacionados, sem senhas/tokens/payloads pessoais indiscriminados. |
-| RNF-008 — PT/EN | idiomas e tabelas de tradução do catálogo, FKs de idioma no usuário/chat/documentos, interface e templates no código. |
-| RNF-009 — mobile first | Interface, sem entidade adicional. |
-| RNF-010 — LGPD | Minimização, controle de acesso, criptografia e política de retenção/eliminação; esquema não certifica conformidade. |
-| RNF-011 — 30 min | Prazo derivado e validação atômica antes de aceitar mensagem, sem dependência de job. |
+| Requisito                      | Suporte e limite                                                                                                      |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| RNF-001 — até 5 s              | Índice vetorial e consultas limitadas; medir ponta a ponta incluindo geração.                                         |
+| RNF-002 — dados reais          | Curadoria, origem identificável e conteúdo coletado preservado. URL/vetor não garantem veracidade.                    |
+| RNF-003 — menor privilégio     | Perfil, propriedade, autorização e/ou RLS; restringir credenciais, conversas e auditoria.                             |
+| RNF-004 — 99,9%                | Infraestrutura, backups, failover e monitoramento; ERD não garante disponibilidade.                                   |
+| RNF-005 — fallback             | Roteamento de provedores na aplicação, sem entidade adicional.                                                        |
+| RNF-006 — 10.000 simultâneos   | Pool, índices, paginação e testes de carga; não 10.000 conexões ao banco.                                             |
+| RNF-007 — auditoria/telemetria | Eventos persistidos e logs técnicos correlacionados, sem senhas/tokens/payloads pessoais indiscriminados.             |
+| RNF-008 — PT/EN                | idiomas e tabelas de tradução do catálogo, FKs de idioma no usuário/chat/documentos, interface e templates no código. |
+| RNF-009 — mobile first         | Interface, sem entidade adicional.                                                                                    |
+| RNF-010 — LGPD                 | Minimização, controle de acesso, criptografia e política de retenção/eliminação; esquema não certifica conformidade.  |
+| RNF-011 — 30 min               | Prazo derivado e validação atômica antes de aceitar mensagem, sem dependência de job.                                 |
 
 Índices previstos além de PK/UK: FKs usadas em junções, reserva `(cliente_id, criado_em)`, conversa `(cliente_id, iniciada_em)`, mensagem `(conversa_id, enviada_em, id)`, citação `(fragmento_id)`, auditoria por reserva/conversa nas especializações, com junção à base pelo ID para consultar o instante, além do índice vetorial. PostgreSQL não indexa FKs automaticamente. Não duplicar índices já cobertos por chaves.
 
@@ -210,40 +210,40 @@ Diária contratada é um fato histórico distinto do preço corrente; valor do p
 
 Revisão de mesa contra classes, glossário e requisitos. **Não são testes SQL executados**: constraints, autorização e transações ainda precisam ser implementadas e testadas.
 
-| Cenário | Resultado esperado |
-|---|---|
-| Cadastro repete e-mail com caixa diferente | Rejeitado pela unicidade canônica. |
-| Cadastro público solicita perfil recepcionista | Rejeitado; usuário com perfil inadequado também não pode ser vinculado como cliente/responsável. |
-| Duas unidades do mesmo tipo | Aceitas, sem duplicar preço/capacidade. |
-| Mesmo código de amenidade em dois tipos | Aceito; repetição do código dentro do mesmo tipo é rejeitada. |
-| Código de idioma inexistente em usuário, conversa, documento ou tradução | Rejeitado pela FK para idiomas. |
-| Excluir idioma referenciado | Rejeitado, sem apagar dados dependentes. |
-| Cadastrar duas linhas com o mesmo código de idioma | Rejeitado pela PK de idiomas. |
-| Segunda tradução da mesma entidade em inglês | Rejeitada pela PK composta entidade/idioma. |
-| Cadastro de tipo/amenidade sem tradução inglesa | Rejeitado ao final da operação transacional, não por FK isolada. |
-| Excluir a única tradução inglesa de um tipo/amenidade | Rejeitado pela validação de completude. |
-| Consultar o catálogo em inglês | Retorna a linha com o código definido para inglês, preservando os mesmos IDs, capacidade e preço. |
-| Entrada igual ou posterior à saída | Rejeitada. |
-| Reservas concorrentes sobrepostas na mesma unidade | Uma é rejeitada pela exclusão GiST. |
-| Saída dia 12 e outra entrada dia 12 | Aceitas pelo intervalo semiaberto. |
-| Cancelar e reservar novamente o período | Aceito após cancelamento. |
-| Três noites a R$ 200; catálogo muda para R$ 250 | Total contratado permanece R$ 600. |
-| Segundo pagamento para a mesma reserva | Rejeitado; outra cobrança do pagamento existente é permitida. |
-| Webhook repetido | Não duplica confirmação financeira, por processamento idempotente. |
-| Check-out sem check-in | Rejeitado pelas regras de transição. |
-| Cliente consulta reserva de terceiro | Negado pela autorização/RLS. |
-| Token expirado ou consumido simultaneamente | Expirado é rejeitado; no máximo um consumo válido. |
-| Resend falha ou aplicação cai antes do envio | Reserva permanece confirmada; falha detectada permite retentativa, mas queda não tem recuperação automática garantida. |
-| Conversa escalada sem atendente | Aceita, aguardando atribuição. |
-| Recepcionista não responsável envia mensagem | Rejeitado; transferência prévia permite o novo responsável. |
-| Mensagem chega exatamente após 30 min sem atividade | Rejeitada mesmo que o status persistido ainda seja ATIVA. |
-| Cliente insere citação | Rejeitado pela regra de autoria. |
-| Atualizar política citada | Novo documento ativo; antigo preservado e desativado, sem quebrar a citação. |
-| Excluir fragmento citado | Rejeitado pela FK restritiva. |
-| Evento sem especialização ou presente nas duas especializações | Rejeitado ao final da transação; PKs/FKs isoladas não bastam. |
-| Tipo RESERVA com especialização de conversa | Rejeitado por inconsistência entre discriminador e subtipo. |
-| Operação audita reserva e conversa | Dois eventos distintos com o mesmo `correlacao_id`. |
-| Inserção da especialização falha | Transação reverte a base e a ação auditada, sem evento incompleto. |
-| Vetor com dimensão incorreta ou modelo diferente | Dimensão rejeitada pelo tipo; modelo incorreto rejeitado pela ingestão. |
+| Cenário                                                                  | Resultado esperado                                                                                                     |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Cadastro repete e-mail com caixa diferente                               | Rejeitado pela unicidade canônica.                                                                                     |
+| Cadastro público solicita perfil recepcionista                           | Rejeitado; usuário com perfil inadequado também não pode ser vinculado como cliente/responsável.                       |
+| Duas unidades do mesmo tipo                                              | Aceitas, sem duplicar preço/capacidade.                                                                                |
+| Mesmo código de amenidade em dois tipos                                  | Aceito; repetição do código dentro do mesmo tipo é rejeitada.                                                          |
+| Código de idioma inexistente em usuário, conversa, documento ou tradução | Rejeitado pela FK para idiomas.                                                                                        |
+| Excluir idioma referenciado                                              | Rejeitado, sem apagar dados dependentes.                                                                               |
+| Cadastrar duas linhas com o mesmo código de idioma                       | Rejeitado pela PK de idiomas.                                                                                          |
+| Segunda tradução da mesma entidade em inglês                             | Rejeitada pela PK composta entidade/idioma.                                                                            |
+| Cadastro de tipo/amenidade sem tradução inglesa                          | Rejeitado ao final da operação transacional, não por FK isolada.                                                       |
+| Excluir a única tradução inglesa de um tipo/amenidade                    | Rejeitado pela validação de completude.                                                                                |
+| Consultar o catálogo em inglês                                           | Retorna a linha com o código definido para inglês, preservando os mesmos IDs, capacidade e preço.                      |
+| Entrada igual ou posterior à saída                                       | Rejeitada.                                                                                                             |
+| Reservas concorrentes sobrepostas na mesma unidade                       | Uma é rejeitada pela exclusão GiST.                                                                                    |
+| Saída dia 12 e outra entrada dia 12                                      | Aceitas pelo intervalo semiaberto.                                                                                     |
+| Cancelar e reservar novamente o período                                  | Aceito após cancelamento.                                                                                              |
+| Três noites a R$ 200; catálogo muda para R$ 250                          | Total contratado permanece R$ 600.                                                                                     |
+| Segundo pagamento para a mesma reserva                                   | Rejeitado; outra cobrança do pagamento existente é permitida.                                                          |
+| Webhook repetido                                                         | Não duplica confirmação financeira, por processamento idempotente.                                                     |
+| Check-out sem check-in                                                   | Rejeitado pelas regras de transição.                                                                                   |
+| Cliente consulta reserva de terceiro                                     | Negado pela autorização/RLS.                                                                                           |
+| Token expirado ou consumido simultaneamente                              | Expirado é rejeitado; no máximo um consumo válido.                                                                     |
+| Resend falha ou aplicação cai antes do envio                             | Reserva permanece confirmada; falha detectada permite retentativa, mas queda não tem recuperação automática garantida. |
+| Conversa escalada sem atendente                                          | Aceita, aguardando atribuição.                                                                                         |
+| Recepcionista não responsável envia mensagem                             | Rejeitado; transferência prévia permite o novo responsável.                                                            |
+| Mensagem chega exatamente após 30 min sem atividade                      | Rejeitada mesmo que o status persistido ainda seja ATIVA.                                                              |
+| Cliente insere citação                                                   | Rejeitado pela regra de autoria.                                                                                       |
+| Atualizar política citada                                                | Novo documento ativo; antigo preservado e desativado, sem quebrar a citação.                                           |
+| Excluir fragmento citado                                                 | Rejeitado pela FK restritiva.                                                                                          |
+| Evento sem especialização ou presente nas duas especializações           | Rejeitado ao final da transação; PKs/FKs isoladas não bastam.                                                          |
+| Tipo RESERVA com especialização de conversa                              | Rejeitado por inconsistência entre discriminador e subtipo.                                                            |
+| Operação audita reserva e conversa                                       | Dois eventos distintos com o mesmo `correlacao_id`.                                                                    |
+| Inserção da especialização falha                                         | Transação reverte a base e a ação auditada, sem evento incompleto.                                                     |
+| Vetor com dimensão incorreta ou modelo diferente                         | Dimensão rejeitada pelo tipo; modelo incorreto rejeitado pela ingestão.                                                |
 
 **Conclusão:** o modelo mantém as distinções essenciais das classes e a cobertura funcional, com limitações explícitas para e-mail e decisões de negócio pendentes. Não introduz extensibilidade sem requisito. A implementação deve comprovar as regras no PostgreSQL/aplicação e os RNFs por testes próprios, especialmente concorrência, carga e tempo de resposta do agente.

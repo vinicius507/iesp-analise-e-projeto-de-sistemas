@@ -56,7 +56,7 @@ wheels = [
 ]
 
 [[package]]
-name = "bara-hotel"
+name = "aegir-hotel"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

@@ -15,9 +15,9 @@ from fastapi import Request
 from sqlalchemy.orm import registry
 from sqlmodel import CheckConstraint, Field, MetaData, select
 
-from bara_hotel.app import create_app
-from bara_hotel.core.config import Settings
-from bara_hotel.core.database import Base, create_engine, get_session
+from aegir_hotel.app import create_app
+from aegir_hotel.core.config import Settings
+from aegir_hotel.core.database import Base, create_engine, get_session
 
 
 @pytest.fixture

@@ -1,5 +1,5 @@
 [project]
-name = "bara-hotel"
+name = "aegir-hotel"
 version = "0.1.0"
 description = "Backend de reservas e atendimento do hotel"
 readme = "README.md"

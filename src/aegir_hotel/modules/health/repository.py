@@ -4,9 +4,9 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import literal_column, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from bara_hotel.core.config import AppSettings
-from bara_hotel.core.database import DatabaseSession
-from bara_hotel.modules.health.errors import DatabaseUnavailableError
+from aegir_hotel.core.config import AppSettings
+from aegir_hotel.core.database import DatabaseSession
+from aegir_hotel.modules.health.errors import DatabaseUnavailableError
 
 
 class HealthRepository:

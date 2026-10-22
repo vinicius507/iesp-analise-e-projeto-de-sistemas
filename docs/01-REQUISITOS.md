@@ -2,7 +2,7 @@
 
 ## Contexto
 
-O dono do BA'RA Hotel, Hulk, percebeu que sua equipe de atendimento estava
+O dono do Aegir Hotel, Hulk, percebeu que sua equipe de atendimento estava
 sendo sobrecarregada com um grande volume de solicitações de reservas. Ele
 solicitou o desenvolvimento de uma plataforma web de reservas que permita aos
 hóspedes consultar acomodações, realizar reservas e efetuar pagamentos de forma

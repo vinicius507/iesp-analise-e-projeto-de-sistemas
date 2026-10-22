@@ -4,8 +4,8 @@ from alembic import context
 from sqlalchemy import pool
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from bara_hotel.core.config import Settings
-from bara_hotel.core.database import Base
+from aegir_hotel.core.config import Settings
+from aegir_hotel.core.database import Base
 
 # Importar aqui os módulos de modelos conforme as fatias forem implementadas.
 target_metadata = Base.metadata

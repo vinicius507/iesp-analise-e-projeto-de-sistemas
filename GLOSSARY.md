@@ -1,4 +1,4 @@
-# BA'RA Hotel
+# Aegir Hotel
 
 Vocabulário do domínio de reservas e atendimento do hotel, extraído dos requisitos e do diagrama de classes. As extensões propostas para conhecimento e citações estão identificadas abaixo.
 

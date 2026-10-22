@@ -2,8 +2,8 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response
 
-from bara_hotel.modules.health.schemas import HealthError, HealthResponse
-from bara_hotel.modules.health.service import HealthService
+from aegir_hotel.modules.health.schemas import HealthError, HealthResponse
+from aegir_hotel.modules.health.service import HealthService
 
 router = APIRouter(tags=["health"])
 

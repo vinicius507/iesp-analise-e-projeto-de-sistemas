@@ -13,7 +13,7 @@ Stack: Python 3.15, FastAPI, Pydantic, Pydantic Settings, SQLModel com acesso as
 Usamos camadas dentro de fatias verticais, em vez de pastas globais por camada:
 
 ```text
-src/bara_hotel/
+src/aegir_hotel/
 ├── app.py
 ├── core/                  # configuração e infraestrutura compartilhada
 └── modules/
