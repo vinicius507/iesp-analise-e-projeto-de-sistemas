@@ -19,7 +19,7 @@ src/aegir_hotel/
 ├── app.py
 ├── core/                  # configuração, transações e base DomainError
 ├── security/              # senhas Argon2 e tokens JWT
-├── http/                  # handler de domínio, CSRF e RequireJSON
+├── http/                  # handlers de domínio e validação, CSRF e RequireJSON
 └── modules/
     └── <funcionalidade>/
         ├── router.py      # contrato HTTP
@@ -80,7 +80,7 @@ O desenho de identidade usa `modules/identity/domain.py` para tipos validados e 
 
 Contratos do repositório implementado: busca de credenciais por e-mail retorna `CredenciaisUsuario | None`; busca de identificação por ID retorna `IdentificacaoUsuario | None`; criação recebe parâmetros nomeados `nome`, `email` e `senha_hash` e retorna `IdentificacaoUsuario`. Consultas selecionam somente as colunas necessárias, sem devolver ORM ao serviço. O serviço delega hashes Argon2id a `SenhaService`, que executa fora do event loop, e delimita a transação com `TransactionService.begin()`, injetado separadamente do repositório. Ambos recebem a mesma `DatabaseSession` pelo cache de dependências da requisição. `TransactionService`, em `core/transactions.py`, cuida de commit/rollback e traduz violações de unicidade, inclusive no commit, para `UniqueConstraintViolationError`; o serviço de identidade traduz somente a constraint de e-mail para `EmailJaCadastrado`. Repositórios não implementam métodos transacionais: apenas consultam, escrevem e podem fazer `flush`. Não criar entidade de domínio completa, mapper genérico ou interfaces sem necessidade concreta.
 
-Os tipos declarativos preservam códigos e parâmetros de erros Pydantic para a futura tradução HTTP da issue #3. A tradução global de validação Pydantic não faz parte desta preparação; o handler de erros de domínio é separado e já está implementado. A entidade está registrada no Alembic; a migration `0001_usuarios` cria somente usuários e o índice único de `lower(email)`. Testes HTTP e de constraints executam com PostgreSQL real.
+Os tipos declarativos preservam códigos e parâmetros de erros Pydantic para a tradução HTTP da issue #3, implementada separadamente do handler de erros de domínio. A entidade está registrada no Alembic; a migration `0001_usuarios` cria somente usuários e o índice único de `lower(email)`. Testes HTTP e de constraints executam com PostgreSQL real.
 
 ## Persistência com SQLModel
 
@@ -107,6 +107,44 @@ O engine é compartilhado pela aplicação e descartado no shutdown. Cada requis
 Quando uma operação exigir atomicidade entre etapas ou módulos, todas as escritas participantes devem ocorrer em uma única transação, delimitada pelo caso de uso coordenador. Etapas internas não fazem commits independentes. A composição concreta desse fluxo será definida no primeiro caso de escrita que precisar dele; esta definição não introduz Unit of Work, eventos ou outro mecanismo transacional.
 
 O health check executa apenas uma consulta, sem commit ou bloco transacional explícito. A transação implícita de leitura é encerrada ao fechar a sessão. O cadastro demonstra a coordenação de escrita usando `TransactionService`, com tradução de falhas de commit e sem alterar health.
+
+### Validação de entrada HTTP
+
+A [issue #3](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/issues/3#issuecomment-6356472639) separa erro de validação de entrada de erro de domínio. `app.py` registra explicitamente o handler de `RequestValidationError` de `http/validation.py`. Ele atende corpo, query, parâmetros de rota e headers, sem capturar `ResponseValidationError`, `ValidationError` interno ou falhas de programação como erro do cliente.
+
+A resposta é HTTP 422, com `detail` como lista de objetos contendo somente `loc` (lista de strings/inteiros), `type` e `msg`. Exemplo:
+
+```json
+{
+  "detail": [
+    {
+      "loc": ["body", "senha"],
+      "type": "too_short",
+      "msg": "Deve conter pelo menos 8 caracteres."
+    }
+  ]
+}
+```
+
+O catálogo cobre apenas as necessidades atuais:
+
+| Código | Mensagem |
+| --- | --- |
+| `missing` | Campo obrigatório. |
+| `string_type` | Deve ser um texto. |
+| `string_too_short`, `too_short` de SecretStr | Deve conter pelo menos N caracteres. |
+| `string_too_long`, `too_long` de SecretStr | Deve conter no máximo N caracteres. |
+| `email_invalid` | Endereço de e-mail inválido. |
+| `json_invalid` | JSON inválido. |
+| `model_attributes_type` | O corpo deve ser um objeto JSON. |
+
+Somente limites inteiros não negativos de `min_length`/`max_length` entram na formatação; booleanos não são aceitos como limites. Os códigos genéricos de comprimento são traduzidos para caracteres somente com o contexto `field_type=Value`, emitido por `SecretStr`; coleções não recebem essa mensagem. Códigos desconhecidos e parâmetros ausentes/inválidos usam “Valor inválido.”, preservando o código. Contexto adicional é ignorado.
+
+`EmailEntrada`, em `modules/identity/schema.py`, envolve somente `EmailStr` e identifica sua falha de formato como `email_invalid`. Não reconhece mensagens em inglês nem nomes de campos, e não traduz todo `value_error` como e-mail. Preserva normalização, obrigatoriedade, erros de tipo e `format: email`. Objetos internos e respostas continuam usando `EmailStr`.
+
+Códigos são contrato público: atualizações do Pydantic exigem verificar os testes de compatibilidade. Consumidores devem usar `type` e `loc`, não comparar o texto de `msg`. As mensagens são fixas em pt-BR, sem negociação de idioma. A remoção do requisito de localização dos demais artefatos está no rascunho [#4](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/issues/4).
+
+O handler não retorna `input`, corpo, `ctx` ou mensagens internas, nem registra dados sensíveis em logs. `RespostaValidacao` e `ErroValidacao` definem o contrato publicado de 422 em cadastro/login; rotas sem essa validação não anunciam 422 indiscriminadamente. Regras de senha de cadastro não se aplicam ao login. Erros de domínio/HTTP mantêm seu `detail` textual.
 
 ## Configuração e ambiente local
 
