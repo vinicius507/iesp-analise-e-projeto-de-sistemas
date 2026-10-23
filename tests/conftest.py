@@ -2,6 +2,13 @@ import pytest
 from testcontainers.community.postgres import PostgresContainer
 
 
+@pytest.fixture(autouse=True)
+def auth_environment(monkeypatch):
+    monkeypatch.setenv("JWT_SECRET", "segredo-exclusivo-dos-testes-com-32-caracteres")
+    monkeypatch.setenv("AUTH_ORIGIN", "http://localhost:8000")
+    monkeypatch.setenv("AUTH_ALLOW_LOCAL_HTTP", "true")
+
+
 @pytest.fixture(scope="session")
 def database_url():
     try:

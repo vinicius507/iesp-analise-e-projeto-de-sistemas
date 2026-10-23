@@ -1,7 +1,8 @@
 from typing import Annotated, ClassVar, Protocol, cast
+from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, Request
-from pydantic import Field, PostgresDsn, field_validator
+from pydantic import Field, PostgresDsn, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -15,6 +16,39 @@ class Settings(BaseSettings):
 
     database_url: PostgresDsn = Field(default=..., repr=False)
     health_timeout_seconds: float = Field(default=3.0, gt=0, le=30)
+
+    jwt_secret: SecretStr = Field(default=..., min_length=32, repr=False)
+    auth_origin: str = Field(default=...)
+    auth_allow_local_http: bool = False
+
+    @field_validator("jwt_secret")
+    @classmethod
+    def validate_secret(cls, value: SecretStr) -> SecretStr:
+        if len(value.get_secret_value().strip()) < 32:
+            raise ValueError("JWT_SECRET deve ter pelo menos 32 caracteres não vazios.")
+        return value
+
+    @model_validator(mode="after")
+    def validate_origin(self) -> Settings:
+        url = urlsplit(self.auth_origin)
+        if (
+            url.scheme not in {"http", "https"}
+            or not url.hostname
+            or url.username is not None
+            or url.password is not None
+            or url.path
+            or url.query
+            or url.fragment
+        ):
+            raise ValueError("AUTH_ORIGIN deve conter somente esquema, host e porta.")
+        # A leitura da porta também rejeita valores inválidos.
+        _ = url.port
+        if url.scheme == "http" and not (
+            self.auth_allow_local_http
+            and url.hostname in {"localhost", "127.0.0.1", "::1"}
+        ):
+            raise ValueError("HTTP exige origem local e AUTH_ALLOW_LOCAL_HTTP=true.")
+        return self
 
     @field_validator("database_url")
     @classmethod

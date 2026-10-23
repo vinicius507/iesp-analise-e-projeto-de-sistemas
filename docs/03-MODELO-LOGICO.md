@@ -12,11 +12,11 @@ Este documento não é uma migração SQL. No ERD, `PK`, `FK` e `UK` indicam cha
 
 ### Entrega incremental de autenticação
 
-A [issue #1](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/issues/1) define a primeira migração: usuário com UUID, e-mail único sem distinção de caixa, hash de senha, `criado_em` e `atualizado_em`. Nome, perfil, idioma e desativação ficam fora dessa entrega; as regras abaixo continuam sendo o modelo futuro, não o schema inicial. Não há autorização diferenciada de Cliente e Recepcionista nesta etapa.
+A [issue #1](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/issues/1) define a primeira migração: usuário com UUID, nome completo obrigatório, e-mail único sem distinção de caixa, hash de senha, `criado_em` e `atualizado_em`. A aplicação remove espaços nas extremidades do nome e valida 3–125 caracteres; o banco exige somente `NOT NULL` e o máximo de 125 caracteres via `varchar`, sem `CHECK` de mínimo. Perfil, idioma e desativação ficam fora dessa entrega; as regras abaixo continuam sendo o modelo futuro, não o schema inicial. Não há autorização diferenciada de Cliente e Recepcionista nesta etapa.
 
 Usar `criado_em` e `atualizado_em` nas tabelas que necessitem acompanhar criação e atualização, com instantes em UTC e fuso horário. Inicializar ambos na inserção e alterar apenas `atualizado_em` nas atualizações. No ERD, o par aparece em usuários, catálogo, reservas, pagamentos, cobranças e nas cinco tabelas de atendimento/conhecimento (conversas, mensagens, documentos, fragmentos e citações). A presença do par não autoriza editar conteúdo histórico: continuam válidas as regras de imutabilidade. Preservar timestamps de negócio, como `iniciada_em`, `enviada_em`, `coletado_em` e `ultima_atividade_em`, que não são substituídos pelos campos de auditoria. Idiomas, recuperações de senha e eventos de auditoria não recebem automaticamente esse par. Não duplicar esses campos em recursos especializados quando pertencerem à entidade generalizada; fatos históricos e registros especializados mantêm sua semântica própria de tempo. Esta convenção não antecipa migrações das demais tabelas.
 
-A autenticação adota [JWTs sem estado de sessões](adr/0001-autenticacao-jwt-stateless.md) e [cookies na mesma origem](adr/0002-autenticacao-exclusiva-por-cookies.md). Essas decisões estão aceitas, mas sua implementação permanece na issue.
+A autenticação adota [JWTs sem estado de sessões](adr/0001-autenticacao-jwt-stateless.md) e [cookies na mesma origem](adr/0002-autenticacao-exclusiva-por-cookies.md). O recorte está implementado em `src/aegir_hotel/modules/identity/`, com a migration `0001_usuarios`; o restante do modelo permanece futuro.
 
 ## 2. Premissas e simplificações
 

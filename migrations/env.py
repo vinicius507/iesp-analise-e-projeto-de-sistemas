@@ -6,8 +6,8 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from aegir_hotel.core.config import Settings
 from aegir_hotel.core.database import Base
+from aegir_hotel.modules.identity import models  # noqa: F401
 
-# Importar aqui os módulos de modelos conforme as fatias forem implementadas.
 target_metadata = Base.metadata
 
 

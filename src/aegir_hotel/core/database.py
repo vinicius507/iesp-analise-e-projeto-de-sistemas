@@ -10,7 +10,7 @@ from aegir_hotel.core.config import Settings
 
 
 class Base(SQLModel):
-    metadata: ClassVar[MetaData] = MetaData(
+    metadata: ClassVar[MetaData] = MetaData(  # pyright: ignore[reportIncompatibleVariableOverride]
         naming_convention={
             "ix": "ix_%(table_name)s_%(column_0_name)s",
             "uq": "uq_%(table_name)s_%(column_0_name)s",
@@ -23,7 +23,7 @@ class Base(SQLModel):
 
 def create_engine(settings: Settings):
     return create_async_engine(
-        str(settings.database_url),
+        settings.database_url.encoded_string(),
         pool_pre_ping=True,
         hide_parameters=True,
         connect_args={"connect_timeout": 3},
