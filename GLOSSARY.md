@@ -52,7 +52,7 @@ Conteúdo enviado por um cliente, agente de IA ou recepcionista em uma conversa.
 Origem identificável das informações sobre o hotel, suas políticas ou os arredores. Conceito proposto para dar sustentação às referências exigidas nas respostas.
 
 **Documento de conhecimento**:
-Conteúdo coletado de uma fonte em determinado instante e idioma, preservado como evidência do atendimento. Uma nova coleta pode substituir seu uso em novas respostas sem alterar o conteúdo anteriormente citado.
+Conteúdo coletado de uma fonte em determinado instante, preservado como evidência do atendimento. Uma nova coleta pode substituir seu uso em novas respostas sem alterar o conteúdo anteriormente citado.
 
 **Fragmento de conhecimento**:
 Trecho de um documento que pode fundamentar uma resposta do agente. Conceito proposto para identificar precisamente a evidência utilizada.
