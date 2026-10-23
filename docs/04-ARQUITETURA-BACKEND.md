@@ -55,7 +55,7 @@ Aceitamos o acoplamento dos construtores ao mecanismo `Depends` do FastAPI em tr
 
 O módulo `modules/identity/` é responsável pelo ciclo de vida de usuários: cadastro, credenciais, autenticação, recuperação de senha e, quando implementados, perfil de acesso e desativação. Autenticação é uma capacidade de identidade, não a proprietária isolada do cadastro. Cliente e Recepcionista permanecem perfis de Usuário, sem módulos ou entidades adicionais apenas para separá-los.
 
-Na base versionada de referência existia apenas `modules/health/`. O módulo `modules/identity/` implementa os casos de uso da [issue #1](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/issues/1), sem uma etapa separada de movimentação ou criação de arquivos vazios. Nome completo obrigatório faz parte da primeira entrega de autenticação; perfil, idioma e desativação continuam fora. A desativação permanece uma capacidade futura a confirmar: a retirada de `desativado_em` do ERD não decide seu escopo nem sua representação, conforme a pendência no modelo lógico. A mudança do pacote Python não altera as rotas `/api/auth` previstas no ADR de cookies.
+Na base versionada de referência existia apenas `modules/health/`. O módulo `modules/identity/` implementa os casos de uso da [issue #1](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/issues/1), sem uma etapa separada de movimentação ou criação de arquivos vazios. Nome completo obrigatório faz parte da primeira entrega de autenticação; perfil e desativação continuam fora dessa entrega. A desativação permanece uma capacidade futura a confirmar: a retirada de `desativado_em` do ERD não decide seu escopo nem sua representação, conforme a pendência no modelo lógico. A mudança do pacote Python não altera as rotas `/api/auth` previstas no ADR de cookies.
 
 As fronteiras seguem estas convenções, sem fiscalização automatizada de dependências por enquanto:
 
@@ -142,7 +142,7 @@ Somente limites inteiros não negativos de `min_length`/`max_length` entram na f
 
 `EmailEntrada`, em `modules/identity/schema.py`, envolve somente `EmailStr` e identifica sua falha de formato como `email_invalid`. Não reconhece mensagens em inglês nem nomes de campos, e não traduz todo `value_error` como e-mail. Preserva normalização, obrigatoriedade, erros de tipo e `format: email`. Objetos internos e respostas continuam usando `EmailStr`.
 
-Códigos são contrato público: atualizações do Pydantic exigem verificar os testes de compatibilidade. Consumidores devem usar `type` e `loc`, não comparar o texto de `msg`. As mensagens são fixas em pt-BR, sem negociação de idioma. A remoção do requisito de localização dos demais artefatos está no rascunho [#4](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/issues/4).
+Códigos são contrato público: atualizações do Pydantic exigem verificar os testes de compatibilidade. Consumidores devem usar `type` e `loc`, não comparar o texto de `msg`. As mensagens são em português brasileiro.
 
 O handler não retorna `input`, corpo, `ctx` ou mensagens internas, nem registra dados sensíveis em logs. `RespostaValidacao` e `ErroValidacao` definem o contrato publicado de 422 em cadastro/login; rotas sem essa validação não anunciam 422 indiscriminadamente. Regras de senha de cadastro não se aplicam ao login. Erros de domínio/HTTP mantêm seu `detail` textual.
 

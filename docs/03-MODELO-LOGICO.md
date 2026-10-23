@@ -6,15 +6,15 @@
 - **Domínio:** [`../GLOSSARY.md`](../GLOSSARY.md).
 - **Bases:** [requisitos](01-REQUISITOS.md), [casos de uso](02-CASOS-DE-USO.md) e [classes](diagramas/02-diagrama-de-classes.mmd).
 
-Modelo acadêmico com **20 tabelas**, em terceira forma normal (3FN) sob as premissas abaixo. Toda a persistência estruturada e vetorial fica no **PostgreSQL com pgvector**. E-mails são enviados pelo **Resend ou serviço similar**, integrado pela aplicação. Não são necessários banco vetorial separado, Redis ou fila própria de e-mails para esta proposta.
+Modelo acadêmico com **17 tabelas**, em terceira forma normal (3FN) sob as premissas abaixo. Toda a persistência estruturada e vetorial fica no **PostgreSQL com pgvector**. E-mails são enviados pelo **Resend ou serviço similar**, integrado pela aplicação. Não são necessários banco vetorial separado, Redis ou fila própria de e-mails para esta proposta.
 
 Este documento não é uma migração SQL. No ERD, `PK`, `FK` e `UK` indicam chave primária, estrangeira e unicidade individual. Vários atributos marcados como PK formam uma chave composta. Unicidades compostas adicionais são descritas adiante. Nomes de tabelas usam snake_case no plural; colunas e FKs preservam nomes no singular. Campos são obrigatórios salvo indicação de opcionalidade pelo sufixo `?` no tipo, como `uuid?` e `timestamptz?`. `numeric` monetário significa `numeric(12,2)`, em reais; `vector` será `vector(D)` após escolher o modelo de embeddings. Datas de estadia usam `date`; instantes usam `timestamptz`.
 
 ### Entrega incremental de autenticação
 
-A [issue #1](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/issues/1) define a primeira migração: usuário com UUID, nome completo obrigatório, e-mail único sem distinção de caixa, hash de senha, `criado_em` e `atualizado_em`. A aplicação remove espaços nas extremidades do nome e valida 3–125 caracteres; o banco exige somente `NOT NULL` e o máximo de 125 caracteres via `varchar`, sem `CHECK` de mínimo. Perfil, idioma e desativação ficam fora dessa entrega; as regras abaixo continuam sendo o modelo futuro, não o schema inicial. Não há autorização diferenciada de Cliente e Recepcionista nesta etapa.
+A [issue #1](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/issues/1) define a primeira migração: usuário com UUID, nome completo obrigatório, e-mail único sem distinção de caixa, hash de senha, `criado_em` e `atualizado_em`. A aplicação remove espaços nas extremidades do nome e valida 3–125 caracteres; o banco exige somente `NOT NULL` e o máximo de 125 caracteres via `varchar`, sem `CHECK` de mínimo. Perfil e desativação ficam fora dessa entrega; as regras abaixo continuam sendo o modelo futuro, não o schema inicial. Não há autorização diferenciada de Cliente e Recepcionista nesta etapa.
 
-Usar `criado_em` e `atualizado_em` nas tabelas que necessitem acompanhar criação e atualização, com instantes em UTC e fuso horário. Inicializar ambos na inserção e alterar apenas `atualizado_em` nas atualizações. No ERD, o par aparece em usuários, catálogo, reservas, pagamentos, cobranças e nas cinco tabelas de atendimento/conhecimento (conversas, mensagens, documentos, fragmentos e citações). A presença do par não autoriza editar conteúdo histórico: continuam válidas as regras de imutabilidade. Preservar timestamps de negócio, como `iniciada_em`, `enviada_em`, `coletado_em` e `ultima_atividade_em`, que não são substituídos pelos campos de auditoria. Idiomas, recuperações de senha e eventos de auditoria não recebem automaticamente esse par. Não duplicar esses campos em recursos especializados quando pertencerem à entidade generalizada; fatos históricos e registros especializados mantêm sua semântica própria de tempo. Esta convenção não antecipa migrações das demais tabelas.
+Usar `criado_em` e `atualizado_em` nas tabelas que necessitem acompanhar criação e atualização, com instantes em UTC e fuso horário. Inicializar ambos na inserção e alterar apenas `atualizado_em` nas atualizações. No ERD, o par aparece em usuários, catálogo, reservas, pagamentos, cobranças e nas cinco tabelas de atendimento/conhecimento (conversas, mensagens, documentos, fragmentos e citações). A presença do par não autoriza editar conteúdo histórico: continuam válidas as regras de imutabilidade. Preservar timestamps de negócio, como `iniciada_em`, `enviada_em`, `coletado_em` e `ultima_atividade_em`, que não são substituídos pelos campos de auditoria. Recuperações de senha e eventos de auditoria não recebem automaticamente esse par. Não duplicar esses campos em recursos especializados quando pertencerem à entidade generalizada; fatos históricos e registros especializados mantêm sua semântica própria de tempo. Esta convenção não antecipa migrações das demais tabelas.
 
 A autenticação adota [JWTs sem estado de sessões](adr/0001-autenticacao-jwt-stateless.md) e [cookies na mesma origem](adr/0002-autenticacao-exclusiva-por-cookies.md). O recorte está implementado em `src/aegir_hotel/modules/identity/`, com a migration `0001_usuarios`; o restante do modelo permanece futuro.
 
@@ -22,7 +22,7 @@ A autenticação adota [JWTs sem estado de sessões](adr/0001-autenticacao-jwt-s
 
 1. Um hotel, uma moeda e uma acomodação física por reserva. Tipo de acomodação reúne características comuns; acomodação identifica a unidade reservável.
 2. Cada conta tem exatamente um perfil: `cliente` ou `recepcionista`. O cadastro público sempre cria cliente; recepcionistas são provisionados administrativamente. Perfis não mudam nesta versão, preservando a coerência das relações históricas.
-3. Português e Inglês são os idiomas exigidos. Textos de catálogo ficam em tipos_acomodacao_traducoes e amenidades_tipo_traducoes, com chave composta por entidade e idioma. Novos idiomas não exigem novas colunas, mas exigem atualizar os idiomas aceitos e a aplicação. Interface e templates de e-mail continuam localizados no código. idiomas centraliza os idiomas suportados como tabela de referência, sem tela de administração.
+3. Nome e descrição ficam diretamente em tipos_acomodacao e amenidades_tipo.
 4. Amenidade pertence a um tipo de acomodação, sem catálogo global de amenidades. A mesma descrição pode aparecer em tipos distintos; não existe uma identidade global a sincronizar.
 5. Diária uniforme durante a estadia. `diaria_contratada` preserva o preço acordado, e `valorTotal = (data_check_out - data_check_in) * diaria_contratada` é derivado. Sem tarifas sazonais, descontos ou reservas multiunidade neste escopo.
 6. Apenas PIX: a interface Pagamento e sua implementação PagamentoPix são mapeadas em uma tabela. As cobranças permanecem separadas para permitir reemissão.
@@ -34,12 +34,11 @@ A autenticação adota [JWTs sem estado de sessões](adr/0001-autenticacao-jwt-s
 | Simplificação                                                            | Motivo e custo aceito                                                                                                    |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
 | CLIENTE e RECEPCIONISTA → perfil em usuarios                             | Não tinham atributos próprios. FKs agora garantem existência do usuário, não seu perfil; este exige validação adicional. |
-| Traduções em tabelas próprias                                            | Nome e descrição dependem da entidade e do idioma; capacidade e preço não são duplicados.                                |
-| Três tabelas de amenidades → amenidades_tipo e amenidades_tipo_traducoes | Características locais do tipo, com textos localizados, sem taxonomia global ou associação N:N.                          |
+| Três tabelas de amenidades → amenidades_tipo | Características locais do tipo, com nome e descrição próprios, sem taxonomia global ou associação N:N. |
 | Fonte separada → URL no documento                                        | A origem continua identificável, sem administrar uma entidade adicional.                                                 |
 | Remoção de EMAIL_SAIDA                                                   | Envio pelo Resend, sem outbox própria; não há garantia de envio transacional durável.                                    |
 
-Resultado em relação ao desenho original: **22 − 2 − 1 − 1 − 1 + 1 + 2 = 20 tabelas** (remoção das duas tabelas de perfis, da associação global de amenidades, da fonte e da outbox; inclusão de idiomas e de duas especializações de auditoria). A versão simplificada de 15 tabelas recebeu duas tabelas de tradução, uma tabela de referência de idiomas e duas especializações de auditoria. Permanecem recuperação de senha, fotos, cobranças, fragmentos, citações e auditoria porque representam necessidades concretas, não flexibilidade futura.
+O modelo contém **17 tabelas**. Recuperação de senha, fotos, cobranças, fragmentos, citações e auditoria representam necessidades concretas, não flexibilidade futura.
 
 **Decisões ainda pendentes:** confirmação automática após PIX ou apenas manual; cancelamento pago e eventual devolução; prazo de bloqueio de reserva pendente; retenção LGPD; modelo/dimensão dos embeddings. O esquema não inventa reembolso nem expiração de reserva. Conforme a nota nas classes, reservas pendentes bloqueiam o período até cancelamento.
 
@@ -47,9 +46,9 @@ Resultado em relação ao desenho original: **22 − 2 − 1 − 1 − 1 + 1 + 2
 
 A tabela de priorização dos requisitos define **RF-001 a RF-006 como Importantes**, **RF-007 a RF-014 como Desejáveis** e **RF-015 a RF-019 como Essenciais**. Conforme a legenda específica deste projeto, **Essencial é a menor prioridade: nice to have**, não obrigatório.
 
-O modelo usa dois blocos `subgraph`: **Essencial — RF-015 a RF-019**, com seis tabelas, incluindo a especialização de auditoria da conversa, e **Core**, com as outras quatorze. Os rótulos das tabelas contêm apenas seus nomes, sem sufixos de prioridade. Os grupos são visuais, não schemas do PostgreSQL.
+O modelo usa dois blocos `subgraph`: **Essencial — RF-015 a RF-019**, com seis tabelas, incluindo a especialização de auditoria da conversa, e **Core**, com as outras onze. Os rótulos das tabelas contêm apenas seus nomes, sem sufixos de prioridade. Os grupos são visuais, não schemas do PostgreSQL.
 
-A representação usa a sintaxe nativa Mermaid `erDiagram`, com atributos, tipos, PKs, FKs, UKs e cardinalidades em pé de galinha. Os agrupamentos usam `subgraph`, suportado nas versões recentes do Mermaid. Por exemplo, `reservas ||--o| pagamentos : possui` significa que uma reserva tem zero ou um pagamento e cada pagamento pertence a exatamente uma reserva. A versão anterior foi validada com o parser do Mermaid **12.2.0**. A versão atual contém 20 entidades, 27 relacionamentos e dois grupos; a validação do parser precisa ser repetida após as alterações, incluindo os tipos com `?`. O visualizador utilizado também precisa suportar agrupamentos em ERD.
+A representação usa a sintaxe nativa Mermaid `erDiagram`, com atributos, tipos, PKs, FKs, UKs e cardinalidades em pé de galinha. Os agrupamentos usam `subgraph`, suportado nas versões recentes do Mermaid. Por exemplo, `reservas ||--o| pagamentos : possui` significa que uma reserva tem zero ou um pagamento e cada pagamento pertence a exatamente uma reserva. A versão atual contém 17 entidades, 20 relacionamentos e dois grupos, com sintaxe validada pelo parser do Mermaid **12.2.0**, incluindo os tipos com `?`. O visualizador utilizado precisa suportar agrupamentos em ERD.
 
 | Tabelas do grupo Essencial                       | Requisitos que justificam a classificação                                     |
 | ------------------------------------------------ | ----------------------------------------------------------------------------- |
@@ -58,11 +57,11 @@ A representação usa a sintaxe nativa Mermaid `erDiagram`, com atributos, tipos
 | citacoes                                         | Referências exigidas por RF-018                                               |
 | eventos_auditoria_conversa                       | Especialização da auditoria do atendimento, incluindo escalonamento em RF-019 |
 
-amenidades_tipo e amenidades_tipo_traducoes ficam nas estruturas compartilhadas: amenidades são características do tipo de acomodação no diagrama de classes, independentemente do chat. O agente consulta esses dados, mas não é o motivo de sua existência.
+amenidades_tipo fica nas estruturas compartilhadas: amenidades são características do tipo de acomodação no diagrama de classes, independentemente do chat. O agente consulta esses dados, mas não é o motivo de sua existência.
 
-As outras quatorze tabelas **não recebem automaticamente a classificação Importante**: recuperacoes_senha atende RF-007 (Desejável), por exemplo. usuarios, tipos_acomodacao e sua tradução, entre outras tabelas compartilhadas, permanecem fora do grupo opcional. eventos_auditoria atende RNF-007 e operações de reserva, não exclusivamente o chat.
+As outras onze tabelas **não recebem automaticamente a classificação Importante**: recuperacoes_senha atende RF-007 (Desejável), por exemplo. usuarios e tipos_acomodacao, entre outras tabelas compartilhadas, permanecem fora do grupo opcional. eventos_auditoria atende RNF-007 e operações de reserva, não exclusivamente o chat.
 
-Os RNFs não receberam prioridade na tabela de requisitos; nenhuma foi inferida. Quando o módulo de chat for implementado, seus RNFs aplicáveis continuam válidos, incluindo expiração, privacidade e desempenho. O agrupamento não dispensa segurança, LGPD ou localização do restante do sistema.
+Os RNFs não receberam prioridade na tabela de requisitos; nenhuma foi inferida. Quando o módulo de chat for implementado, seus RNFs aplicáveis continuam válidos, incluindo expiração, privacidade e desempenho. O agrupamento não dispensa segurança ou LGPD no restante do sistema.
 
 O ERD continua representando o escopo completo. Em uma entrega sem o grupo Essencial, omitir também `eventos_auditoria_conversa` e restringir `eventos_auditoria.tipo_evento` às especializações disponíveis; não deixar FKs apontando para tabelas ausentes. A classificação é de implementação, não uma mudança nas cardinalidades do modelo completo.
 
@@ -71,12 +70,12 @@ O ERD continua representando o escopo completo. Em uma entrega sem o grupo Essen
 | Classes/elementos                    | Tabelas                                                                                                    | Interpretação                                                             |
 | ------------------------------------ | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | Usuario, Cliente, Recepcionista      | usuarios                                                                                                   | Herança mapeada em uma tabela com discriminador de perfil                 |
-| TipoAcomodacao, fotos, amenidades    | tipos_acomodacao, tipos_acomodacao_traducoes, fotos_acomodacao, amenidades_tipo, amenidades_tipo_traducoes | Características comuns, coleções e textos por idioma em relações próprias |
+| TipoAcomodacao, fotos, amenidades | tipos_acomodacao, fotos_acomodacao, amenidades_tipo | Textos nas entidades correspondentes; fotos e amenidades em relações próprias |
 | Acomodacao, Reserva                  | acomodacoes, reservas                                                                                      | Unidade física e contratação do período                                   |
 | Pagamento, PagamentoPix, CobrancaPix | pagamentos, cobrancas_pix                                                                                  | Um pagamento por reserva, várias emissões PIX                             |
 | Conversa, Mensagem                   | conversas, mensagens                                                                                       | Sessão, responsável e autoria                                             |
 | referencias                          | documentos_conhecimento, fragmentos_conhecimento, citacoes                                                 | Origem e evidência de cada resposta                                       |
-| Complementos dos requisitos          | recuperacoes_senha, eventos_auditoria, eventos_auditoria_reserva, eventos_auditoria_conversa, idiomas      | Uso único do token, auditoria com Table per Type e idiomas suportados     |
+| Complementos dos requisitos | recuperacoes_senha, eventos_auditoria, eventos_auditoria_reserva, eventos_auditoria_conversa | Uso único do token e auditoria com Table per Type |
 
 Enumerações das classes são atributos com CHECK ou ENUM, não novas tabelas. Fonte continua sendo um conceito do glossário, mas não precisa ser uma entidade independente. O modelo lógico é um mapeamento das classes, não uma reprodução de sua herança em tabelas.
 
@@ -87,15 +86,9 @@ Enumerações das classes são atributos com CHECK ou ENUM, não novas tabelas. 
 - E-mail único sem distinção de caixa, usando normalização e índice apropriado. Armazenar somente hash de senha com algoritmo apropriado.
 - `reservas.cliente_id` e `conversas.cliente_id` referenciam `usuarios.id` com perfil `cliente`. `conversas.recepcionista_id` referencia usuarios com perfil `recepcionista`. Os comentários `usuarios.id WHERE perfil = '...'` no ERD descrevem a regra, não uma condição aplicada pela FK. Validar perfis na aplicação transacional ou em triggers: um CHECK comum não consulta outra tabela.
 - Clientes só consultam suas reservas/conversas. Ações de recepção exigem perfil de recepcionista. FKs não substituem autorização; usar serviço de aplicação e/ou RLS.
-- idiomas tem `codigo` como PK textual e `nome_nativo` obrigatório e não vazio. O código também é não vazio; o padrão é IETF BCP 47, com tamanho e normalização a definir antes da implementação. Português e Inglês continuam sendo os idiomas exigidos, mas seus códigos definitivos estão pendentes.
-- As colunas `idioma` de usuarios, conversas, documentos_conhecimento, tipos_acomodacao_traducoes e amenidades_tipo_traducoes são FKs obrigatórias para `idiomas.codigo`. Não manter enum ou CHECK com uma lista paralela de idiomas. Restringir exclusão/alteração de códigos referenciados, sem cascata.
-- A tabela é carregada por migration/seed controlado, sem CRUD público, campo de ativação ou tabela de traduções de idiomas. Inserir um idioma não traduz a interface nem habilita automaticamente seu suporte: catálogo, templates e aplicação precisam estar preparados.
-- **Padrão adotado:** tags IETF BCP 47, que permitem indicar idioma e região (por exemplo, `pt-BR` e `en`). Os códigos definitivos para Português e Inglês, tamanho e normalização permanecem pendentes; os exemplos não fixam os valores do seed.
-- As PKs `(tipo_acomodacao_id, idioma)` e `(amenidade_tipo_id, idioma)` impedem duas traduções da mesma entidade no mesmo idioma. Nome e descrição são obrigatórios e não vazios em ambas as tabelas de tradução, tanto de tipo de acomodação quanto de amenidade.
-- Cada tipo e amenidade deve ter as duas traduções ao final da operação de cadastro. Criar entidade e traduções na mesma transação; validar a completude por serviço transacional ou constraint trigger diferida, inclusive ao excluir traduções. FK e cardinalidade `1..N` não garantem a presença dos dois idiomas.
-- Consultar o catálogo juntando a tradução pelo idioma solicitado, sem duplicar características ou unidades. Capacidade positiva e valores monetários não negativos.
+- Nome e descrição são obrigatórios e não vazios em tipos_acomodacao e amenidades_tipo. O catálogo é consultado diretamente nessas entidades. Capacidade positiva e valores monetários não negativos.
 - `UNIQUE(tipo_acomodacao_id, ordem)` em fotos; ordem positiva. URLs apontam para arquivos estáticos ou armazenamento de objetos, não para outro banco de dados.
-- `UNIQUE(tipo_acomodacao_id, codigo)` em amenidades_tipo. Código normalizado, não vazio e independente do idioma (por exemplo, `wifi`) identifica a amenidade dentro do tipo. Nomes traduzidos são rótulos, não identificadores únicos; não há unicidade global de nomes ou códigos.
+- `UNIQUE(tipo_acomodacao_id, codigo)` em amenidades_tipo. Código normalizado e não vazio (por exemplo, `wifi`) identifica a amenidade dentro do tipo. Nomes são rótulos, não identificadores únicos; não há unicidade global de nomes ou códigos.
 - Token de recuperação aleatório, com prazo e uso único. Persistir somente hash; consumir atomicamente se ainda válido e não utilizado. O Resend entrega o link, mas não valida nem consome o token.
 
 ### Reserva e PIX
@@ -132,20 +125,20 @@ EXCLUDE USING gist (
 
 ### RAG e citações
 
-- documentos_conhecimento contém título, URL da origem, idioma, categoria e instante da coleta. `ativo` controla participação na busca, não substitui curadoria.
+- documentos_conhecimento contém título, URL da origem, categoria e instante da coleta. `ativo` controla participação na busca, não substitui curadoria.
 - Documentos são incluídos já revisados e com ao menos um fragmento; inclusão é transacional. Não há tabelas de ingestão ou estados de processamento.
 - `UNIQUE(documento_id, ordem)` em fragmentos e `UNIQUE(mensagem_id, ordem)` em citações; ordens positivas. A PK composta da citação impede repetir o mesmo fragmento na mensagem.
 - Somente mensagens da IA admitem citações. Respostas factuais exigem evidências; saudações e esclarecimentos podem não ter citações. A FK garante existência, não que o texto da resposta esteja fundamentado: isso exige avaliação da geração.
 - Conteúdo e metadados históricos do documento/fragmentos são imutáveis. Atualização cria novo documento e desativa os anteriores substituídos em uma transação. A URL não é única: uma mesma origem pode ter várias coletas históricas. O responsável pela atualização informa quais documentos substitui.
 - Citações antigas continuam apontando ao conteúdo original, mesmo desativado. Restringir exclusão de fragmentos/documentos citados. Uma URL externa pode mudar; a evidência preservada é o texto coletado, não uma garantia de imutabilidade do site.
 - Habilitar `CREATE EXTENSION vector`; embedding é `vector(D)`, não JSON ou array. Usar um único modelo/revisão, dimensão e métrica configurados na aplicação, iguais na ingestão e consulta. Mesma dimensão não torna modelos diferentes compatíveis.
-- Busca considera somente documentos ativos e filtros pertinentes de idioma/categoria. Índice HNSW deve usar operador compatível com a métrica escolhida, respeitando limites da versão instalada. Medir latência e qualidade da recuperação.
+- Busca considera somente documentos ativos e filtros pertinentes de categoria. Índice HNSW deve usar operador compatível com a métrica escolhida, respeitando limites da versão instalada. Medir latência e qualidade da recuperação.
 - Preços atuais e disponibilidade vêm das tabelas transacionais, não de embeddings potencialmente desatualizados. Não indexar dados pessoais, reservas ou histórico de chat no corpus público.
 - Fallback do provedor de geração é configuração da aplicação; mudar o modelo de embeddings exige reprocessar o corpus, não apenas trocar o endpoint.
 
 ## 5. E-mails via Resend
 
-A aplicação envia confirmação após a confirmação da reserva e envia o link após criar a recuperação de senha. Templates PT/EN ficam no código e credenciais em variáveis de ambiente. Não há tabelas de provedores, templates, entregas ou filas.
+A aplicação envia confirmação após a confirmação da reserva e envia o link após criar a recuperação de senha. Templates ficam no código e credenciais em variáveis de ambiente. Não há tabelas de provedores, templates, entregas ou filas.
 
 Falha de envio deve ser registrada sem segredos e permitir retentativa pela aplicação, sem desfazer a reserva nem afirmar que a entrega ocorreu. Recuperação pode gerar um novo token e invalidar o anterior em uma nova tentativa. Usar idempotência do provedor quando disponível.
 
@@ -156,12 +149,12 @@ Falha de envio deve ser registrada sem segredos e permitir retentativa pela apli
 | Forma | Aplicação                                                                                                                                                                                      |
 | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1FN   | Fotos, amenidades, mensagens e referências em linhas próprias, sem listas em colunas. Embedding é um valor do domínio especializado pgvector, não uma coleção de entidades de negócio.         |
-| 2FN   | Textos traduzidos dependem do par entidade/idioma; a ordem da citação depende do par mensagem/fragmento. Não há atributos dependentes de apenas parte dessas PKs compostas.                    |
+| 2FN | Nome e descrição dependem do ID do tipo ou da amenidade; a ordem da citação depende do par mensagem/fragmento completo, não de apenas parte da PK composta. |
 | 3FN   | Reserva não repete dados do cliente ou do tipo; acomodação não repete características da categoria; fragmento não repete título/URL do documento; mensagem não replica metadados da evidência. |
 
-Dependências principais: `codigo_idioma → nome_nativo`; `usuario_id → nome, email, perfil`; `tipo_id → capacidade, preço`; `(tipo_id, idioma) → nome, descrição`; `amenidade_id → tipo_id, código`; `(amenidade_id, idioma) → nome, descrição`; `acomodacao_id → número, tipo_id`; `reserva_id → cliente, unidade, datas, diária, estado`; `documento_id → título, origem, idioma, coleta`; `(documento_id, ordem) → fragmento`; `(mensagem_id, fragmento_id) → ordem da citação`.
+Dependências principais: `usuario_id → nome, email, perfil`; `tipo_id → nome, descrição, capacidade, preço`; `amenidade_id → tipo_id, código, nome, descrição`; `acomodacao_id → número, tipo_id`; `reserva_id → cliente, unidade, datas, diária, estado`; `documento_id → título, origem, categoria, coleta`; `(documento_id, ordem) → fragmento`; `(mensagem_id, fragmento_id) → ordem da citação`.
 
-Cada tradução ocupa uma linha identificada pela entidade e pelo idioma. Capacidade, preço e vínculo da amenidade com o tipo ficam apenas nas tabelas-base. Amenidades homônimas em tipos diferentes não compartilham identidade global. Documentos RAG já têm idioma próprio e representam conteúdos coletados, não rótulos de catálogo; suas evidências e mensagens históricas não são convertidas em tabelas de tradução.
+Nome e descrição pertencem diretamente ao tipo de acomodação ou à amenidade. Capacidade, preço e vínculo da amenidade com o tipo não são duplicados. Amenidades homônimas em tipos diferentes não compartilham identidade global. Documentos RAG representam conteúdos coletados, não rótulos de catálogo; evidências e mensagens históricas mantêm suas identidades e regras de preservação.
 
 Diária contratada é um fato histórico distinto do preço corrente; valor do pagamento é um fato financeiro; auditoria registra eventos, não outra cópia do estado atual. Embeddings são representações derivadas persistidas para busca especializada. Não armazenar total calculável da reserva ou data de expiração do chat como fontes de verdade redundantes.
 
@@ -171,7 +164,7 @@ Diária contratada é um fato histórico distinto do preço corrente; valor do p
 
 | Requisito       | Suporte                                                                   |
 | --------------- | ------------------------------------------------------------------------- |
-| RF-001          | Tipo, fotos, tradução do tipo e unidades                                  |
+| RF-001          | Tipo com nome e descrição, fotos e unidades                                  |
 | RF-002          | Reserva, preço contratado e exclusão de sobreposição                      |
 | RF-003          | Pagamento e cobranças PIX                                                 |
 | RF-004          | Consulta por cliente com autorização                                      |
@@ -181,7 +174,7 @@ Diária contratada é um fato histórico distinto do preço corrente; valor do p
 | RF-009 / RF-012 | Cancelamento autorizado e auditado                                        |
 | RF-010 / RF-011 | Perfil recepcionista, consulta e confirmação                              |
 | RF-013 / RF-014 | Estados e timestamps reais de entrada/saída                               |
-| RF-015          | Catálogo, amenidades com traduções e documentos de acomodações/amenidades |
+| RF-015          | Catálogo, amenidades e documentos de acomodações/amenidades |
 | RF-016 / RF-017 | Documentos de políticas, turismo e serviços                               |
 | RF-018          | Mensagem → citação → fragmento → documento com origem                     |
 | RF-019          | Estado escalado, responsável opcional e auditoria                         |
@@ -197,10 +190,9 @@ Diária contratada é um fato histórico distinto do preço corrente; valor do p
 | RNF-005 — fallback             | Roteamento de provedores na aplicação, sem entidade adicional.                                                        |
 | RNF-006 — 10.000 simultâneos   | Pool, índices, paginação e testes de carga; não 10.000 conexões ao banco.                                             |
 | RNF-007 — auditoria/telemetria | Eventos persistidos e logs técnicos correlacionados, sem senhas/tokens/payloads pessoais indiscriminados.             |
-| RNF-008 — PT/EN                | idiomas e tabelas de tradução do catálogo, FKs de idioma no usuário/chat/documentos, interface e templates no código. |
-| RNF-009 — mobile first         | Interface, sem entidade adicional.                                                                                    |
-| RNF-010 — LGPD                 | Minimização, controle de acesso, criptografia e política de retenção/eliminação; esquema não certifica conformidade.  |
-| RNF-011 — 30 min               | Prazo derivado e validação atômica antes de aceitar mensagem, sem dependência de job.                                 |
+| RNF-008 — mobile first         | Interface, sem entidade adicional.                                                                                    |
+| RNF-009 — LGPD                 | Minimização, controle de acesso, criptografia e política de retenção/eliminação; esquema não certifica conformidade.  |
+| RNF-010 — 30 min               | Prazo derivado e validação atômica antes de aceitar mensagem, sem dependência de job.                                 |
 
 Índices previstos além de PK/UK: FKs usadas em junções, reserva `(cliente_id, criado_em)`, conversa `(cliente_id, iniciada_em)`, mensagem `(conversa_id, enviada_em, id)`, citação `(fragmento_id)`, auditoria por reserva/conversa nas especializações, com junção à base pelo ID para consultar o instante, além do índice vetorial. PostgreSQL não indexa FKs automaticamente. Não duplicar índices já cobertos por chaves.
 
@@ -216,13 +208,9 @@ Revisão de mesa contra classes, glossário e requisitos. **Não são testes SQL
 | Cadastro público solicita perfil recepcionista                           | Rejeitado; usuário com perfil inadequado também não pode ser vinculado como cliente/responsável.                       |
 | Duas unidades do mesmo tipo                                              | Aceitas, sem duplicar preço/capacidade.                                                                                |
 | Mesmo código de amenidade em dois tipos                                  | Aceito; repetição do código dentro do mesmo tipo é rejeitada.                                                          |
-| Código de idioma inexistente em usuário, conversa, documento ou tradução | Rejeitado pela FK para idiomas.                                                                                        |
-| Excluir idioma referenciado                                              | Rejeitado, sem apagar dados dependentes.                                                                               |
-| Cadastrar duas linhas com o mesmo código de idioma                       | Rejeitado pela PK de idiomas.                                                                                          |
-| Segunda tradução da mesma entidade em inglês                             | Rejeitada pela PK composta entidade/idioma.                                                                            |
-| Cadastro de tipo/amenidade sem tradução inglesa                          | Rejeitado ao final da operação transacional, não por FK isolada.                                                       |
-| Excluir a única tradução inglesa de um tipo/amenidade                    | Rejeitado pela validação de completude.                                                                                |
-| Consultar o catálogo em inglês                                           | Retorna a linha com o código definido para inglês, preservando os mesmos IDs, capacidade e preço.                      |
+| Cadastro de tipo/amenidade com nome ou descrição ausente ou vazio | Rejeitado pelas restrições da própria entidade. |
+| Consultar o catálogo | Retorna nome e descrição diretamente do tipo e da amenidade. |
+| Buscar evidências na base de conhecimento | Considera documentos ativos e filtros de categoria. |
 | Entrada igual ou posterior à saída                                       | Rejeitada.                                                                                                             |
 | Reservas concorrentes sobrepostas na mesma unidade                       | Uma é rejeitada pela exclusão GiST.                                                                                    |
 | Saída dia 12 e outra entrada dia 12                                      | Aceitas pelo intervalo semiaberto.                                                                                     |

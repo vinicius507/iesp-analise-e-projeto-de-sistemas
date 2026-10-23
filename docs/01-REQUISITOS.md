@@ -139,25 +139,19 @@ O sistema deve suportar 10.000 usuários simultâneos.
 
 O sistema deve registrar logs para auditoria e telemetria.
 
-### RNF-008: Internacionalização
-
-**Tipo:** Usabilidade
-
-O sistema deve ser localizado em Português e Inglês.
-
-### RNF-009: Mobile First
+### RNF-008: Mobile First
 
 **Tipo:** Usabilidade
 
 A interface deve ser mobile first.
 
-### RNF-010: Conformidade LGPD
+### RNF-009: Conformidade LGPD
 
 **Tipo:** Conformidade
 
 O sistema deve estar em conformidade com a LGPD.
 
-### RNF-011: Expiração de Sessão do Chat
+### RNF-010: Expiração de Sessão do Chat
 
 **Tipo:** Segurança
 
