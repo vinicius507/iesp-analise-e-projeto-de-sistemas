@@ -10,13 +10,15 @@ Modelo acadêmico com **17 tabelas**, em terceira forma normal (3FN) sob as prem
 
 Este documento não é uma migração SQL. No ERD, `PK`, `FK` e `UK` indicam chave primária, estrangeira e unicidade individual. Vários atributos marcados como PK formam uma chave composta. Unicidades compostas adicionais são descritas adiante. Nomes de tabelas usam snake_case no plural; colunas e FKs preservam nomes no singular. Campos são obrigatórios salvo indicação de opcionalidade pelo sufixo `?` no tipo, como `uuid?` e `timestamptz?`. `numeric` monetário significa `numeric(12,2)`, em reais; `vector` será `vector(D)` após escolher o modelo de embeddings. Datas de estadia usam `date`; instantes usam `timestamptz`.
 
-### Entrega incremental de autenticação
+### Implementação atual
 
-A [issue #1](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/issues/1) define a primeira migração: usuário com UUID, nome completo obrigatório, e-mail único sem distinção de caixa, hash de senha, `criado_em` e `atualizado_em`. A aplicação remove espaços nas extremidades do nome e valida 3–125 caracteres; o banco exige somente `NOT NULL` e o máximo de 125 caracteres via `varchar`, sem `CHECK` de mínimo. Perfil e desativação ficam fora dessa entrega; as regras abaixo continuam sendo o modelo futuro, não o schema inicial. Não há autorização diferenciada de Cliente e Recepcionista nesta etapa.
-
-Usar `criado_em` e `atualizado_em` nas tabelas que necessitem acompanhar criação e atualização, com instantes em UTC e fuso horário. Inicializar ambos na inserção e alterar apenas `atualizado_em` nas atualizações. No ERD, o par aparece em usuários, catálogo, reservas, pagamentos, cobranças e nas cinco tabelas de atendimento/conhecimento (conversas, mensagens, documentos, fragmentos e citações). A presença do par não autoriza editar conteúdo histórico: continuam válidas as regras de imutabilidade. Preservar timestamps de negócio, como `iniciada_em`, `enviada_em`, `coletado_em` e `ultima_atividade_em`, que não são substituídos pelos campos de auditoria. Recuperações de senha e eventos de auditoria não recebem automaticamente esse par. Não duplicar esses campos em recursos especializados quando pertencerem à entidade generalizada; fatos históricos e registros especializados mantêm sua semântica própria de tempo. Esta convenção não antecipa migrações das demais tabelas.
+A migration `0001_usuarios` contém usuário com UUID, nome completo obrigatório, e-mail único sem distinção de caixa, hash de senha, `criado_em` e `atualizado_em`. A aplicação remove espaços nas extremidades do nome e valida 3–125 caracteres; o banco exige somente `NOT NULL` e o máximo de 125 caracteres via `varchar`, sem `CHECK` de mínimo. Perfil e desativação não estão implementados. As regras abaixo descrevem o modelo planejado, não o schema atual.
 
 A autenticação adota [JWTs sem estado de sessões](adr/0001-autenticacao-jwt-stateless.md) e [cookies na mesma origem](adr/0002-autenticacao-exclusiva-por-cookies.md). O recorte está implementado em `src/aegir_hotel/modules/identity/`, com a migration `0001_usuarios`; o restante do modelo permanece futuro.
+
+### Timestamps
+
+Usar `criado_em` e `atualizado_em` nas tabelas que necessitem acompanhar criação e atualização, com instantes em UTC e fuso horário. Inicializar ambos na inserção e alterar apenas `atualizado_em` nas atualizações. No ERD, o par aparece em usuários, catálogo, reservas, pagamentos, cobranças e nas cinco tabelas de atendimento/conhecimento (conversas, mensagens, documentos, fragmentos e citações). A presença do par não autoriza editar conteúdo histórico: continuam válidas as regras de imutabilidade. Preservar timestamps de negócio, como `iniciada_em`, `enviada_em`, `coletado_em` e `ultima_atividade_em`, que não são substituídos pelos campos de auditoria. Recuperações de senha e eventos de auditoria não recebem automaticamente esse par. Não duplicar esses campos em recursos especializados quando pertencerem à entidade generalizada; fatos históricos e registros especializados mantêm sua semântica própria de tempo. Esta convenção não antecipa migrações das demais tabelas.
 
 ## 2. Premissas e simplificações
 
@@ -29,14 +31,14 @@ A autenticação adota [JWTs sem estado de sessões](adr/0001-autenticacao-jwt-s
 7. Chat exige cliente cadastrado e pode ter um recepcionista responsável. O prazo de expiração é derivado de `ultima_atividade_em + 30 minutos`.
 8. Conhecimento é curado antes da inclusão. Cada documento é uma coleta identificada por ID, origem e instante; não há gestão formal de versões ou workflow editorial. Novas coletas não sobrescrevem evidências já citadas.
 
-### O que saiu do desenho anterior
+### Escolhas de modelagem
 
 | Simplificação                                                            | Motivo e custo aceito                                                                                                    |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| CLIENTE e RECEPCIONISTA → perfil em usuarios                             | Não tinham atributos próprios. FKs agora garantem existência do usuário, não seu perfil; este exige validação adicional. |
-| Três tabelas de amenidades → amenidades_tipo | Características locais do tipo, com nome e descrição próprios, sem taxonomia global ou associação N:N. |
-| Fonte separada → URL no documento                                        | A origem continua identificável, sem administrar uma entidade adicional.                                                 |
-| Remoção de EMAIL_SAIDA                                                   | Envio pelo Resend, sem outbox própria; não há garantia de envio transacional durável.                                    |
+| Cliente e Recepcionista como perfil em usuarios                             | Não possuem atributos próprios. FKs garantem existência do usuário, não seu perfil; este exige validação adicional. |
+| Amenidades em amenidades_tipo | Características locais do tipo, com nome e descrição próprios, sem taxonomia global ou associação N:N. |
+| Origem como URL no documento                                        | A origem continua identificável, sem administrar uma entidade adicional.                                                 |
+| Envio de e-mail sem outbox                                                   | Envio pelo Resend, sem outbox própria; não há garantia de envio transacional durável.                                    |
 
 O modelo contém **17 tabelas**. Recuperação de senha, fotos, cobranças, fragmentos, citações e auditoria representam necessidades concretas, não flexibilidade futura.
 
@@ -196,7 +198,7 @@ Diária contratada é um fato histórico distinto do preço corrente; valor do p
 
 Índices previstos além de PK/UK: FKs usadas em junções, reserva `(cliente_id, criado_em)`, conversa `(cliente_id, iniciada_em)`, mensagem `(conversa_id, enviada_em, id)`, citação `(fragmento_id)`, auditoria por reserva/conversa nas especializações, com junção à base pelo ID para consultar o instante, além do índice vetorial. PostgreSQL não indexa FKs automaticamente. Não duplicar índices já cobertos por chaves.
 
-**Desativação pendente de alinhamento:** `desativado_em` foi retirado do ERD; isso não define, por si só, a remoção da capacidade de desativação. Confirmar seu escopo e representação antes da implementação. Desativar usuário não equivale a eliminá-lo pela LGPD. Definir retenção, anonimização/eliminação e atendimento de direitos, abrangendo banco, logs, provedor de e-mail e backups. Não usar cascatas indiscriminadas sobre reservas, pagamentos ou evidências citadas.
+**Desativação:** escopo e representação ainda precisam ser definidos antes da implementação. Desativar usuário não equivale a eliminá-lo pela LGPD. Definir retenção, anonimização/eliminação e atendimento de direitos, abrangendo banco, logs, provedor de e-mail e backups. Não usar cascatas indiscriminadas sobre reservas, pagamentos ou evidências citadas.
 
 ## 8. Validação lógica por cenários
 

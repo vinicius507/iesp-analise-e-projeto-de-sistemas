@@ -8,6 +8,6 @@ Aceitamos construtores de services e repositories acoplados ao `Depends` do Fast
 - Instanciação direta com dependências explícitas continua possível em testes; não se introduz um contêiner de injeção ou interfaces abstratas para ocultar esse acoplamento.
 - O ciclo de vida da sessão permanece na dependência geradora com `yield`. Composição automática não implica commit automático nem transfere à rota a coordenação transacional.
 
-## Evidências e estado
+## Referências
 
-O trade-off já está explícito na [arquitetura](../04-ARQUITETURA-BACKEND.md#organização-e-dependências). A fatia implementada de health demonstra a escolha em [service.py](../../src/aegir_hotel/modules/health/service.py), [repository.py](../../src/aegir_hotel/modules/health/repository.py) e nos [testes de contrato e overrides](../../tests/test_health.py). Não há evidência de avaliação histórica de contêineres alternativos; este registro não afirma que ocorreu.
+O trade-off já está explícito na [arquitetura](../04-ARQUITETURA-BACKEND.md#organização-e-dependências). A fatia implementada de health demonstra a escolha em [service.py](../../src/aegir_hotel/modules/health/service.py), [repository.py](../../src/aegir_hotel/modules/health/repository.py) e nos [testes de contrato e overrides](../../tests/test_health.py).

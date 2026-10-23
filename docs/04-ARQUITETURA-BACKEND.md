@@ -1,12 +1,12 @@
 # Base do backend
 
-Decisões confirmadas na definição da infraestrutura e atualizadas após a adoção de dependências por classe.
+Organização, contratos e procedimentos do backend implementado.
 
-A retrospectiva da [issue #2](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/issues/2) registra os trade-offs nos ADRs de [SQLModel](adr/0003-sqlmodel-na-persistencia-assincrona.md), [composição por classe](adr/0004-composicao-por-dependencias-de-classe.md) e [fronteiras e transações](adr/0005-fronteiras-modulares-e-transacoes.md). A infraestrutura toma como referência o commit `6e9fabb`; este documento também descreve a implementação de identidade da issue #1.
+As decisões e seus trade-offs estão registrados nos [ADRs](README.md#arquitetura-e-decisões).
 
 ## Escopo
 
-A entrega estabelece a infraestrutura executável e a autenticação básica, sem antecipar o esquema completo do [modelo lógico](03-MODELO-LOGICO.md).
+O backend implementa infraestrutura e autenticação básica. Reservas e demais capacidades do [modelo lógico](03-MODELO-LOGICO.md) ainda não estão implementadas.
 
 Stack: Python 3.15, FastAPI, Pydantic, Pydantic Settings, SQLModel com acesso assíncrono, Psycopg 3 e PostgreSQL 18. Dependências e comandos Python são gerenciados com `uv`; `uv.lock` é versionado.
 
@@ -55,7 +55,7 @@ Aceitamos o acoplamento dos construtores ao mecanismo `Depends` do FastAPI em tr
 
 O módulo `modules/identity/` é responsável pelo ciclo de vida de usuários: cadastro, credenciais, autenticação, recuperação de senha e, quando implementados, perfil de acesso e desativação. Autenticação é uma capacidade de identidade, não a proprietária isolada do cadastro. Cliente e Recepcionista permanecem perfis de Usuário, sem módulos ou entidades adicionais apenas para separá-los.
 
-Na base versionada de referência existia apenas `modules/health/`. O módulo `modules/identity/` implementa os casos de uso da [issue #1](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/issues/1), sem uma etapa separada de movimentação ou criação de arquivos vazios. Nome completo obrigatório faz parte da primeira entrega de autenticação; perfil e desativação continuam fora dessa entrega. A desativação permanece uma capacidade futura a confirmar: a retirada de `desativado_em` do ERD não decide seu escopo nem sua representação, conforme a pendência no modelo lógico. A mudança do pacote Python não altera as rotas `/api/auth` previstas no ADR de cookies.
+O módulo `modules/identity/` implementa cadastro, login, identificação do usuário autenticado, renovação e logout em `/api/auth`, com nome completo obrigatório no cadastro. Perfis de acesso e desativação não estão implementados; o escopo e a representação da desativação permanecem pendentes no modelo lógico.
 
 As fronteiras seguem estas convenções, sem fiscalização automatizada de dependências por enquanto:
 
@@ -70,7 +70,7 @@ A direção continua sendo fatias verticais, sem fixar agora sua granularidade o
 
 ### Objetos internos de identidade
 
-O desenho de identidade usa `modules/identity/domain.py` para tipos validados e objetos Pydantic independentes de FastAPI e SQLModel. `schema.py` contém os contratos HTTP explícitos; `models.py` contém `UsuarioEntity`, a entidade de persistência. O sufixo `Entity` identifica persistência nesta convenção, não uma entidade de domínio. O pacote Python é `src/aegir_hotel/modules/identity/`, não o caminho antigo `src/bara_hotel/modules/identidade/` citado na issue.
+O desenho de identidade usa `modules/identity/domain.py` para tipos validados e objetos Pydantic independentes de FastAPI e SQLModel. `schema.py` contém os contratos HTTP explícitos; `models.py` contém `UsuarioEntity`, a entidade de persistência. O sufixo `Entity` identifica persistência nesta convenção, não uma entidade de domínio.
 
 - `NomeUsuario` remove espaços nas extremidades e valida 3–125 caracteres, preservando espaços internos e sem exigir quantidade de palavras. O banco exige `NOT NULL` e máximo de 125 via `varchar`, sem garantir mínimo ou normalização.
 - `SenhaCadastro` valida 8–128 caracteres sem trim nem composição obrigatória. Login recebe `SecretStr` sem reaplicar a política de cadastro.
@@ -80,7 +80,7 @@ O desenho de identidade usa `modules/identity/domain.py` para tipos validados e 
 
 Contratos do repositório implementado: busca de credenciais por e-mail retorna `CredenciaisUsuario | None`; busca de identificação por ID retorna `IdentificacaoUsuario | None`; criação recebe parâmetros nomeados `nome`, `email` e `senha_hash` e retorna `IdentificacaoUsuario`. Consultas selecionam somente as colunas necessárias, sem devolver ORM ao serviço. O serviço delega hashes Argon2id a `SenhaService`, que executa fora do event loop, e delimita a transação com `TransactionService.begin()`, injetado separadamente do repositório. Ambos recebem a mesma `DatabaseSession` pelo cache de dependências da requisição. `TransactionService`, em `core/transactions.py`, cuida de commit/rollback e traduz violações de unicidade, inclusive no commit, para `UniqueConstraintViolationError`; o serviço de identidade traduz somente a constraint de e-mail para `EmailJaCadastrado`. Repositórios não implementam métodos transacionais: apenas consultam, escrevem e podem fazer `flush`. Não criar entidade de domínio completa, mapper genérico ou interfaces sem necessidade concreta.
 
-Os tipos declarativos preservam códigos e parâmetros de erros Pydantic para a tradução HTTP da issue #3, implementada separadamente do handler de erros de domínio. A entidade está registrada no Alembic; a migration `0001_usuarios` cria somente usuários e o índice único de `lower(email)`. Testes HTTP e de constraints executam com PostgreSQL real.
+Os tipos declarativos preservam códigos e parâmetros de erros Pydantic para a tradução HTTP, separada do handler de erros de domínio. A entidade está registrada no Alembic; a migration `0001_usuarios` cria somente usuários e o índice único de `lower(email)`. Testes HTTP e de constraints executam com PostgreSQL real.
 
 ## Persistência com SQLModel
 
@@ -89,8 +89,6 @@ SQLModel é a API preferencial para modelos e consultas. Os modelos de tabela de
 A sessão é `sqlmodel.ext.asyncio.session.AsyncSession`, configurada com `expire_on_commit=False`. Consultas usam `exec()`; o health executa `select(literal_column("1"))`, equivalente a `SELECT 1`.
 
 SQLModel usa SQLAlchemy internamente, não o substitui como dependência. Imports diretos permanecem onde necessários: criação do engine e da fábrica de sessões async, exceções, suporte ao Alembic e APIs sem equivalente público no SQLModel. Mantemos `sqlalchemy[asyncio]` declarado para esses usos. Não criamos wrappers apenas para esconder imports.
-
-A adoção inicial preparou a infraestrutura; a issue #1 acrescenta a primeira tabela e a autenticação.
 
 ## Erros e transações
 
@@ -110,7 +108,7 @@ O health check executa apenas uma consulta, sem commit ou bloco transacional exp
 
 ### Validação de entrada HTTP
 
-A [issue #3](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/issues/3#issuecomment-6356472639) separa erro de validação de entrada de erro de domínio. `app.py` registra explicitamente o handler de `RequestValidationError` de `http/validation.py`. Ele atende corpo, query, parâmetros de rota e headers, sem capturar `ResponseValidationError`, `ValidationError` interno ou falhas de programação como erro do cliente.
+Erros de validação de entrada são separados de erros de domínio. `app.py` registra explicitamente o handler de `RequestValidationError` de `http/validation.py`. Ele atende corpo, query, parâmetros de rota e headers, sem capturar `ResponseValidationError`, `ValidationError` interno ou falhas de programação como erro do cliente.
 
 A resposta é HTTP 422, com `detail` como lista de objetos contendo somente `loc` (lista de strings/inteiros), `type` e `msg`. Exemplo:
 
@@ -147,6 +145,8 @@ Códigos são contrato público: atualizações do Pydantic exigem verificar os 
 O handler não retorna `input`, corpo, `ctx` ou mensagens internas, nem registra dados sensíveis em logs. `RespostaValidacao` e `ErroValidacao` definem o contrato publicado de 422 em cadastro/login; rotas sem essa validação não anunciam 422 indiscriminadamente. Regras de senha de cadastro não se aplicam ao login. Erros de domínio/HTTP mantêm seu `detail` textual.
 
 ## Configuração e ambiente local
+
+O passo a passo de execução está no [guia de contribuição](../CONTRIBUTING.md#setup-e-execução).
 
 - `Settings` usa `pydantic-settings`, variáveis de ambiente e `.env` opcional.
 - Campos obrigatórios usam `Field(default=...)`.
@@ -185,7 +185,7 @@ Migrations são executadas explicitamente, nunca na inicialização da API. O hi
 | `make test`                     | Executar todos os testes                           |
 | `make test-unit`                | Executar testes sem integração                     |
 
-O teste das migrations reais executa o histórico versionado sem gerar revisões. O histórico agora inclui a tabela de usuários e o índice único de e-mail, e `alembic check` verifica a correspondência com o metadata. Separadamente, o teste isolado de SQLModel gera uma revisão somente em diretório temporário para validar o template, upgrade e downgrade; essa revisão nunca entra no histórico da aplicação.
+O teste das migrations reais executa o histórico versionado sem gerar revisões. O histórico inclui a tabela de usuários e o índice único de e-mail, e `alembic check` verifica a correspondência com o metadata. Separadamente, o teste isolado de SQLModel gera uma revisão somente em diretório temporário para validar o template, upgrade e downgrade; essa revisão nunca entra no histórico da aplicação.
 
 ## Qualidade e testes
 
@@ -203,16 +203,16 @@ Ruff não substitui testes nem verificação estática de tipos. Os stubs locais
 
 ## Autenticação implementada
 
-A [issue #1](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/issues/1) especifica a autenticação básica para a demonstração acadêmica, implementada em `modules/identity/`, com cadastro, login, identificação do usuário autenticado, renovação e logout sob `/api/auth`. O contrato de health permanece `GET /health`, inclusive após essa entrega. Os trade-offs estão nos ADRs de [JWTs stateless](adr/0001-autenticacao-jwt-stateless.md) e [cookies na mesma origem](adr/0002-autenticacao-exclusiva-por-cookies.md).
+A autenticação em `modules/identity/` atende à demonstração acadêmica. Os trade-offs estão nos ADRs de [JWTs stateless](adr/0001-autenticacao-jwt-stateless.md) e [cookies na mesma origem](adr/0002-autenticacao-exclusiva-por-cookies.md).
 
 `SenhaService` recebe texto e não reaplica a política de cadastro no login. Um hash fictício Argon2 válido é gerado uma vez no lifespan, com os mesmos parâmetros de hashes reais, antes de aceitar requisições. Conta inexistente também passa por verificação, mas nunca autentica, mesmo se ela retornar sucesso. É mitigação de diferenças de falha, não garantia de tempo constante; o conflito no cadastro ainda permite enumeração.
 
 `AuthCookies` é composto por requisição com Request, Response e configuração. Centraliza leitura, emissão e remoção sem validar JWT ou consultar usuários. `RequireJSON` está nas rotas de cadastro/login; CSRF independe de caminhos e é executado antes, preservando a precedência 403 sobre 415. Cookies, prazos e limitações de revogação permanecem os mesmos.
 
-Rate limiting (incluindo SlowAPI, limites configuráveis e respostas `429`), preparação para produção e padronização global do prefixo `/api` ficam fora da #1. São assuntos adiados, sem requisitos de implementação nesta entrega. A revisão documental das decisões anteriores de stack e arquitetura é acompanhada na [issue #2](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/issues/2), sem ampliar o escopo da autenticação.
+Verificação de titularidade do e-mail, rate limiting e preparação para produção não estão implementados. As limitações de revogação e renovação descritas no ADR de JWTs são aceitas apenas para a demonstração acadêmica. Não há padronização global do prefixo `/api`: autenticação usa `/api/auth` e health usa `/health`.
 
 ## Limites e continuidade
 
-Permanecem fora desta etapa: reservas e demais funcionalidades de negócio, esquema completo, extensões antecipadas e `CONTRIBUTING.md`. As decisões de negócio pendentes continuam registradas no modelo lógico; esta base não as resolve implicitamente.
+As decisões de negócio pendentes estão registradas no [modelo lógico](03-MODELO-LOGICO.md).
 
-Na implementação inicial, as ferramentas do servidor de documentação externa não estavam disponíveis. Na adoção de SQLModel, consultamos essas ferramentas para verificar a [relação com SQLAlchemy/Pydantic](https://sqlmodel.tiangolo.com/features/), a [separação de modelos](https://sqlmodel.tiangolo.com/tutorial/fastapi/multiple-models/) e o [exemplo oficial de sessão async](https://github.com/fastapi/sqlmodel/blob/main/tests/test_asyncio.py). A compatibilidade também é validada localmente com PostgreSQL 18 via Testcontainers.
+Referências SQLModel: [relação com SQLAlchemy/Pydantic](https://sqlmodel.tiangolo.com/features/), [separação de modelos](https://sqlmodel.tiangolo.com/tutorial/fastapi/multiple-models/) e [exemplo de sessão async](https://github.com/fastapi/sqlmodel/blob/main/tests/test_asyncio.py).
