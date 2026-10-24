@@ -261,7 +261,7 @@ def test_erros_de_identidade_tem_mensagem_publica_sem_dados_pessoais():
 def test_autenticacao_sem_usuario_correspondente(client, rota, tipo):
     from aegir_hotel.security.tokens import Tokens
 
-    token = Tokens(client.app.state.settings).sign(uuid4(), tipo)
+    token = getattr(Tokens(client.app.state.settings).sign(uuid4()), tipo)
     response = client.request(
         "GET" if rota == "me" else "POST",
         f"/api/auth/{rota}",

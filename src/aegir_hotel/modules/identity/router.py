@@ -48,6 +48,7 @@ Authentication = Annotated[Autenticacao, Depends(Autenticacao)]
 )
 async def registrar(dados: RegistrarUsuario, service: Service) -> UsuarioPublico:
     usuario = await service.registrar(dados)
+
     return UsuarioPublico(
         id=usuario.id,
         nome=usuario.nome,
@@ -70,12 +71,13 @@ async def login(
     cookies: Cookies,
 ) -> None:
     usuario_id = await service.autenticar(dados)
-    cookies.set(tokens.sign(usuario_id, "access"), tokens.sign(usuario_id, "refresh"))
+    cookies.set(tokens.sign(usuario_id))
 
 
 @router.get("/me", response_model=UsuarioPublico)
 async def identificar(autenticacao: Authentication) -> UsuarioPublico:
     usuario = await autenticacao.identificar("access")
+
     return UsuarioPublico(
         id=usuario.id,
         nome=usuario.nome,
@@ -92,7 +94,7 @@ async def renovar(
     cookies: Cookies,
 ) -> None:
     usuario = await autenticacao.identificar("refresh")
-    cookies.set(tokens.sign(usuario.id, "access"), tokens.sign(usuario.id, "refresh"))
+    cookies.set(tokens.sign(usuario.id))
 
 
 @router.post("/logout", status_code=204)

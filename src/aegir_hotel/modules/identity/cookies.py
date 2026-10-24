@@ -3,7 +3,7 @@ from urllib.parse import urlsplit
 from fastapi import Request, Response
 
 from aegir_hotel.core.config import AppSettings, Settings
-from aegir_hotel.security.tokens import ACCESS_SECONDS, REFRESH_SECONDS
+from aegir_hotel.security.tokens import ACCESS_SECONDS, REFRESH_SECONDS, AuthTokens
 
 COOKIE_PATH = "/api/auth"
 ACCESS_COOKIE = "access_token"
@@ -27,10 +27,10 @@ class AuthCookies:
     def read_refresh(self) -> str | None:
         return self._request.cookies.get(REFRESH_COOKIE)
 
-    def set(self, access: str, refresh: str) -> None:
+    def set(self, tokens: AuthTokens) -> None:
         for name, token, duration in (
-            (ACCESS_COOKIE, access, ACCESS_SECONDS),
-            (REFRESH_COOKIE, refresh, REFRESH_SECONDS),
+            (ACCESS_COOKIE, tokens.access, ACCESS_SECONDS),
+            (REFRESH_COOKIE, tokens.refresh, REFRESH_SECONDS),
         ):
             self._response.set_cookie(
                 name,

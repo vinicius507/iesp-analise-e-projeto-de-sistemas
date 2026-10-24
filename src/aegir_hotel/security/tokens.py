@@ -1,5 +1,5 @@
 from datetime import UTC, datetime, timedelta
-from typing import Literal
+from typing import Literal, NamedTuple
 from uuid import UUID, uuid4
 
 import jwt
@@ -17,12 +17,29 @@ class InvalidTokenError(Exception):
     """Token ausente ou rejeitado pela validação técnica."""
 
 
+class AuthTokens(NamedTuple):
+    access: str
+    refresh: str
+
+
 class Tokens:
     def __init__(self, settings: AppSettings) -> None:
         self._secret: str = settings.jwt_secret.get_secret_value()
 
-    def sign(self, usuario_id: UUID, tipo: Literal["access", "refresh"]) -> str:
+    def sign(self, usuario_id: UUID) -> AuthTokens:
         agora = datetime.now(UTC)
+
+        return AuthTokens(
+            access=self._sign(usuario_id, "access", agora),
+            refresh=self._sign(usuario_id, "refresh", agora),
+        )
+
+    def _sign(
+        self,
+        usuario_id: UUID,
+        tipo: Literal["access", "refresh"],
+        agora: datetime,
+    ) -> str:
         duracao = ACCESS_SECONDS if tipo == "access" else REFRESH_SECONDS
 
         return jwt.encode(
