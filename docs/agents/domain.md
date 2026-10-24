@@ -30,8 +30,3 @@ Nesse último caso, registre a lacuna para `domain-modeling`.
 Se uma proposta contrariar um ADR existente, explicite o conflito
 e a justificativa para reconsiderar a decisão. Não a substitua
 silenciosamente.
-
-## Idioma
-
-Escreva a documentação de domínio em português brasileiro.
-Preserve identificadores técnicos quando necessário.

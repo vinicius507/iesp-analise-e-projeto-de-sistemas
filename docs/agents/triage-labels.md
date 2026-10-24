@@ -1,6 +1,9 @@
 # Labels de triagem
 
-Mapeamento dos papéis internos das skills para as labels do GitHub:
+Mapeamento dos papéis internos de estado das skills para as labels do GitHub.
+Aplica-se à triagem e à publicação de especificações e tickets.
+Labels técnicas `wayfinder:*` classificam mapas e tipos de trabalho, não estados.
+
 
 | Papel interno | Label no GitHub | Significado |
 |---|---|---|
