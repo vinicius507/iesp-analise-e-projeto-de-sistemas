@@ -69,8 +69,16 @@ banco, preservando seu volume.
 
 `make check` não executa testes nem verificação de tipos. Testes de integração
 exigem Docker e usam PostgreSQL 18 via Testcontainers, separado do banco do
-Compose. O CI executa `make check` e `make test`. A verificação opcional de tipos
-está descrita em [qualidade e testes](docs/04-ARQUITETURA-BACKEND.md#qualidade-e-testes).
+Compose. O CI executa `make check` e `make test`.
+
+A verificação de tipos é opcional e exige `basedpyright` instalado. Ela cobre o
+recorte de identidade, usando os stubs locais de PyJWT em `typings/`:
+
+```sh
+basedpyright src/aegir_hotel/app.py src/aegir_hotel/core/config.py \
+  src/aegir_hotel/core/errors.py src/aegir_hotel/core/transactions.py \
+  src/aegir_hotel/modules/identity src/aegir_hotel/security src/aegir_hotel/http
+```
 
 ## Fluxo de contribuição
 

@@ -10,4 +10,4 @@ Aceitamos construtores de services e repositories acoplados ao `Depends` do Fast
 
 ## Referências
 
-O trade-off já está explícito na [arquitetura](../04-ARQUITETURA-BACKEND.md#organização-e-dependências). A fatia implementada de health demonstra a escolha em [service.py](../../src/aegir_hotel/modules/health/service.py), [repository.py](../../src/aegir_hotel/modules/health/repository.py) e nos [testes de contrato e overrides](../../tests/test_health.py).
+A fatia implementada de health demonstra a escolha em [service.py](../../src/aegir_hotel/modules/health/service.py), [repository.py](../../src/aegir_hotel/modules/health/repository.py) e nos [testes de contrato e overrides](../../tests/test_health.py).

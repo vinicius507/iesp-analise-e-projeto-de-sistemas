@@ -5,7 +5,7 @@ do Aegir Hotel. O escopo planejado inclui catálogo de acomodações, reservas,
 pagamentos PIX e atendimento com apoio de IA e transferência para recepcionistas.
 
 O backend implementa a infraestrutura e a autenticação básica; as demais
-capacidades estão descritas nos requisitos e modelos, ainda não implementadas.
+capacidades estão descritas nos requisitos e casos de uso, ainda não implementadas.
 
 ## Stack
 
@@ -18,6 +18,5 @@ capacidades estão descritas nos requisitos e modelos, ainda não implementadas.
 ## Por onde começar
 
 - [Contribuição e execução local](CONTRIBUTING.md).
-- [Documentação: requisitos, modelos e decisões](docs/README.md).
-- [Arquitetura do backend](docs/04-ARQUITETURA-BACKEND.md).
+- [Documentação: requisitos, casos de uso e decisões](docs/README.md).
 - [Glossário do domínio](GLOSSARY.md).

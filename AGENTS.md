@@ -8,13 +8,13 @@ descrições de issues. Preserve identificadores técnicos, comandos e nomes de 
 Gerencie dependências com `uv`: `uv sync --locked` e `uv run --locked <comando>`.
 `make check` verifica lint e formatação, não testes ou tipos. O typecheck é
 opcional, exige `basedpyright` instalado e cobre o recorte indicado em
-[qualidade e testes](docs/04-ARQUITETURA-BACKEND.md#qualidade-e-testes).
+[verificações](CONTRIBUTING.md#verificações).
 
 ## Consulte conforme a tarefa
 
 - Executar o projeto: [guia de contribuição](CONTRIBUTING.md#setup-e-execução).
-- Alterar o backend: [arquitetura](docs/04-ARQUITETURA-BACKEND.md).
-- Consultar requisitos e modelos: [índice da documentação](docs/README.md).
+- Alterar o backend: [ADRs](docs/adr/) e [glossário](GLOSSARY.md).
+- Consultar requisitos e casos de uso: [índice da documentação](docs/README.md).
 
 ## Agent skills
 

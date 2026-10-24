@@ -3,7 +3,7 @@
 Issues e especificações de trabalho ficam no GitHub:
 `vinicius507/iesp-analise-e-projeto-de-sistemas`.
 
-Use a CLI `gh` para operar o rastreador. Requisitos, modelos e arquitetura
+Use a CLI `gh` para operar o rastreador. Requisitos, casos de uso e decisões
 ficam em [docs/](../README.md).
 
 ## Convenções

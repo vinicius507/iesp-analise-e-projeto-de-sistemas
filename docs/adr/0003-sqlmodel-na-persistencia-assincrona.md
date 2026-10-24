@@ -10,4 +10,4 @@ Adotamos SQLModel como API preferencial de modelos e consultas, preservando SQLA
 
 ## Referências e limites
 
-Consulte a [arquitetura](../04-ARQUITETURA-BACKEND.md#persistência-com-sqlmodel) e os [testes de infraestrutura](../../tests/test_database.py). A motivação original para preferir SQLModel permanece pendente de esclarecimento; não há comparação documentada de produtividade ou desempenho que sustente essa preferência.
+Consulte os [testes de infraestrutura](../../tests/test_database.py). A motivação original para preferir SQLModel permanece pendente de esclarecimento; não há comparação documentada de produtividade ou desempenho que sustente essa preferência.
