@@ -8,8 +8,11 @@
 - Docker em execução e Docker Compose com suporte a `up --wait`.
 - Portas locais 5432 e 8000 disponíveis. O Compose fornece PostgreSQL 18.
 
-Instalação das ferramentas e adaptações de terminal para Windows, macOS ou Linux
-ficam a cargo do contribuinte; os comandos abaixo não são tutoriais por sistema.
+> [!IMPORTANT]
+>
+> Instalação das ferramentas e adaptações de terminal para Windows, macOS ou
+> Linux ficam a cargo do contribuinte; os comandos abaixo não são tutoriais por
+> sistema.
 
 ## Setup e execução
 
@@ -59,13 +62,13 @@ banco, preservando seu volume.
 
 ## Verificações
 
-| Comando | Finalidade |
-| --- | --- |
-| `make check` | Verificar lint e formatação sem alterar arquivos |
-| `make lint` | Verificar apenas lint |
-| `make format` | Aplicar formatação |
-| `make test` | Executar toda a suíte |
-| `make test-unit` | Executar testes sem integração |
+| Comando          | Finalidade                                       |
+| ---------------- | ------------------------------------------------ |
+| `make check`     | Verificar lint e formatação sem alterar arquivos |
+| `make lint`      | Verificar apenas lint                            |
+| `make format`    | Aplicar formatação                               |
+| `make test`      | Executar toda a suíte                            |
+| `make test-unit` | Executar testes sem integração                   |
 
 `make check` não executa testes nem verificação de tipos. Testes de integração
 exigem Docker e usam PostgreSQL 18 via Testcontainers, separado do banco do
