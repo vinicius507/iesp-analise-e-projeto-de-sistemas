@@ -1,18 +1,19 @@
-# Aegir Hotel — Backend
+# Aegir Hotel (Backend)
 
-Projeto acadêmico de análise e projeto de sistemas para reservas e atendimento
-do Aegir Hotel. O escopo planejado inclui catálogo de acomodações, reservas,
-pagamentos PIX e atendimento com apoio de IA e transferência para recepcionistas.
+Backend para o projeto da disciplina de Análise e Projeto de Sistemas da
+UNIESP.
 
-O backend implementa a infraestrutura e a autenticação básica; as demais
-capacidades estão descritas nos requisitos e casos de uso, ainda não implementadas.
+Oferece um sistema para reservas e atendimento do Aegir Hotel. O escopo
+planejado inclui catálogo de acomodações, reservas, pagamentos PIX e
+atendimento com apoio de IA e transferência para recepcionistas.
 
 ## Stack
 
 - Python 3.15 e FastAPI.
 - Pydantic e Pydantic Settings para validação e configuração.
 - PostgreSQL 18, SQLModel, Psycopg 3 e Alembic para persistência e migrations.
-- `uv` para dependências; Ruff, pytest e Testcontainers para qualidade e testes.
+- `uv` para dependências; Ruff, pytest e Testcontainers para qualidade e
+  testes.
 - Docker Compose para o banco de desenvolvimento.
 
 ## Por onde começar
