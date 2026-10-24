@@ -15,14 +15,14 @@ from pydantic_core import PydanticCustomError
 from aegir_hotel.modules.identity.domain import NomeUsuario, SenhaCadastro
 
 
-def validar_email(valor: object, handler: ValidatorFunctionWrapHandler) -> object:
-    """Identifica falhas de formato exclusivamente na validação de EmailStr."""
+def validate_email(value: object, handler: ValidatorFunctionWrapHandler) -> object:
+    """Flag format failures raised by EmailStr validation only."""
     try:
-        return cast(object, handler(valor))
+        return cast(object, handler(value))
     except ValidationError as exc:
-        erros = exc.errors(include_input=False, include_context=False)
+        errors = exc.errors(include_input=False, include_context=False)
 
-        if len(erros) == 1 and erros[0]["type"] == "value_error":
+        if len(errors) == 1 and errors[0]["type"] == "value_error":
             raise PydanticCustomError(
                 "email_invalid",
                 "Endereço de e-mail inválido.",
@@ -30,17 +30,17 @@ def validar_email(valor: object, handler: ValidatorFunctionWrapHandler) -> objec
         raise
 
 
-EmailEntrada = Annotated[EmailStr, WrapValidator(validar_email)]
+EmailInput = Annotated[EmailStr, WrapValidator(validate_email)]
 
 
-class RegistrarUsuario(BaseModel):
+class CadastroUsuario(BaseModel):
     nome: NomeUsuario
-    email: EmailEntrada
+    email: EmailInput
     senha: SenhaCadastro
 
 
-class FazerLogin(BaseModel):
-    email: EmailEntrada
+class AutenticacaoUsuario(BaseModel):
+    email: EmailInput
     senha: SecretStr
 
 

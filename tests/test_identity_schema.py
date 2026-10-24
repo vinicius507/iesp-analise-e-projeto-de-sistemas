@@ -15,8 +15,8 @@ from aegir_hotel.modules.identity.domain import (
 )
 from aegir_hotel.modules.identity.models import UsuarioEntity
 from aegir_hotel.modules.identity.schema import (
-    FazerLogin,
-    RegistrarUsuario,
+    AutenticacaoUsuario,
+    CadastroUsuario,
     UsuarioPublico,
 )
 
@@ -24,13 +24,13 @@ from aegir_hotel.modules.identity.schema import (
 @pytest.mark.parametrize("senha", ["", "a" * 7, "a" * 129])
 def test_registro_rejeita_senha_fora_dos_limites(senha):
     with pytest.raises(ValidationError) as exc:
-        RegistrarUsuario(nome="Ana", email="ana@example.com", senha=senha)
+        CadastroUsuario(nome="Ana", email="ana@example.com", senha=senha)
     assert all(erro["loc"] == ("senha",) for erro in exc.value.errors())
 
 
 @pytest.mark.parametrize("senha", ["a" * 8, "a" * 128, " á🙂     "])
 def test_registro_preserva_senha_sem_exigir_composicao(senha):
-    usuario = RegistrarUsuario(nome="Ana", email="ana@example.com", senha=senha)
+    usuario = CadastroUsuario(nome="Ana", email="ana@example.com", senha=senha)
     assert usuario.senha.get_secret_value() == senha
     assert senha not in repr(usuario)
 
@@ -38,18 +38,18 @@ def test_registro_preserva_senha_sem_exigir_composicao(senha):
 @pytest.mark.parametrize("nome", ["", "  ", "ab", "a" * 126])
 def test_registro_rejeita_nome_invalido(nome):
     with pytest.raises(ValidationError):
-        RegistrarUsuario(nome=nome, email="ana@example.com", senha="abcdefgh")
+        CadastroUsuario(nome=nome, email="ana@example.com", senha="abcdefgh")
 
 
 def test_registro_exige_nome():
     with pytest.raises(ValidationError) as exc:
-        RegistrarUsuario(email="ana@example.com", senha="abcdefgh")
+        CadastroUsuario(email="ana@example.com", senha="abcdefgh")
     assert exc.value.errors()[0]["type"] == "missing"
 
 
 @pytest.mark.parametrize("nome", ["Ana", "a" * 125, "Ána  D'Ávila-Sá"])
 def test_registro_normaliza_apenas_extremidades_do_nome(nome):
-    usuario = RegistrarUsuario(
+    usuario = CadastroUsuario(
         nome=f" \t{nome}\n", email="ana@example.com", senha="abcdefgh"
     )
     assert usuario.nome == nome
@@ -57,7 +57,7 @@ def test_registro_normaliza_apenas_extremidades_do_nome(nome):
 
 @pytest.mark.parametrize("senha", ["", "oi", "a" * 129])
 def test_login_nao_aplica_politica_de_cadastro(senha):
-    login = FazerLogin(email="ana@example.com", senha=senha)
+    login = AutenticacaoUsuario(email="ana@example.com", senha=senha)
     assert login.senha.get_secret_value() == senha
 
 
@@ -95,22 +95,22 @@ def test_openapi_documenta_limites_e_segredo():
     app = FastAPI()
 
     @app.post("/registro")
-    def registrar(dados: RegistrarUsuario):
+    def registrar(dados: CadastroUsuario):
         return None
 
     @app.post("/login")
-    def autenticar(dados: FazerLogin):
+    def autenticar(dados: AutenticacaoUsuario):
         return None
 
     schemas = app.openapi()["components"]["schemas"]
-    registro = schemas["RegistrarUsuario"]["properties"]
+    registro = schemas["CadastroUsuario"]["properties"]
     senha = registro["senha"]
-    login = schemas["FazerLogin"]["properties"]["senha"]
+    login = schemas["AutenticacaoUsuario"]["properties"]["senha"]
     assert senha["minLength"] == SENHA_MIN_LENGTH
     assert senha["maxLength"] == SENHA_MAX_LENGTH
     assert registro["nome"]["minLength"] == 3
     assert registro["nome"]["maxLength"] == 125
-    assert "nome" in schemas["RegistrarUsuario"]["required"]
+    assert "nome" in schemas["CadastroUsuario"]["required"]
     assert "minLength" not in login
     assert "maxLength" not in login
     for campo in (senha, login):

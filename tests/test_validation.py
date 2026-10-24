@@ -6,7 +6,7 @@ from pydantic import BaseModel, ValidationError
 from aegir_hotel.app import create_app
 from aegir_hotel.core.config import Settings
 from aegir_hotel.core.errors import DomainError
-from aegir_hotel.modules.identity.schema import FazerLogin
+from aegir_hotel.modules.identity.schema import AutenticacaoUsuario
 
 
 @pytest.fixture
@@ -204,16 +204,16 @@ def test_openapi_documenta_resposta_422_e_preserva_restricoes(client):
         ("/api/auth/logout", "post"),
     ):
         assert "422" not in schema["paths"][rota][metodo]["responses"]
-    for nome in ("RegistrarUsuario", "FazerLogin"):
+    for nome in ("CadastroUsuario", "AutenticacaoUsuario"):
         email = modelos[nome]["properties"]["email"]
         assert email["type"] == "string"
         assert email["format"] == "email"
-    cadastro = modelos["RegistrarUsuario"]["properties"]
+    cadastro = modelos["CadastroUsuario"]["properties"]
     assert cadastro["senha"]["minLength"] == 8
     assert cadastro["senha"]["maxLength"] == 128
     assert cadastro["nome"]["minLength"] == 3
     assert cadastro["nome"]["maxLength"] == 125
-    senha_login = modelos["FazerLogin"]["properties"]["senha"]
+    senha_login = modelos["AutenticacaoUsuario"]["properties"]["senha"]
     assert "minLength" not in senha_login
     assert "maxLength" not in senha_login
 
@@ -222,7 +222,7 @@ def test_openapi_documenta_resposta_422_e_preserva_restricoes(client):
 def test_login_preserva_senha_e_normalizacao_de_email(client, senha):
     # Endpoint de prova do contrato HTTP, sem executar autenticação/persistência.
     @client.app.post("/contrato-login")
-    def contrato_login(dados: FazerLogin):
+    def contrato_login(dados: AutenticacaoUsuario):
         assert dados.senha.get_secret_value() == senha
         return {"email": dados.email}
 

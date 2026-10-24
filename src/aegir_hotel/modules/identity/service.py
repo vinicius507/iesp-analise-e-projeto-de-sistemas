@@ -14,7 +14,7 @@ from aegir_hotel.modules.identity.errors import (
     NaoAutorizado,
 )
 from aegir_hotel.modules.identity.repository import UsuariosRepository
-from aegir_hotel.modules.identity.schema import FazerLogin, RegistrarUsuario
+from aegir_hotel.modules.identity.schema import AutenticacaoUsuario, CadastroUsuario
 from aegir_hotel.security.passwords import PasswordService
 
 
@@ -29,14 +29,14 @@ class IdentidadeService:
         self._transactions: TransactionService = transactions
         self._passwords: PasswordService = passwords
 
-    async def registrar(self, dados: RegistrarUsuario) -> IdentificacaoUsuario:
-        senha_hash = await self._passwords.hash(dados.senha.get_secret_value())
+    async def cadastrar(self, data: CadastroUsuario) -> IdentificacaoUsuario:
+        senha_hash = await self._passwords.hash(data.senha.get_secret_value())
 
         try:
             async with self._transactions.begin():
                 return await self._repository.criar(
-                    nome=dados.nome,
-                    email=dados.email.lower(),
+                    nome=data.nome,
+                    email=data.email.lower(),
                     senha_hash=senha_hash,
                 )
         except UniqueConstraintViolationError as exc:
@@ -44,15 +44,15 @@ class IdentidadeService:
                 raise EmailJaCadastrado from exc
             raise
 
-    async def autenticar(self, dados: FazerLogin) -> UUID:
-        credenciais = await self._repository.buscar_credenciais(dados.email.lower())
+    async def autenticar(self, data: AutenticacaoUsuario) -> UUID:
+        credenciais = await self._repository.buscar_credenciais(data.email.lower())
 
-        senha_valida = await self._passwords.verify(
-            dados.senha.get_secret_value(),
+        password_matches = await self._passwords.verify(
+            data.senha.get_secret_value(),
             credenciais.senha_hash if credenciais is not None else None,
         )
 
-        if credenciais is None or not senha_valida:
+        if credenciais is None or not password_matches:
             raise CredenciaisInvalidas
         return credenciais.usuario_id
 
