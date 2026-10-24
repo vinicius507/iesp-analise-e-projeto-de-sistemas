@@ -17,6 +17,7 @@ Para preparar o ambiente e contribuir, consulte o [guia de contribuição](../CO
 - [ADR 0004 — Composição por dependências de classe](adr/0004-composicao-por-dependencias-de-classe.md)
 - [ADR 0005 — Fronteiras modulares e transações](adr/0005-fronteiras-modulares-e-transacoes.md)
 - [ADR 0006 — Fronteiras de domínio, segurança e HTTP](adr/0006-fronteiras-de-dominio-seguranca-e-http.md)
+- [ADR 0007 — Idioma do código](adr/0007-idioma-do-codigo.md)
 
 Requisitos e casos de uso descrevem o produto planejado. ADRs registram decisões e consequências. Especificações e acompanhamento de tarefas ficam nas [issues](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/issues).
 
