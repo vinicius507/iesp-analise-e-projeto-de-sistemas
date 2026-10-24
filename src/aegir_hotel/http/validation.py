@@ -7,58 +7,58 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 
-class ErroValidacao(BaseModel):
+class ValidationErrorDetail(BaseModel):
     loc: list[str | int]
     type: str
     msg: str
 
 
-class RespostaValidacao(BaseModel):
-    detail: list[ErroValidacao]
+class ValidationErrorResponse(BaseModel):
+    detail: list[ValidationErrorDetail]
 
 
-class _ErroEntrada(TypedDict):
+class _InputError(TypedDict):
     loc: tuple[str | int, ...]
     type: str
     ctx: NotRequired[Mapping[str, object]]
 
 
-MENSAGENS = {
+MESSAGES = {
     "missing": "Campo obrigatório.",
     "string_type": "Deve ser um texto.",
     "email_invalid": "Endereço de e-mail inválido.",
     "json_invalid": "JSON inválido.",
     "model_attributes_type": "O corpo deve ser um objeto JSON.",
 }
-LIMITES = {
-    "string_too_short": ("min_length", "Deve conter pelo menos {limite} caracteres."),
-    "string_too_long": ("max_length", "Deve conter no máximo {limite} caracteres."),
-    "too_short": ("min_length", "Deve conter pelo menos {limite} caracteres."),
-    "too_long": ("max_length", "Deve conter no máximo {limite} caracteres."),
+LIMITS = {
+    "string_too_short": ("min_length", "Deve conter pelo menos {limit} caracteres."),
+    "string_too_long": ("max_length", "Deve conter no máximo {limit} caracteres."),
+    "too_short": ("min_length", "Deve conter pelo menos {limit} caracteres."),
+    "too_long": ("max_length", "Deve conter no máximo {limit} caracteres."),
 }
 FALLBACK = "Valor inválido."
 
 
-def _mensagem(erro: _ErroEntrada) -> str:
-    codigo = erro["type"]
+def _message(error: _InputError) -> str:
+    code = error["type"]
 
-    if codigo in MENSAGENS:
-        return MENSAGENS[codigo]
+    if code in MESSAGES:
+        return MESSAGES[code]
 
-    if codigo not in LIMITES:
+    if code not in LIMITS:
         return FALLBACK
 
-    contexto = erro.get("ctx", {})
+    context = error.get("ctx", {})
 
-    if codigo in {"too_short", "too_long"} and contexto.get("field_type") != "Value":
+    if code in {"too_short", "too_long"} and context.get("field_type") != "Value":
         return FALLBACK
 
-    parametro, modelo = LIMITES[codigo]
-    limite = contexto.get(parametro)
+    parameter, template = LIMITS[code]
+    limit = context.get(parameter)
 
-    if type(limite) is not int or limite < 0:
+    if type(limit) is not int or limit < 0:
         return FALLBACK
-    return modelo.format(limite=limite)
+    return template.format(limit=limit)
 
 
 def register_validation_handler(app: FastAPI) -> None:
@@ -68,17 +68,17 @@ def register_validation_handler(app: FastAPI) -> None:
     ) -> JSONResponse:
         if not isinstance(exc, RequestValidationError):
             raise exc
-        erros = cast(list[_ErroEntrada], exc.errors())
-        resposta = RespostaValidacao(
+        errors = cast(list[_InputError], exc.errors())
+        response = ValidationErrorResponse(
             detail=[
-                ErroValidacao(
-                    loc=list(erro["loc"]),
-                    type=erro["type"],
-                    msg=_mensagem(erro),
+                ValidationErrorDetail(
+                    loc=list(error["loc"]),
+                    type=error["type"],
+                    msg=_message(error),
                 )
-                for erro in erros
+                for error in errors
             ]
         )
-        return JSONResponse(resposta.model_dump(), status_code=422)
+        return JSONResponse(response.model_dump(), status_code=422)
 
     app.add_exception_handler(RequestValidationError, handle_validation_error)

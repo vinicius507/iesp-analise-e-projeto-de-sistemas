@@ -210,16 +210,16 @@ def test_login_invalido_nao_distingue_conta_de_senha(client, cadastro):
 
 @pytest.mark.parametrize("resultado", [False, True])
 def test_conta_inexistente_verifica_senha_sem_autenticar(client, cadastro, resultado):
-    from aegir_hotel.security.passwords import SenhaService
+    from aegir_hotel.security.passwords import PasswordService
 
     verificadas = []
 
     class SenhaControlada:
-        async def verificar(self, senha, senha_hash=None):
-            verificadas.append(senha)
+        async def verify(self, password, password_hash=None):
+            verificadas.append(password)
             return resultado
 
-    client.app.dependency_overrides[SenhaService] = SenhaControlada
+    client.app.dependency_overrides[PasswordService] = SenhaControlada
     try:
         response = client.post("/api/auth/login", json=cadastro)
         assert cadastro["senha"] in verificadas

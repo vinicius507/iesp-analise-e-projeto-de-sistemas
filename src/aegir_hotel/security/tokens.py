@@ -14,7 +14,7 @@ ALGORITHM = "HS256"
 
 
 class InvalidTokenError(Exception):
-    """Token ausente ou rejeitado pela validação técnica."""
+    """Token missing or rejected by technical validation."""
 
 
 class AuthTokens(NamedTuple):
@@ -26,28 +26,28 @@ class Tokens:
     def __init__(self, settings: AppSettings) -> None:
         self._secret: str = settings.jwt_secret.get_secret_value()
 
-    def sign(self, usuario_id: UUID) -> AuthTokens:
-        agora = datetime.now(UTC)
+    def sign(self, user_id: UUID) -> AuthTokens:
+        now = datetime.now(UTC)
 
         return AuthTokens(
-            access=self._sign(usuario_id, "access", agora),
-            refresh=self._sign(usuario_id, "refresh", agora),
+            access=self._sign(user_id, "access", now),
+            refresh=self._sign(user_id, "refresh", now),
         )
 
     def _sign(
         self,
-        usuario_id: UUID,
-        tipo: Literal["access", "refresh"],
-        agora: datetime,
+        user_id: UUID,
+        kind: Literal["access", "refresh"],
+        now: datetime,
     ) -> str:
-        duracao = ACCESS_SECONDS if tipo == "access" else REFRESH_SECONDS
+        duration = ACCESS_SECONDS if kind == "access" else REFRESH_SECONDS
 
         return jwt.encode(
             {
-                "sub": str(usuario_id),
-                "type": tipo,
-                "iat": agora,
-                "exp": agora + timedelta(seconds=duracao),
+                "sub": str(user_id),
+                "type": kind,
+                "iat": now,
+                "exp": now + timedelta(seconds=duration),
                 "iss": ISSUER,
                 "aud": AUDIENCE,
                 "jti": str(uuid4()),
@@ -56,7 +56,7 @@ class Tokens:
             algorithm=ALGORITHM,
         )
 
-    def validate(self, token: str | None, tipo: Literal["access", "refresh"]) -> UUID:
+    def validate(self, token: str | None, kind: Literal["access", "refresh"]) -> UUID:
         if not token:
             raise InvalidTokenError
 
@@ -72,7 +72,7 @@ class Tokens:
                 },
             )
 
-            if claims["type"] != tipo:
+            if claims["type"] != kind:
                 raise InvalidTokenError
 
             sub = claims["sub"]

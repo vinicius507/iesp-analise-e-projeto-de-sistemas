@@ -15,7 +15,7 @@ from aegir_hotel.modules.identity.errors import (
 )
 from aegir_hotel.modules.identity.repository import UsuariosRepository
 from aegir_hotel.modules.identity.schema import FazerLogin, RegistrarUsuario
-from aegir_hotel.security.passwords import SenhaService
+from aegir_hotel.security.passwords import PasswordService
 
 
 class IdentidadeService:
@@ -23,14 +23,14 @@ class IdentidadeService:
         self,
         repository: Annotated[UsuariosRepository, Depends(UsuariosRepository)],
         transactions: Annotated[TransactionService, Depends(TransactionService)],
-        senhas: Annotated[SenhaService, Depends(SenhaService)],
+        passwords: Annotated[PasswordService, Depends(PasswordService)],
     ) -> None:
         self._repository: UsuariosRepository = repository
         self._transactions: TransactionService = transactions
-        self._senhas: SenhaService = senhas
+        self._passwords: PasswordService = passwords
 
     async def registrar(self, dados: RegistrarUsuario) -> IdentificacaoUsuario:
-        senha_hash = await self._senhas.gerar_hash(dados.senha.get_secret_value())
+        senha_hash = await self._passwords.hash(dados.senha.get_secret_value())
 
         try:
             async with self._transactions.begin():
@@ -47,7 +47,7 @@ class IdentidadeService:
     async def autenticar(self, dados: FazerLogin) -> UUID:
         credenciais = await self._repository.buscar_credenciais(dados.email.lower())
 
-        senha_valida = await self._senhas.verificar(
+        senha_valida = await self._passwords.verify(
             dados.senha.get_secret_value(),
             credenciais.senha_hash if credenciais is not None else None,
         )

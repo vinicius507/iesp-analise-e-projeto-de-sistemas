@@ -3,9 +3,9 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 
 from aegir_hotel.core.errors import DomainError
-from aegir_hotel.http.csrf import proteger_escrita
+from aegir_hotel.http.csrf import require_csrf
 from aegir_hotel.http.dependencies import RequireJSON
-from aegir_hotel.http.validation import RespostaValidacao
+from aegir_hotel.http.validation import ValidationErrorResponse
 from aegir_hotel.modules.identity.cookies import AuthCookies
 from aegir_hotel.modules.identity.dependencies import Autenticacao
 from aegir_hotel.modules.identity.errors import (
@@ -30,7 +30,7 @@ ERROR_STATUSES: dict[type[DomainError], int] = {
 router = APIRouter(
     prefix="/api/auth",
     tags=["identidade"],
-    dependencies=[Depends(proteger_escrita)],
+    dependencies=[Depends(require_csrf)],
 )
 
 Service = Annotated[IdentidadeService, Depends(IdentidadeService)]
@@ -43,7 +43,9 @@ Authentication = Annotated[Autenticacao, Depends(Autenticacao)]
     "/register",
     status_code=201,
     response_model=UsuarioPublico,
-    responses={422: {"model": RespostaValidacao, "description": "Entrada inválida."}},
+    responses={
+        422: {"model": ValidationErrorResponse, "description": "Entrada inválida."}
+    },
     dependencies=[Depends(RequireJSON)],
 )
 async def registrar(dados: RegistrarUsuario, service: Service) -> UsuarioPublico:
@@ -61,7 +63,9 @@ async def registrar(dados: RegistrarUsuario, service: Service) -> UsuarioPublico
 @router.post(
     "/login",
     status_code=204,
-    responses={422: {"model": RespostaValidacao, "description": "Entrada inválida."}},
+    responses={
+        422: {"model": ValidationErrorResponse, "description": "Entrada inválida."}
+    },
     dependencies=[Depends(RequireJSON)],
 )
 async def login(
