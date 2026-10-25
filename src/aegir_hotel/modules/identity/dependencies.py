@@ -9,11 +9,14 @@ from aegir_hotel.modules.identity.service import IdentidadeService
 from aegir_hotel.modules.identity.tokens import InvalidTokenError, TokensService
 
 
-def authenticate(
+def get_session(
     cookies: Annotated[AuthCookies, Depends()],
     tokens: Annotated[TokensService, Depends()],
 ) -> Sessao:
-    """Read the session from the access token, without the database."""
+    """
+    Read the session from the access token, without the database.
+    """
+
     access_token = cookies.read_access()
 
     if access_token is None:

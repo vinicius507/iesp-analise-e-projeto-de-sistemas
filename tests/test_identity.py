@@ -311,14 +311,14 @@ def test_other_modules_depend_on_sessao(migrated_database, cadastro):
 
     from fastapi import APIRouter, Depends
 
-    from aegir_hotel.modules.identity.dependencies import authenticate
+    from aegir_hotel.modules.identity.dependencies import get_session
     from aegir_hotel.modules.identity.domain import Sessao
 
     router = APIRouter(prefix="/api/reservas")
 
     @router.get("/minhas")
     async def minhas(
-        sessao: Annotated[Sessao, Depends(authenticate)],
+        sessao: Annotated[Sessao, Depends(get_session)],
     ) -> dict[str, str]:
         return {"usuario_id": str(sessao.usuario.id)}
 

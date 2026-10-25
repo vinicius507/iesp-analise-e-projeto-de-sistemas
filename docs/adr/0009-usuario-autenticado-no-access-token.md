@@ -6,7 +6,7 @@ Complementa o [ADR 0001](0001-autenticacao-jwt-stateless.md). O access token pas
 
 ## Consequências e trade-offs
 
-- `UsuarioAutenticado` (id, nome e e-mail, imutável) é o contrato público de identidade para rotas protegidas de qualquer módulo, declarado como `Annotated[UsuarioAutenticado, Depends(authenticate)]`. A dependência conhece apenas cookies e tokens, e `/me` devolve exatamente esse objeto.
+- `UsuarioAutenticado` (id, nome e e-mail, imutável) é o contrato público de identidade para rotas protegidas de qualquer módulo, declarado como `Annotated[UsuarioAutenticado, Depends(get_session)]`. A dependência conhece apenas cookies e tokens, e `/me` devolve exatamente esse objeto.
 - O refresh token não leva dados do usuário. A renovação valida o refresh, consulta o banco e emite um novo par com nome e e-mail atuais; usuário inexistente resulta em "Autenticação inválida".
 - Um usuário removido ou renomeado mantém acesso ou dados antigos por até 5 minutos, o prazo do access. Aceitamos essa defasagem; quem precisar do estado atual deve consultar o banco no próprio caso de uso.
 - O JWT é assinado, não cifrado: nome e e-mail ficam legíveis por quem obtiver o cookie. O cookie é HttpOnly e os dados não aparecem ao JavaScript, mas não devem entrar no payload informações que não possam ser lidas pelo próprio usuário.

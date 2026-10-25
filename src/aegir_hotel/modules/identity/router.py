@@ -7,7 +7,7 @@ from aegir_hotel.http.csrf import require_csrf
 from aegir_hotel.http.dependencies import RequireJSON
 from aegir_hotel.http.validation import ValidationErrorResponse
 from aegir_hotel.modules.identity.cookies import AuthCookies
-from aegir_hotel.modules.identity.dependencies import Authenticator, authenticate
+from aegir_hotel.modules.identity.dependencies import Authenticator, get_session
 from aegir_hotel.modules.identity.domain import Sessao, Usuario
 from aegir_hotel.modules.identity.errors import (
     CredenciaisInvalidas,
@@ -66,7 +66,7 @@ async def login(
 
 @router.get("/me")
 async def me(
-    sessao: Annotated[Sessao, Depends(authenticate)],
+    sessao: Annotated[Sessao, Depends(get_session)],
 ) -> Sessao:
     return sessao
 
