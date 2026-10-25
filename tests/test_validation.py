@@ -5,6 +5,7 @@ from pydantic import BaseModel, ValidationError
 
 from aegir_hotel.app import create_app
 from aegir_hotel.core.config import Settings
+from aegir_hotel.core.errors import InvalidInput
 from aegir_hotel.http.routing import APIRouter
 from aegir_hotel.modules.identity.schema import AutenticacaoUsuario
 
@@ -25,7 +26,7 @@ def client():
 
 @pytest.mark.parametrize("route,field", [("register", "nome"), ("login", "senha")])
 def test_missing_field_has_portuguese_message(client, route, field):
-    data = {"nome": "Ana", "email": "ana@example.com", "senha": "abcdefgh"}
+    data = {"nome": "Ana", "email": "ana@example.com", "senha": "Abcdef1!"}
     data.pop(field)
     response = client.post(f"/api/auth/{route}", json=data)
     assert response.status_code == 422
@@ -49,7 +50,7 @@ def test_missing_field_has_portuguese_message(client, route, field):
     ],
 )
 def test_cadastro_translates_type_and_length(client, field, value, code, message):
-    data = {"nome": "Ana", "email": "ana@example.com", "senha": "abcdefgh"}
+    data = {"nome": "Ana", "email": "ana@example.com", "senha": "Abcdef1!"}
     data[field] = value
     response = client.post("/api/auth/register", json=data)
     assert response.status_code == 422
@@ -62,7 +63,7 @@ def test_cadastro_translates_type_and_length(client, field, value, code, message
 def test_invalid_email_has_specific_code(client, route):
     response = client.post(
         f"/api/auth/{route}",
-        json={"nome": "Ana", "email": "ana@", "senha": "abcdefgh"},
+        json={"nome": "Ana", "email": "ana@", "senha": "Abcdef1!"},
     )
     assert response.status_code == 422
     assert response.json() == {
@@ -73,6 +74,30 @@ def test_invalid_email_has_specific_code(client, route):
                 "msg": "Endereço de e-mail inválido.",
             }
         ]
+    }
+
+
+@pytest.mark.parametrize(
+    "senha,message",
+    [
+        ("abcdef1!", "A senha deve conter ao menos uma letra maiúscula."),
+        ("ABCDEF1!", "A senha deve conter ao menos uma letra minúscula."),
+        ("Abcdefg!", "A senha deve conter ao menos um número."),
+        ("Abcdefg1", "A senha deve conter ao menos um símbolo."),
+        ("abcdefg1", "A senha deve conter ao menos uma letra maiúscula e um símbolo."),
+        (
+            "        ",
+            "A senha deve conter ao menos uma letra maiúscula, uma letra minúscula, "
+            "um número e um símbolo.",
+        ),
+    ],
+)
+def test_senha_fraca_lists_missing_requirements(client, senha, message):
+    data = {"nome": "Ana", "email": "ana@example.com", "senha": senha}
+    response = client.post("/api/auth/register", json=data)
+    assert response.status_code == 422
+    assert response.json() == {
+        "detail": [{"loc": ["body", "senha"], "type": "senha_fraca", "msg": message}]
     }
 
 
@@ -110,6 +135,9 @@ def test_invalid_body_does_not_expose_input(client, caplog, route, body, code, m
     [
         ("unknown", {"error": "secret-context"}, "Valor inválido."),
         ("value_error", {"error": "secret-context"}, "Valor inválido."),
+        ("value_error", {"error": ValueError("secret-context")}, "Valor inválido."),
+        ("senha_fraca", {}, "Valor inválido."),
+        ("zoneinfo_str", {"value": "secret-context"}, "Valor inválido."),
         ("string_too_short", {}, "Valor inválido."),
         ("string_too_short", {"min_length": "secret-context"}, "Valor inválido."),
         ("string_too_short", {"min_length": True}, "Valor inválido."),
@@ -152,6 +180,38 @@ def test_catalog_has_safe_fallback(client, caplog, code, context, message):
         "internal-message",
     ):
         assert secret not in response.text + caplog.text
+
+
+def test_invalid_input_keeps_its_type_and_message(client):
+    @client.app.get("/invalid-input")
+    def invalid_input():
+        raise RequestValidationError(
+            [
+                {
+                    "loc": ("query", "field"),
+                    "type": "value_error",
+                    "msg": "Value error, Mensagem do validador.",
+                    "input": "secret-input",
+                    "ctx": {
+                        "error": InvalidInput(
+                            "reserva_indisponivel", "Mensagem do validador."
+                        )
+                    },
+                }
+            ]
+        )
+
+    response = client.get("/invalid-input")
+    assert response.status_code == 422
+    assert response.json() == {
+        "detail": [
+            {
+                "loc": ["query", "field"],
+                "type": "reserva_indisponivel",
+                "msg": "Mensagem do validador.",
+            }
+        ]
+    }
 
 
 @pytest.mark.parametrize("kind", ["response", "pydantic", "programming"])
@@ -238,7 +298,7 @@ def test_autenticacao_preserves_senha_and_email_normalization(client, senha):
 @pytest.mark.parametrize("field", ["email", "senha"])
 @pytest.mark.parametrize("value", [None, [], {}])
 def test_wrong_type_does_not_become_email_format_error(client, route, field, value):
-    data = {"nome": "Ana", "email": "ana@example.com", "senha": "abcdefgh"}
+    data = {"nome": "Ana", "email": "ana@example.com", "senha": "Abcdef1!"}
     data[field] = value
     response = client.post(f"/api/auth/{route}", json=data)
     assert response.status_code == 422
