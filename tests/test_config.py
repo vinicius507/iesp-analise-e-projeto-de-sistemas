@@ -63,3 +63,20 @@ def test_origem_invalida(origin, allow_http):
 def test_dotenv_optional(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://user:secret@localhost/db")
     assert Settings(_env_file=tmp_path / "missing").database_url.path == "/db"
+
+
+def test_porta_padrao(monkeypatch):
+    monkeypatch.delenv("PORT", raising=False)
+    settings = Settings(
+        database_url="postgresql+psycopg://user:secret@localhost/db", _env_file=None
+    )
+    assert settings.port == 8000
+
+
+@pytest.mark.parametrize("port", ["0", "65536", "abc"])
+def test_porta_invalida(monkeypatch, port):
+    monkeypatch.setenv("PORT", port)
+    with pytest.raises(ValidationError):
+        Settings(
+            database_url="postgresql+psycopg://user:secret@localhost/db", _env_file=None
+        )
