@@ -11,7 +11,7 @@ from aegir_hotel.modules.identity.domain import Usuario
 from aegir_hotel.modules.identity.errors import (
     CredenciaisInvalidas,
     EmailJaCadastrado,
-    NaoAutorizado,
+    NaoAutenticado,
 )
 from aegir_hotel.modules.identity.repository import UsuariosRepository
 from aegir_hotel.modules.identity.schema import AutenticacaoUsuario, CadastroUsuario
@@ -60,5 +60,5 @@ class IdentidadeService:
         usuario = await self._repository.identificar(usuario_id)
 
         if usuario is None:
-            raise NaoAutorizado
+            raise NaoAutenticado
         return usuario

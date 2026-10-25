@@ -11,6 +11,6 @@ class CredenciaisInvalidas(DomainError):
         super().__init__("E-mail ou senha inválidos.")
 
 
-class NaoAutorizado(DomainError):
+class NaoAutenticado(DomainError):
     def __init__(self) -> None:
         super().__init__("Autenticação inválida.")

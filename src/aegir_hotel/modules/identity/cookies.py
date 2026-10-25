@@ -1,6 +1,7 @@
 from urllib.parse import urlsplit
 
 from fastapi import Request, Response
+from fastapi.security import APIKeyCookie
 
 from aegir_hotel.core.config import AppSettings, Settings
 from aegir_hotel.modules.identity.tokens import (
@@ -12,6 +13,28 @@ from aegir_hotel.modules.identity.tokens import (
 COOKIE_PATH = "/api/auth"
 ACCESS_COOKIE = "access_token"
 REFRESH_COOKIE = "refresh_token"
+
+# Document the cookies only; AuthCookies reads them and errors stay with identity.
+ACCESS_COOKIE_SCHEME = APIKeyCookie(
+    name=ACCESS_COOKIE,
+    scheme_name="AccessCookie",
+    description=(
+        "Cookie `HttpOnly` com a sessão, emitido pela autenticação e pela "
+        "renovação. O navegador o envia automaticamente; não o preencha "
+        "manualmente."
+    ),
+    auto_error=False,
+)
+REFRESH_COOKIE_SCHEME = APIKeyCookie(
+    name=REFRESH_COOKIE,
+    scheme_name="RefreshCookie",
+    description=(
+        "Cookie `HttpOnly` usado para renovar a sessão, emitido pela "
+        "autenticação e pela renovação. O navegador o envia automaticamente; "
+        "não o preencha manualmente."
+    ),
+    auto_error=False,
+)
 
 
 class AuthCookies:

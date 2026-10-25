@@ -1,21 +1,53 @@
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from typing import cast
 
-from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 
-from aegir_hotel.core.errors import DomainError
+_DECLARATIONS = "__handled_exceptions__"
 
 
-def register_domain_handlers(
-    app: FastAPI,
-    statuses: Mapping[type[DomainError], int],
-) -> None:
-    """Register explicit translations only; unmapped failures propagate."""
-    mapping = dict(statuses)
+class ErrorResponse(BaseModel):
+    detail: str
 
-    async def handle_domain_error(_request: Request, exc: Exception) -> JSONResponse:
-        if not isinstance(exc, DomainError) or type(exc) not in mapping:
-            raise exc
-        return JSONResponse({"detail": str(exc)}, status_code=mapping[type(exc)])
 
-    app.add_exception_handler(DomainError, handle_domain_error)
+@dataclass(frozen=True)
+class HandledException:
+    exception: type[Exception]
+    status_code: int
+    message: str
+    description: str
+
+
+def handles_exception[T: Callable[..., object]](
+    exception: type[Exception],
+    *,
+    status_code: int,
+    description: str | None = None,
+) -> Callable[[T], T]:
+    """
+    Declare that an endpoint or dependency translates `exception` to HTTP.
+
+    The default description is the public message of `exception()`.
+    """
+    message = str(exception())
+    declaration = HandledException(
+        exception,
+        status_code,
+        message,
+        description if description is not None else message,
+    )
+
+    def decorator(target: T) -> T:
+        setattr(target, _DECLARATIONS, (declaration, *declared_exceptions(target)))
+        return target
+
+    return decorator
+
+
+def declared_exceptions(target: object) -> tuple[HandledException, ...]:
+    """Declarations made on `target` itself, in source order."""
+
+    namespace: Mapping[str, object] = getattr(target, "__dict__", {})
+
+    return cast(tuple[HandledException, ...], namespace.get(_DECLARATIONS, ()))

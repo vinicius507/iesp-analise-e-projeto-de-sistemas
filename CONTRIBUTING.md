@@ -121,6 +121,51 @@ definidos no [glossário](GLOSSARY.md), como `Usuario` e `cadastrar`, e para tex
 lidos pelo consumidor da API, como mensagens de erro e documentação OpenAPI.
 Consulte o [ADR 0007](docs/adr/0007-idioma-do-codigo.md) para as fronteiras.
 
+## Documentação da API
+
+A documentação OpenAPI, publicada em `/docs` e `/redoc`, é gerada das próprias
+rotas. Ao criar uma rota:
+
+1. Use o `APIRouter` de `aegir_hotel.http.routing`, não o do FastAPI. Ele trata
+   e documenta as exceções declaradas, o 422 de validação e o header de CSRF
+   das escritas. Dependências comuns ficam no router do módulo: as passadas em
+   `app.include_router(..., dependencies=...)` não são tratadas.
+2. Declare `summary` e `description` em português, com os termos do
+   [glossário](GLOSSARY.md). O `operationId` é o nome da função da rota, que
+   segue o [ADR 0007](docs/adr/0007-idioma-do-codigo.md).
+3. Declare `response_description` com o resultado da operação, como
+   `"Usuário cadastrado."`, e um exemplo de sucesso em `responses` quando a
+   resposta tiver corpo.
+4. Declare as exceções traduzidas para HTTP com `@handles_exception`, abaixo de
+   `@router.<método>`; acima dele, o decorator não tem efeito. Declare no
+   endpoint o que ele lança e na dependência o que ela lança: toda rota que
+   usar a dependência trata e documenta a exceção. A descrição padrão é a
+   mensagem pública da exceção, então ela deve ser instanciável sem argumentos;
+   use `description=` quando a mensagem não bastar. Uma mesma exceção tem um
+   único status em todo o app.
+5. Declare exemplos de entrada no schema de entrada (`json_schema_extra`) e
+   descrições de campo nos objetos de domínio expostos, sem exemplos no
+   domínio, conforme o [ADR 0010](docs/adr/0010-objetos-de-dominio-como-saida-http.md).
+
+```python
+@router.post(
+    "/register",
+    summary="Cadastrar usuário",
+    description="Cadastra um usuário a partir do nome e das credenciais.",
+    status_code=201,
+    response_description="Usuário cadastrado.",
+    responses={201: {"content": {"application/json": {"example": USUARIO_EXAMPLE}}}},
+)
+@handles_exception(EmailJaCadastrado, status_code=409)
+async def register(...) -> Usuario: ...
+```
+
+`tests/test_openapi.py` e `tests/test_errors.py` falham se uma operação ficar
+sem resumo ou descrição, se restar uma descrição padrão em inglês do FastAPI, se
+uma tag não tiver descrição, se uma rota não usar o `APIRouter` do projeto ou se
+uma exceção declarada não aparecer no schema. Tags novas são descritas em
+`TAGS`, em `app.py`.
+
 ## Fluxo de contribuição
 
 1. Escolha uma issue e alinhe o escopo antes de começar.

@@ -62,12 +62,10 @@ def _message(error: _InputError) -> str:
 
 
 def register_validation_handler(app: FastAPI) -> None:
-    async def handle_validation_error(
-        _request: Request,
-        exc: Exception,
-    ) -> JSONResponse:
+    async def handle(_: Request, exc: Exception) -> JSONResponse:
         if not isinstance(exc, RequestValidationError):
             raise exc
+
         errors = cast(list[_InputError], exc.errors())
         response = ValidationErrorResponse(
             detail=[
@@ -81,4 +79,4 @@ def register_validation_handler(app: FastAPI) -> None:
         )
         return JSONResponse(response.model_dump(), status_code=422)
 
-    app.add_exception_handler(RequestValidationError, handle_validation_error)
+    app.add_exception_handler(RequestValidationError, handle)
