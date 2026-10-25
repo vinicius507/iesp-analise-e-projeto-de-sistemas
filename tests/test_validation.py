@@ -141,16 +141,6 @@ def test_invalid_body_does_not_expose_input(client, caplog, route, body, code, m
         ("string_too_short", {"min_length": None}, "Valor inválido."),
         ("too_short", {"min_length": 8, "field_type": "List"}, "Valor inválido."),
         ("too_long", {"max_length": 128}, "Valor inválido."),
-        ("senha_fraca", {}, "Valor inválido."),
-        ("senha_fraca", {"missing": ()}, "Valor inválido."),
-        ("senha_fraca", {"missing": "secret-context"}, "Valor inválido."),
-        ("senha_fraca", {"missing": ("secret-context",)}, "Valor inválido."),
-        ("senha_fraca", {"missing": ("digit", "digit")}, "Valor inválido."),
-        (
-            "senha_fraca",
-            {"missing": ["digit"], "error": "secret-context"},
-            "A senha deve conter ao menos um número.",
-        ),
         (
             "string_too_short",
             {"min_length": 3, "error": "secret-context", "extra": object()},
@@ -186,6 +176,30 @@ def test_catalog_has_safe_fallback(client, caplog, code, context, message):
         "internal-message",
     ):
         assert secret not in response.text + caplog.text
+
+
+@pytest.mark.parametrize("code", ["email_invalid", "senha_fraca"])
+def test_custom_types_keep_validator_message(client, code):
+    @client.app.get("/custom-error")
+    def custom_error():
+        raise RequestValidationError(
+            [
+                {
+                    "loc": ("query", "field"),
+                    "type": code,
+                    "msg": "Mensagem do validador.",
+                    "input": "secret-input",
+                }
+            ]
+        )
+
+    response = client.get("/custom-error")
+    assert response.status_code == 422
+    assert response.json() == {
+        "detail": [
+            {"loc": ["query", "field"], "type": code, "msg": "Mensagem do validador."}
+        ]
+    }
 
 
 @pytest.mark.parametrize("kind", ["response", "pydantic", "programming"])

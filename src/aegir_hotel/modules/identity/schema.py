@@ -31,12 +31,11 @@ NomeUsuario = Annotated[
     ),
 ]
 
-SENHA_COMPOSITION_RULES: tuple[tuple[str, str, Callable[[str], bool]], ...] = (
-    ("uppercase", "uma letra maiúscula", str.isupper),
-    ("lowercase", "uma letra minúscula", str.islower),
-    ("digit", "um número", str.isdigit),
+SENHA_COMPOSITION_RULES: tuple[tuple[str, Callable[[str], bool]], ...] = (
+    ("uma letra maiúscula", str.isupper),
+    ("uma letra minúscula", str.islower),
+    ("um número", str.isdigit),
     (
-        "symbol",
         "um símbolo",
         lambda char: not (char.isalpha() or char.isdigit() or char.isspace()),
     ),
@@ -47,19 +46,18 @@ def validate_senha_composition(senha: Senha) -> Senha:
     """Require every character class of the cadastro policy."""
     value = senha.get_secret_value()
     missing = [
-        (name, requirement)
-        for name, requirement, matches in SENHA_COMPOSITION_RULES
+        requirement
+        for requirement, matches in SENHA_COMPOSITION_RULES
         if not any(matches(char) for char in value)
     ]
 
     if missing:
-        requirements = [requirement for _, requirement in missing]
-        listed = ", ".join(requirements[:-1])
-        listed = f"{listed} e {requirements[-1]}" if listed else requirements[-1]
+        listed = ", ".join(missing[:-1])
+        listed = f"{listed} e {missing[-1]}" if listed else missing[-1]
         raise PydanticCustomError(
             "senha_fraca",
             "A senha deve conter ao menos {requirements}.",
-            {"missing": tuple(name for name, _ in missing), "requirements": listed},
+            {"requirements": listed},
         )
     return senha
 
