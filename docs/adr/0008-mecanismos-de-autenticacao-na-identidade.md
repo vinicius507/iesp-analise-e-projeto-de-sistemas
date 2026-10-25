@@ -1,5 +1,7 @@
 # Mecanismos de autenticação pertencem à identidade
 
+> **Nota:** `NaoAutorizado` e `RequireJSON` foram renomeados para `NaoAutenticado` e `require_json` pelo [ADR 0012](0012-tratamento-de-excecoes-declarado-nos-adaptadores.md). As decisões continuam válidas.
+
 O hash de senha e a emissão e validação de JWTs passam a ser arquivos do módulo de identidade, em layout plano, e o pacote `security/` deixa de existir. O [ADR 0006](0006-fronteiras-de-dominio-seguranca-e-http.md) os extraiu para reutilização, mas o reuso era especulativo: identidade sempre foi o único consumidor, e o adaptador de cookies precisava importar os prazos dos tokens do pacote externo. Prazos, tipos de token (access e refresh) e o tratamento da senha são política de identidade, conforme a [especificação #16](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/issues/16).
 
 ## Consequências e trade-offs
