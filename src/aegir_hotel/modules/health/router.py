@@ -6,7 +6,9 @@ from aegir_hotel.http.routing import APIRouter
 from aegir_hotel.modules.health.schemas import HealthError, HealthResponse
 from aegir_hotel.modules.health.service import HealthService
 
-router = APIRouter(tags=["saúde"])
+TAG = "Saúde"
+
+router = APIRouter(tags=[TAG])
 
 
 @router.get(

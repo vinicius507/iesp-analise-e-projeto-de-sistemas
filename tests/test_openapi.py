@@ -45,7 +45,7 @@ def test_no_fastapi_default_descriptions_remain(schema):
 def test_every_tag_is_described(schema):
     described = {tag["name"]: tag.get("description") for tag in schema["tags"]}
     used = {tag for _, _, operation in operations(schema) for tag in operation["tags"]}
-    assert used == {"identidade", "saúde"}
+    assert used == {"Identidade", "Saúde"}
     assert all(described.get(tag) for tag in used)
 
 
