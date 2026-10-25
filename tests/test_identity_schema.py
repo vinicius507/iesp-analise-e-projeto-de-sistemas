@@ -44,7 +44,23 @@ def test_cadastro_rejects_senha_fraca(senha, missing):
     (error,) = exc.value.errors()
     assert error["loc"] == ("senha",)
     assert error["type"] == "senha_fraca"
-    assert error["ctx"] == {"missing": missing}
+    assert error["ctx"]["missing"] == missing
+
+
+@pytest.mark.parametrize(
+    "senha,message",
+    [
+        ("abcdef1!", "A senha deve conter ao menos uma letra maiúscula."),
+        (
+            "abcdefgh",
+            "A senha deve conter ao menos uma letra maiúscula, um número e um símbolo.",
+        ),
+    ],
+)
+def test_senha_fraca_message_is_portuguese(senha, message):
+    with pytest.raises(ValidationError) as exc:
+        CadastroUsuario(nome="Ana", email="ana@example.com", senha=senha)
+    assert exc.value.errors()[0]["msg"] == message
 
 
 @pytest.mark.parametrize("senha", ["Abcdef1!", "Ab1!" * 32, "Ána🙂 ç1x", "ÁÉÍóú٣🙂x"])
