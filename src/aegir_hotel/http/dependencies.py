@@ -9,9 +9,8 @@ class JSONRequiredError(Exception):
 
 
 @handles_exception(JSONRequiredError, status_code=415)
-class RequireJSON:
-    def __init__(self, request: Request) -> None:
-        media_type = request.headers.get("content-type", "").split(";", 1)[0].strip()
+def require_json(request: Request) -> None:
+    media_type = request.headers.get("content-type", "").split(";", 1)[0].strip()
 
-        if media_type.lower() != "application/json":
-            raise JSONRequiredError
+    if media_type.lower() != "application/json":
+        raise JSONRequiredError

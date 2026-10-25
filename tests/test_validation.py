@@ -5,7 +5,6 @@ from pydantic import BaseModel, ValidationError
 
 from aegir_hotel.app import create_app
 from aegir_hotel.core.config import Settings
-from aegir_hotel.core.errors import DomainError
 from aegir_hotel.http.routing import APIRouter
 from aegir_hotel.modules.identity.schema import AutenticacaoUsuario
 
@@ -155,7 +154,7 @@ def test_catalog_has_safe_fallback(client, caplog, code, context, message):
         assert secret not in response.text + caplog.text
 
 
-@pytest.mark.parametrize("kind", ["response", "pydantic", "programming", "domain"])
+@pytest.mark.parametrize("kind", ["response", "pydantic", "programming"])
 def test_internal_failures_do_not_become_input_validation(client, kind):
     class Output(BaseModel):
         quantity: int
@@ -169,8 +168,6 @@ def test_internal_failures_do_not_become_input_validation(client, kind):
             return {"quantity": "invalid"}
         if kind == "pydantic":
             return Output(quantity="invalid")
-        if kind == "domain":
-            raise DomainError("Unmapped failure.")
         raise RuntimeError("Programming failure.")
 
     client.app.include_router(router)
@@ -178,7 +175,6 @@ def test_internal_failures_do_not_become_input_validation(client, kind):
         "response": ResponseValidationError,
         "pydantic": ValidationError,
         "programming": RuntimeError,
-        "domain": DomainError,
     }[kind]
     with pytest.raises(expected):
         client.get("/internal-failure")

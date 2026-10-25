@@ -12,19 +12,9 @@ from starlette.requests import Request
 from starlette.responses import Response
 from starlette.routing import compile_path
 
-from aegir_hotel.http.csrf import CSRF_HEADER_NAME, SAFE_METHODS, require_csrf
+from aegir_hotel.http.csrf import CSRF_HEADER, SAFE_METHODS, require_csrf
 from aegir_hotel.http.errors import ErrorResponse, HandledException, declared_exceptions
 from aegir_hotel.http.validation import ValidationErrorResponse
-
-FASTAPI_RESPONSE_DESCRIPTION = "Successful Response"
-RESPONSE_DESCRIPTION = "Resposta bem-sucedida."
-CSRF_HEADER = {
-    "name": CSRF_HEADER_NAME,
-    "in": "header",
-    "required": True,
-    "description": "Proteção contra CSRF. Envie sempre o valor `1`.",
-    "schema": {"type": "string", "enum": ["1"], "default": "1"},
-}
 
 
 def _dependants(
@@ -118,7 +108,10 @@ def _responses(
             "model": ValidationErrorResponse,
             "description": "Entrada inválida.",
         }
-    return {**documented, **(responses or {})}
+    responses = responses or {}
+    if collisions := {str(s) for s in documented} & {str(s) for s in responses}:
+        raise ValueError(f"Responses {sorted(collisions)} are already generated.")
+    return {**documented, **responses}
 
 
 class DocumentedRoute(routing.APIRoute):
@@ -136,12 +129,8 @@ class DocumentedRoute(routing.APIRoute):
         dependencies: Sequence[params.Depends] | None = None,
         responses: dict[int | str, dict[str, Any]] | None = None,
         openapi_extra: dict[str, Any] | None = None,
-        response_description: str = FASTAPI_RESPONSE_DESCRIPTION,
         **kwargs: Any,
     ) -> None:
-        if response_description == FASTAPI_RESPONSE_DESCRIPTION:
-            response_description = RESPONSE_DESCRIPTION
-
         dependants = _dependants(path, endpoint, dependencies)
         calls = [call for dependant in dependants for call in _calls(dependant)]
 
@@ -163,7 +152,6 @@ class DocumentedRoute(routing.APIRoute):
             dependencies=dependencies,
             responses=_responses(declarations, dependants, responses),
             openapi_extra=openapi_extra,
-            response_description=response_description,
             **kwargs,
         )
 

@@ -160,6 +160,16 @@ def test_undeclared_exception_propagates(client):
         client.get("/probe/undeclared")
 
 
+def test_route_responses_cannot_replace_generated_ones():
+    router = APIRouter()
+    with pytest.raises(ValueError, match="409"):
+
+        @router.get("/conflict", responses={409: {"description": "Outro."}})
+        @handles_exception(SoldOutError, status_code=409)
+        def conflict() -> None:
+            return None
+
+
 def test_exceptions_with_same_status_are_distinct_examples(client):
     response = client.get("/probe/shared-status")
     assert response.status_code == 409

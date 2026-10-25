@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import Depends
 
 from aegir_hotel.http.csrf import require_csrf
-from aegir_hotel.http.dependencies import RequireJSON
+from aegir_hotel.http.dependencies import require_json
 from aegir_hotel.http.errors import handles_exception
 from aegir_hotel.http.routing import APIRouter
 from aegir_hotel.modules.identity.cookies import AuthCookies
@@ -47,7 +47,7 @@ router = APIRouter(
     status_code=201,
     response_description="Usuário cadastrado.",
     responses={201: {"content": {"application/json": {"example": USUARIO_EXAMPLE}}}},
-    dependencies=[Depends(RequireJSON)],
+    dependencies=[Depends(require_json)],
 )
 @handles_exception(EmailJaCadastrado, status_code=409)
 async def register(
@@ -67,7 +67,7 @@ async def register(
     ),
     status_code=204,
     response_description="Sessão emitida nos cookies.",
-    dependencies=[Depends(RequireJSON)],
+    dependencies=[Depends(require_json)],
 )
 @handles_exception(CredenciaisInvalidas, status_code=401)
 async def login(

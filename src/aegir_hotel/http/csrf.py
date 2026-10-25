@@ -7,6 +7,13 @@ from aegir_hotel.http.errors import handles_exception
 
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 CSRF_HEADER_NAME = "X-CSRF-Protection"
+CSRF_HEADER = {
+    "name": CSRF_HEADER_NAME,
+    "in": "header",
+    "required": True,
+    "description": "Proteção contra CSRF. Envie sempre o valor `1`.",
+    "schema": {"type": "string", "enum": ["1"], "default": "1"},
+}
 
 
 class InvalidCsrfError(Exception):
