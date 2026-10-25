@@ -12,6 +12,7 @@ from aegir_hotel.modules.identity.domain import (
     SENHA_MIN_LENGTH,
     CredenciaisUsuario,
     IdentificacaoUsuario,
+    UsuarioAutenticado,
 )
 from aegir_hotel.modules.identity.models import UsuarioEntity
 from aegir_hotel.modules.identity.schema import (
@@ -63,7 +64,13 @@ def test_autenticacao_does_not_apply_cadastro_policy(senha):
 
 def test_internal_objects_are_immutable_and_response_omits_credenciais():
     id = uuid7()
-    credenciais = CredenciaisUsuario(usuario_id=id, senha_hash="secret-hash")
+    credenciais = CredenciaisUsuario(
+        usuario_id=id,
+        nome="Ana",
+        email="ana@example.com",
+        senha_hash="secret-hash",
+    )
+    usuario = UsuarioAutenticado(id=id, nome="Ana", email="ana@example.com")
     now = datetime.now(UTC)
     identificacao = IdentificacaoUsuario(
         id=id,
@@ -76,6 +83,7 @@ def test_internal_objects_are_immutable_and_response_omits_credenciais():
     for obj, field, value in (
         (credenciais, "senha_hash", "outro"),
         (identificacao, "nome", "Maria"),
+        (usuario, "nome", "Maria"),
     ):
         with pytest.raises(ValidationError):
             setattr(obj, field, value)

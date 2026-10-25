@@ -3,8 +3,10 @@ from typing import Literal, NamedTuple
 from uuid import UUID, uuid4
 
 import jwt
+from pydantic import ValidationError
 
 from aegir_hotel.core.config import AppSettings
+from aegir_hotel.modules.identity.domain import UsuarioAutenticado
 
 ACCESS_SECONDS = 5 * 60
 REFRESH_SECONDS = 7 * 24 * 60 * 60
@@ -26,12 +28,17 @@ class TokensService:
     def __init__(self, settings: AppSettings) -> None:
         self._secret: str = settings.jwt_secret.get_secret_value()
 
-    def sign(self, user_id: UUID) -> AuthTokens:
+    def sign(self, user: UsuarioAutenticado) -> AuthTokens:
         now = datetime.now(UTC)
 
         return AuthTokens(
-            access=self._sign(user_id, "access", now),
-            refresh=self._sign(user_id, "refresh", now),
+            access=self._sign(
+                user.id,
+                "access",
+                now,
+                {"nome": user.nome, "email": user.email},
+            ),
+            refresh=self._sign(user.id, "refresh", now),
         )
 
     def _sign(
@@ -39,11 +46,13 @@ class TokensService:
         user_id: UUID,
         kind: Literal["access", "refresh"],
         now: datetime,
+        user_claims: dict[str, str] | None = None,
     ) -> str:
         duration = ACCESS_SECONDS if kind == "access" else REFRESH_SECONDS
 
         return jwt.encode(
             {
+                **(user_claims or {}),
                 "sub": str(user_id),
                 "type": kind,
                 "iat": now,
@@ -56,7 +65,29 @@ class TokensService:
             algorithm=ALGORITHM,
         )
 
-    def validate(self, token: str | None, kind: Literal["access", "refresh"]) -> UUID:
+    def validate_access(self, token: str | None) -> UsuarioAutenticado:
+        claims = self._decode(token, "access", ["nome", "email"])
+
+        try:
+            return UsuarioAutenticado.model_validate(
+                {
+                    "id": self._user_id(claims),
+                    "nome": claims["nome"],
+                    "email": claims["email"],
+                }
+            )
+        except ValidationError as exc:
+            raise InvalidTokenError from exc
+
+    def validate_refresh(self, token: str | None) -> UUID:
+        return self._user_id(self._decode(token, "refresh"))
+
+    def _decode(
+        self,
+        token: str | None,
+        kind: Literal["access", "refresh"],
+        user_claims: list[str] | None = None,
+    ) -> dict[str, object]:
         if not token:
             raise InvalidTokenError
 
@@ -68,18 +99,32 @@ class TokensService:
                 issuer=ISSUER,
                 audience=AUDIENCE,
                 options={
-                    "require": ["sub", "type", "iat", "exp", "iss", "aud", "jti"],
+                    "require": [
+                        "sub",
+                        "type",
+                        "iat",
+                        "exp",
+                        "iss",
+                        "aud",
+                        "jti",
+                        *(user_claims or []),
+                    ],
                 },
             )
+        except jwt.InvalidTokenError as exc:
+            raise InvalidTokenError from exc
 
-            if claims["type"] != kind:
-                raise InvalidTokenError
+        if claims["type"] != kind:
+            raise InvalidTokenError
+        return claims
 
-            sub = claims["sub"]
+    def _user_id(self, claims: dict[str, object]) -> UUID:
+        sub = claims["sub"]
 
-            if not isinstance(sub, str):
-                raise InvalidTokenError
+        if not isinstance(sub, str):
+            raise InvalidTokenError
 
+        try:
             return UUID(sub)
-        except (jwt.InvalidTokenError, ValueError, TypeError) as exc:
+        except ValueError as exc:
             raise InvalidTokenError from exc

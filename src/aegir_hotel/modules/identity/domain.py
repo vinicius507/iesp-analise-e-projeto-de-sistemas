@@ -39,7 +39,17 @@ SenhaCadastro = Annotated[
 
 class CredenciaisUsuario(BaseModel):
     usuario_id: UUID
+    nome: str
+    email: EmailStr
     senha_hash: str = Field(repr=False)
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(frozen=True)
+
+
+class UsuarioAutenticado(BaseModel):
+    id: UUID
+    nome: str
+    email: EmailStr
 
     model_config: ClassVar[ConfigDict] = ConfigDict(frozen=True)
 

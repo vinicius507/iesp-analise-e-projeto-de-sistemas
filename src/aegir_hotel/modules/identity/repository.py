@@ -1,4 +1,3 @@
-from datetime import datetime
 from uuid import UUID
 
 from pydantic import EmailStr
@@ -7,7 +6,11 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from sqlmodel.sql.expression import Select
 
 from aegir_hotel.core.database import DatabaseSession
-from aegir_hotel.modules.identity.domain import CredenciaisUsuario, IdentificacaoUsuario
+from aegir_hotel.modules.identity.domain import (
+    CredenciaisUsuario,
+    IdentificacaoUsuario,
+    UsuarioAutenticado,
+)
 from aegir_hotel.modules.identity.models import UsuarioEntity
 
 
@@ -36,22 +39,30 @@ class UsuariosRepository:
         )
 
     async def buscar_credenciais(self, email: str) -> CredenciaisUsuario | None:
-        stmt = select(UsuarioEntity.id, UsuarioEntity.senha_hash)
+        stmt = select(
+            UsuarioEntity.id,
+            UsuarioEntity.nome,
+            UsuarioEntity.email,
+            UsuarioEntity.senha_hash,
+        )
         stmt = stmt.where(func.lower(UsuarioEntity.email) == email)
         result = await self._session.exec(stmt)
 
         row = result.one_or_none()
         if row is None:
             return None
-        return CredenciaisUsuario(usuario_id=row[0], senha_hash=row[1])
+        return CredenciaisUsuario(
+            usuario_id=row[0],
+            nome=row[1],
+            email=row[2],
+            senha_hash=row[3],
+        )
 
-    async def identificar(self, usuario_id: UUID) -> IdentificacaoUsuario | None:
-        stmt = Select[UUID, str, str, datetime, datetime](
+    async def identificar(self, usuario_id: UUID) -> UsuarioAutenticado | None:
+        stmt = Select[UUID, str, str](
             col(UsuarioEntity.id),
             col(UsuarioEntity.nome),
             col(UsuarioEntity.email),
-            col(UsuarioEntity.criado_em),
-            col(UsuarioEntity.atualizado_em),
         )
         stmt = stmt.where(UsuarioEntity.id == usuario_id)
 
@@ -61,10 +72,4 @@ class UsuariosRepository:
         if row is None:
             return None
 
-        return IdentificacaoUsuario(
-            id=row[0],
-            nome=row[1],
-            email=row[2],
-            criado_em=row[3],
-            atualizado_em=row[4],
-        )
+        return UsuarioAutenticado(id=row[0], nome=row[1], email=row[2])

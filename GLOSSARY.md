@@ -21,6 +21,10 @@ _Evitar_: Registro.
 Comprovação da identidade de um usuário por meio de suas credenciais.
 _Evitar_: Login como termo de domínio.
 
+**Usuário autenticado**:
+Usuário cuja autenticação foi comprovada na requisição.
+_Evitar_: Sessão.
+
 ## Reservas e estadia
 
 **Cliente**:
