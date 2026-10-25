@@ -7,6 +7,7 @@ from pydantic import ValidationError
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.schema import CreateIndex, CreateTable
 
+from aegir_hotel.core.errors import InvalidInput
 from aegir_hotel.modules.identity.domain import (
     SENHA_MAX_LENGTH,
     SENHA_MIN_LENGTH,
@@ -43,8 +44,10 @@ def test_cadastro_rejects_senha_fraca(senha, requirements):
         CadastroUsuario(nome="Ana", email="ana@example.com", senha=senha)
     (error,) = exc.value.errors()
     assert error["loc"] == ("senha",)
-    assert error["type"] == "senha_fraca"
-    assert error["msg"] == f"A senha deve conter ao menos {requirements}."
+    failure = error["ctx"]["error"]
+    assert isinstance(failure, InvalidInput)
+    assert failure.type == "senha_fraca"
+    assert str(failure) == f"A senha deve conter ao menos {requirements}."
 
 
 @pytest.mark.parametrize("senha", ["Abcdef1!", "Ab1!" * 32, "Ána🙂 ç1x", "ÁÉÍóú٣🙂x"])

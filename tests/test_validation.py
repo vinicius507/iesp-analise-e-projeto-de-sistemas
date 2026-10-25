@@ -5,6 +5,7 @@ from pydantic import BaseModel, ValidationError
 
 from aegir_hotel.app import create_app
 from aegir_hotel.core.config import Settings
+from aegir_hotel.core.errors import InvalidInput
 from aegir_hotel.http.routing import APIRouter
 from aegir_hotel.modules.identity.schema import AutenticacaoUsuario
 
@@ -134,6 +135,9 @@ def test_invalid_body_does_not_expose_input(client, caplog, route, body, code, m
     [
         ("unknown", {"error": "secret-context"}, "Valor inválido."),
         ("value_error", {"error": "secret-context"}, "Valor inválido."),
+        ("value_error", {"error": ValueError("secret-context")}, "Valor inválido."),
+        ("senha_fraca", {}, "Valor inválido."),
+        ("zoneinfo_str", {"value": "secret-context"}, "Valor inválido."),
         ("string_too_short", {}, "Valor inválido."),
         ("string_too_short", {"min_length": "secret-context"}, "Valor inválido."),
         ("string_too_short", {"min_length": True}, "Valor inválido."),
@@ -178,26 +182,34 @@ def test_catalog_has_safe_fallback(client, caplog, code, context, message):
         assert secret not in response.text + caplog.text
 
 
-@pytest.mark.parametrize("code", ["email_invalid", "senha_fraca"])
-def test_custom_types_keep_validator_message(client, code):
-    @client.app.get("/custom-error")
-    def custom_error():
+def test_invalid_input_keeps_its_type_and_message(client):
+    @client.app.get("/invalid-input")
+    def invalid_input():
         raise RequestValidationError(
             [
                 {
                     "loc": ("query", "field"),
-                    "type": code,
-                    "msg": "Mensagem do validador.",
+                    "type": "value_error",
+                    "msg": "Value error, Mensagem do validador.",
                     "input": "secret-input",
+                    "ctx": {
+                        "error": InvalidInput(
+                            "reserva_indisponivel", "Mensagem do validador."
+                        )
+                    },
                 }
             ]
         )
 
-    response = client.get("/custom-error")
+    response = client.get("/invalid-input")
     assert response.status_code == 422
     assert response.json() == {
         "detail": [
-            {"loc": ["query", "field"], "type": code, "msg": "Mensagem do validador."}
+            {
+                "loc": ["query", "field"],
+                "type": "reserva_indisponivel",
+                "msg": "Mensagem do validador.",
+            }
         ]
     }
 

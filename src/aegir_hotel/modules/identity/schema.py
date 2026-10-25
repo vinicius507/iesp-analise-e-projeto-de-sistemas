@@ -12,8 +12,8 @@ from pydantic import (
     ValidatorFunctionWrapHandler,
     WrapValidator,
 )
-from pydantic_core import PydanticCustomError
 
+from aegir_hotel.core.errors import InvalidInput
 from aegir_hotel.modules.identity.domain import (
     NOME_USUARIO_MAX_LENGTH,
     NOME_USUARIO_MIN_LENGTH,
@@ -54,11 +54,7 @@ def validate_senha_composition(senha: Senha) -> Senha:
     if missing:
         listed = ", ".join(missing[:-1])
         listed = f"{listed} e {missing[-1]}" if listed else missing[-1]
-        raise PydanticCustomError(
-            "senha_fraca",
-            "A senha deve conter ao menos {requirements}.",
-            {"requirements": listed},
-        )
+        raise InvalidInput("senha_fraca", f"A senha deve conter ao menos {listed}.")
     return senha
 
 
@@ -86,10 +82,7 @@ def validate_email(value: object, handler: ValidatorFunctionWrapHandler) -> obje
         errors = exc.errors(include_input=False, include_context=False)
 
         if len(errors) == 1 and errors[0]["type"] == "value_error":
-            raise PydanticCustomError(
-                "email_invalid",
-                "Endereço de e-mail inválido.",
-            ) from exc
+            raise InvalidInput("email_invalid", "Endereço de e-mail inválido.") from exc
         raise
 
 
