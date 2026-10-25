@@ -114,6 +114,13 @@ basedpyright src/aegir_hotel/app.py src/aegir_hotel/core/config.py \
   src/aegir_hotel/modules/identity src/aegir_hotel/security src/aegir_hotel/http
 ```
 
+## Convenções de código
+
+O código é escrito em inglês. O português fica reservado para termos de domínio
+definidos no [glossário](GLOSSARY.md), como `Usuario` e `cadastrar`, e para textos
+lidos pelo consumidor da API, como mensagens de erro e documentação OpenAPI.
+Consulte o [ADR 0007](docs/adr/0007-idioma-do-codigo.md) para as fronteiras.
+
 ## Fluxo de contribuição
 
 1. Escolha uma issue e alinhe o escopo antes de começar.

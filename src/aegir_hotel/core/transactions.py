@@ -9,7 +9,7 @@ from aegir_hotel.core.database import DatabaseSession
 
 class UniqueConstraintViolationError(Exception):
     def __init__(self, constraint: str | None) -> None:
-        super().__init__("Conflito de unicidade na persistência.")
+        super().__init__("Unique constraint violated in persistence.")
         self.constraint: str | None = constraint
 
 
@@ -19,7 +19,7 @@ class TransactionService:
 
     @asynccontextmanager
     async def begin(self) -> AsyncGenerator[None]:
-        """Confirma no sucesso; desfaz em falhas, inclusive durante o commit."""
+        """Commit on success; roll back on failure, including during commit."""
         try:
             async with self._session.begin():
                 yield

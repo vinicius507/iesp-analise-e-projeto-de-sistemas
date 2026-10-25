@@ -114,10 +114,10 @@ def test_health_with_postgres(database_url):
 def test_health_without_database(database_url):
     from sqlalchemy.engine import make_url
 
-    url = make_url(database_url).set(database="banco_inexistente")
+    url = make_url(database_url).set(database="missing_database")
     with TestClient(
         create_app(settings(url.render_as_string(hide_password=False)))
     ) as client:
         response = client.get("/health")
         assert response.status_code == 503
-        assert "banco_inexistente" not in response.text
+        assert "missing_database" not in response.text

@@ -9,7 +9,7 @@ class PasswordState(Protocol):
     dummy_password_hash: str
 
 
-class SenhaService:
+class PasswordService:
     _hasher: PasswordHash = PasswordHash.recommended()
 
     def __init__(self, request: Request) -> None:
@@ -19,7 +19,7 @@ class SenhaService:
 
     @classmethod
     async def initialize(cls, app: FastAPI) -> None:
-        """Prepara um hash fictício por aplicação antes de aceitar requisições."""
+        """Prepare one dummy hash per application before accepting requests."""
         from secrets import token_urlsafe
 
         app.state.dummy_password_hash = await run_in_threadpool(
@@ -27,13 +27,13 @@ class SenhaService:
             token_urlsafe(32),
         )
 
-    async def gerar_hash(self, senha: str) -> str:
-        return await run_in_threadpool(self._hasher.hash, senha)
+    async def hash(self, password: str) -> str:
+        return await run_in_threadpool(self._hasher.hash, password)
 
-    async def verificar(self, senha: str, senha_hash: str | None = None) -> bool:
-        """Executa Argon2 também quando não há credenciais persistidas."""
+    async def verify(self, password: str, password_hash: str | None = None) -> bool:
+        """Run Argon2 even when there are no stored credentials."""
         return await run_in_threadpool(
             self._hasher.verify,
-            senha,
-            senha_hash if senha_hash is not None else self._dummy_hash,
+            password,
+            password_hash if password_hash is not None else self._dummy_hash,
         )

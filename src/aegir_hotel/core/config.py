@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     @classmethod
     def validate_secret(cls, value: SecretStr) -> SecretStr:
         if len(value.get_secret_value().strip()) < 32:
-            raise ValueError("JWT_SECRET deve ter pelo menos 32 caracteres não vazios.")
+            raise ValueError("JWT_SECRET must have at least 32 non-blank characters.")
         return value
 
     @model_validator(mode="after")
@@ -41,21 +41,23 @@ class Settings(BaseSettings):
             or url.query
             or url.fragment
         ):
-            raise ValueError("AUTH_ORIGIN deve conter somente esquema, host e porta.")
-        # A leitura da porta também rejeita valores inválidos.
+            raise ValueError("AUTH_ORIGIN must contain only scheme, host and port.")
+        # Reading the port also rejects invalid values.
         _ = url.port
         if url.scheme == "http" and not (
             self.auth_allow_local_http
             and url.hostname in {"localhost", "127.0.0.1", "::1"}
         ):
-            raise ValueError("HTTP exige origem local e AUTH_ALLOW_LOCAL_HTTP=true.")
+            raise ValueError(
+                "HTTP requires a local origin and AUTH_ALLOW_LOCAL_HTTP=true."
+            )
         return self
 
     @field_validator("database_url")
     @classmethod
     def validate_driver(cls, value: PostgresDsn) -> PostgresDsn:
         if value.scheme != "postgresql+psycopg":
-            raise ValueError("DATABASE_URL deve usar postgresql+psycopg.")
+            raise ValueError("DATABASE_URL must use postgresql+psycopg.")
         return value
 
 

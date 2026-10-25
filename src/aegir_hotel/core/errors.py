@@ -1,2 +1,2 @@
 class DomainError(Exception):
-    """Falha esperada de domínio com mensagem pública segura, sem status HTTP."""
+    """Expected domain failure with a safe public message and no HTTP status."""
