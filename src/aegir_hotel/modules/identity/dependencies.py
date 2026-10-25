@@ -1,36 +1,48 @@
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import Depends
 
 from aegir_hotel.modules.identity.cookies import AuthCookies
-from aegir_hotel.modules.identity.domain import IdentificacaoUsuario
+from aegir_hotel.modules.identity.domain import Sessao, Usuario
 from aegir_hotel.modules.identity.errors import NaoAutorizado
 from aegir_hotel.modules.identity.service import IdentidadeService
-from aegir_hotel.security.tokens import InvalidTokenError, Tokens
+from aegir_hotel.modules.identity.tokens import InvalidTokenError, TokensService
+
+
+def get_session(
+    cookies: Annotated[AuthCookies, Depends()],
+    tokens: Annotated[TokensService, Depends()],
+) -> Sessao:
+    """
+    Read the session from the access token, without the database.
+    """
+
+    access_token = cookies.read_access()
+
+    if access_token is None:
+        raise NaoAutorizado
+
+    try:
+        return tokens.validate_access(access_token)
+    except InvalidTokenError as exc:
+        raise NaoAutorizado from exc
 
 
 class Authenticator:
     def __init__(
         self,
-        cookies: Annotated[AuthCookies, Depends(AuthCookies)],
-        tokens: Annotated[Tokens, Depends(Tokens)],
-        service: Annotated[IdentidadeService, Depends(IdentidadeService)],
+        cookies: Annotated[AuthCookies, Depends()],
+        tokens: Annotated[TokensService, Depends()],
+        service: Annotated[IdentidadeService, Depends()],
     ) -> None:
         self._cookies: AuthCookies = cookies
-        self._tokens: Tokens = tokens
+        self._tokens: TokensService = tokens
         self._service: IdentidadeService = service
 
-    async def identify(
-        self, kind: Literal["access", "refresh"]
-    ) -> IdentificacaoUsuario:
-        token = (
-            self._cookies.read_access()
-            if kind == "access"
-            else self._cookies.read_refresh()
-        )
-
+    async def refresh(self) -> Usuario:
+        """Validate the refresh token and load the current user data."""
         try:
-            usuario_id = self._tokens.validate(token, kind)
+            usuario_id = self._tokens.validate_refresh(self._cookies.read_refresh())
         except InvalidTokenError as exc:
             raise NaoAutorizado from exc
         return await self._service.identificar(usuario_id)

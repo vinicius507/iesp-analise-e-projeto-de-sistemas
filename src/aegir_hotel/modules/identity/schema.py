@@ -1,18 +1,41 @@
-from datetime import datetime
 from typing import Annotated, cast
-from uuid import UUID
 
 from pydantic import (
     BaseModel,
     EmailStr,
-    SecretStr,
+    Field,
+    StringConstraints,
     ValidationError,
     ValidatorFunctionWrapHandler,
     WrapValidator,
 )
 from pydantic_core import PydanticCustomError
 
-from aegir_hotel.modules.identity.domain import NomeUsuario, SenhaCadastro
+from aegir_hotel.modules.identity.domain import (
+    NOME_USUARIO_MAX_LENGTH,
+    NOME_USUARIO_MIN_LENGTH,
+    SENHA_MAX_LENGTH,
+    SENHA_MIN_LENGTH,
+    Senha,
+)
+
+NomeUsuario = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True,
+        min_length=NOME_USUARIO_MIN_LENGTH,
+        max_length=NOME_USUARIO_MAX_LENGTH,
+    ),
+]
+
+SenhaCadastro = Annotated[
+    Senha,
+    Field(
+        min_length=SENHA_MIN_LENGTH,
+        max_length=SENHA_MAX_LENGTH,
+        description="Senha de 8 a 128 caracteres, sem restrições de composição.",
+    ),
+]
 
 
 def validate_email(value: object, handler: ValidatorFunctionWrapHandler) -> object:
@@ -41,12 +64,4 @@ class CadastroUsuario(BaseModel):
 
 class AutenticacaoUsuario(BaseModel):
     email: EmailInput
-    senha: SecretStr
-
-
-class UsuarioPublico(BaseModel):
-    id: UUID
-    nome: NomeUsuario
-    email: EmailStr
-    criado_em: datetime
-    atualizado_em: datetime
+    senha: Senha

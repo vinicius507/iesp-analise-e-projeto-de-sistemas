@@ -21,7 +21,7 @@ router = APIRouter(tags=["health"])
 )
 async def health(
     response: Response,
-    service: Annotated[HealthService, Depends(HealthService)],
+    service: Annotated[HealthService, Depends()],
 ) -> HealthResponse:
     result = await service.check_health()
 

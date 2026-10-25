@@ -7,19 +7,16 @@ from aegir_hotel.http.csrf import require_csrf
 from aegir_hotel.http.dependencies import RequireJSON
 from aegir_hotel.http.validation import ValidationErrorResponse
 from aegir_hotel.modules.identity.cookies import AuthCookies
-from aegir_hotel.modules.identity.dependencies import Authenticator
+from aegir_hotel.modules.identity.dependencies import Authenticator, get_session
+from aegir_hotel.modules.identity.domain import Sessao, Usuario
 from aegir_hotel.modules.identity.errors import (
     CredenciaisInvalidas,
     EmailJaCadastrado,
     NaoAutorizado,
 )
-from aegir_hotel.modules.identity.schema import (
-    AutenticacaoUsuario,
-    CadastroUsuario,
-    UsuarioPublico,
-)
+from aegir_hotel.modules.identity.schema import AutenticacaoUsuario, CadastroUsuario
 from aegir_hotel.modules.identity.service import IdentidadeService
-from aegir_hotel.security.tokens import Tokens
+from aegir_hotel.modules.identity.tokens import TokensService
 
 ERROR_STATUSES: dict[type[DomainError], int] = {
     CredenciaisInvalidas: 401,
@@ -33,31 +30,20 @@ router = APIRouter(
     dependencies=[Depends(require_csrf)],
 )
 
-Service = Annotated[IdentidadeService, Depends(IdentidadeService)]
-TokenService = Annotated[Tokens, Depends(Tokens)]
-Cookies = Annotated[AuthCookies, Depends(AuthCookies)]
-Authentication = Annotated[Authenticator, Depends(Authenticator)]
-
 
 @router.post(
     "/register",
     status_code=201,
-    response_model=UsuarioPublico,
     responses={
         422: {"model": ValidationErrorResponse, "description": "Entrada inválida."}
     },
     dependencies=[Depends(RequireJSON)],
 )
-async def register(data: CadastroUsuario, service: Service) -> UsuarioPublico:
-    usuario = await service.cadastrar(data)
-
-    return UsuarioPublico(
-        id=usuario.id,
-        nome=usuario.nome,
-        email=usuario.email,
-        criado_em=usuario.criado_em,
-        atualizado_em=usuario.atualizado_em,
-    )
+async def register(
+    data: CadastroUsuario,
+    service: Annotated[IdentidadeService, Depends()],
+) -> Usuario:
+    return await service.cadastrar(data)
 
 
 @router.post(
@@ -70,37 +56,31 @@ async def register(data: CadastroUsuario, service: Service) -> UsuarioPublico:
 )
 async def login(
     data: AutenticacaoUsuario,
-    service: Service,
-    tokens: TokenService,
-    cookies: Cookies,
+    service: Annotated[IdentidadeService, Depends()],
+    tokens: Annotated[TokensService, Depends()],
+    cookies: Annotated[AuthCookies, Depends()],
 ) -> None:
-    usuario_id = await service.autenticar(data)
-    cookies.set(tokens.sign(usuario_id))
+    usuario = await service.autenticar(data)
+    cookies.set(tokens.sign(usuario))
 
 
-@router.get("/me", response_model=UsuarioPublico)
-async def me(authenticator: Authentication) -> UsuarioPublico:
-    usuario = await authenticator.identify("access")
-
-    return UsuarioPublico(
-        id=usuario.id,
-        nome=usuario.nome,
-        email=usuario.email,
-        criado_em=usuario.criado_em,
-        atualizado_em=usuario.atualizado_em,
-    )
+@router.get("/me")
+async def me(
+    sessao: Annotated[Sessao, Depends(get_session)],
+) -> Sessao:
+    return sessao
 
 
 @router.post("/refresh", status_code=204)
 async def refresh(
-    authenticator: Authentication,
-    tokens: TokenService,
-    cookies: Cookies,
+    authenticator: Annotated[Authenticator, Depends()],
+    tokens: Annotated[TokensService, Depends()],
+    cookies: Annotated[AuthCookies, Depends()],
 ) -> None:
-    usuario = await authenticator.identify("refresh")
-    cookies.set(tokens.sign(usuario.id))
+    usuario = await authenticator.refresh()
+    cookies.set(tokens.sign(usuario))
 
 
 @router.post("/logout", status_code=204)
-async def logout(cookies: Cookies) -> None:
+async def logout(cookies: Annotated[AuthCookies, Depends()]) -> None:
     cookies.delete()

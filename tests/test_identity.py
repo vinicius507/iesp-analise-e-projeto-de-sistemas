@@ -15,6 +15,7 @@ from aegir_hotel.core.config import Settings
 pytestmark = pytest.mark.integration
 ORIGIN = "http://localhost:8000"
 HEADERS = {"Origin": ORIGIN, "X-CSRF-Protection": "1"}
+MISSING = object()
 
 
 @pytest.fixture(scope="module")
@@ -152,7 +153,9 @@ def test_autenticacao_flow(client, cadastro):
         assert "HttpOnly" in cookie and "SameSite=lax" in cookie
         assert "Domain=" not in cookie and "Secure" not in cookie
         assert "expires=" in cookie
-    assert client.get("/api/auth/me").json() == usuario
+    sessao = client.get("/api/auth/me").json()
+    assert sessao["usuario"] == usuario
+    assert set(sessao) == {"usuario", "emitida_em", "expira_em"}
     previous_cookies = dict(client.cookies)
     assert client.post("/api/auth/refresh").status_code == 204
     assert all(client.cookies[k] != v for k, v in previous_cookies.items())
@@ -206,16 +209,16 @@ def test_failed_autenticacao_does_not_distinguish_account_from_senha(client, cad
 def test_unknown_account_verifies_senha_without_authenticating(
     client, cadastro, result
 ):
-    from aegir_hotel.security.passwords import PasswordService
+    from aegir_hotel.modules.identity.senhas import SenhaService
 
     verified = []
 
-    class StubPasswordService:
-        async def verify(self, password, password_hash=None):
-            verified.append(password)
+    class StubSenhaService:
+        async def verificar(self, senha, senha_hash=None):
+            verified.append(senha.get_secret_value())
             return result
 
-    client.app.dependency_overrides[PasswordService] = StubPasswordService
+    client.app.dependency_overrides[SenhaService] = StubSenhaService
     try:
         response = client.post("/api/auth/login", json=cadastro)
         assert cadastro["senha"] in verified
@@ -253,18 +256,86 @@ def test_identity_errors_have_public_message_without_personal_data():
         assert str(error) == message
 
 
-@pytest.mark.parametrize("route,kind", [("me", "access"), ("refresh", "refresh")])
-def test_autenticacao_without_matching_usuario(client, route, kind):
-    from aegir_hotel.security.tokens import Tokens
+def test_access_without_matching_usuario_uses_payload(client):
+    from aegir_hotel.modules.identity.domain import Usuario
+    from aegir_hotel.modules.identity.tokens import TokensService
 
-    token = getattr(Tokens(client.app.state.settings).sign(uuid4()), kind)
-    response = client.request(
-        "GET" if route == "me" else "POST",
-        f"/api/auth/{route}",
-        headers={"Cookie": f"{kind}_token={token}"},
+    now = datetime.now(UTC)
+    usuario = Usuario(
+        id=uuid4(),
+        nome="Ana",
+        email="ana@example.com",
+        criado_em=now,
+        atualizado_em=now,
+    )
+    tokens = TokensService(client.app.state.settings).sign(usuario)
+    response = client.get(
+        "/api/auth/me", headers={"Cookie": f"access_token={tokens.access}"}
+    )
+    assert response.status_code == 200
+    assert response.json()["usuario"] == usuario.model_dump(mode="json")
+    response = client.post(
+        "/api/auth/refresh", headers={"Cookie": f"refresh_token={tokens.refresh}"}
     )
     assert response.status_code == 401
     assert response.json() == {"detail": "Autenticação inválida."}
+
+
+def test_refresh_reflects_current_usuario(client, cadastro, migrated_database):
+    usuario = client.post("/api/auth/register", json=cadastro).json()
+    client.post("/api/auth/login", json=cadastro)
+    engine = create_engine(migrated_database)
+    try:
+        with engine.begin() as connection:
+            connection.execute(
+                text("UPDATE usuarios SET nome = 'Ana Renomeada' WHERE id = :id"),
+                {"id": usuario["id"]},
+            )
+    finally:
+        engine.dispose()
+    # The access token keeps the previous data until it is renewed.
+    assert client.get("/api/auth/me").json()["usuario"]["nome"] == usuario["nome"]
+    assert client.post("/api/auth/refresh").status_code == 204
+    assert client.get("/api/auth/me").json()["usuario"] == {
+        **usuario,
+        "nome": "Ana Renomeada",
+    }
+    claims = jwt.decode(
+        client.cookies["refresh_token"], options={"verify_signature": False}
+    )
+    assert "nome" not in claims and "email" not in claims
+
+
+def test_other_modules_depend_on_sessao(migrated_database, cadastro):
+    from typing import Annotated
+
+    from fastapi import APIRouter, Depends
+
+    from aegir_hotel.modules.identity.dependencies import get_session
+    from aegir_hotel.modules.identity.domain import Sessao
+
+    router = APIRouter(prefix="/api/reservas")
+
+    @router.get("/minhas")
+    async def minhas(
+        sessao: Annotated[Sessao, Depends(get_session)],
+    ) -> dict[str, str]:
+        return {"usuario_id": str(sessao.usuario.id)}
+
+    app = create_app(Settings(database_url=migrated_database, _env_file=None))
+    app.include_router(router)
+    with TestClient(app, base_url=ORIGIN, headers=HEADERS) as client:
+        usuario = client.post("/api/auth/register", json=cadastro).json()
+        client.post("/api/auth/login", json=cadastro)
+        access = client.cookies["access_token"]
+        client.cookies.clear()
+        assert client.get("/api/reservas/minhas").status_code == 401
+        response = client.get(
+            "/api/reservas/minhas", headers={"Cookie": f"access_token={access}"}
+        )
+        assert response.json() == {"usuario_id": usuario["id"]}
+        schema = app.openapi()["paths"]["/api/reservas/minhas"]["get"]
+        assert "parameters" not in schema
 
 
 def test_invalid_tokens_kinds_and_bearer(client, cadastro):
@@ -298,7 +369,7 @@ def test_invalid_tokens_kinds_and_bearer(client, cadastro):
 
 @pytest.fixture
 def clock(monkeypatch):
-    from aegir_hotel.security import tokens
+    from aegir_hotel.modules.identity import tokens
 
     class Clock(datetime):
         instant = datetime.now(UTC).replace(microsecond=0)
@@ -360,6 +431,13 @@ def test_expiration_and_sliding_refresh(client, cadastro, clock):
         {"aud": "other"},
         {"sub": "not-a-uuid"},
         {"exp": None},
+        {"nome": None},
+        {"nome": MISSING},
+        {"email": "not-an-email"},
+        {"email": MISSING},
+        {"criado_em": "not-a-date"},
+        {"criado_em": MISSING},
+        {"atualizado_em": MISSING},
     ],
 )
 def test_invalid_claims(client, cadastro, change):
@@ -371,6 +449,7 @@ def test_invalid_claims(client, cadastro, change):
         client.cookies["access_token"], options={"verify_signature": False}
     )
     claims.update(change)
+    claims = {key: value for key, value in claims.items() if value is not MISSING}
     token = jwt.encode(claims, os.environ["JWT_SECRET"], algorithm="HS256")
     client.cookies.clear()
     assert (
