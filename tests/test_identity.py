@@ -26,7 +26,7 @@ def migrated_database(database_url):
         env={
             **os.environ,
             "DATABASE_URL": database_url,
-            "JWT_SECRET": "segredo-exclusivo-dos-testes-com-32-caracteres",
+            "JWT_SECRET": "test-only-secret-with-at-least-32-characters",
             "AUTH_ORIGIN": ORIGIN,
             "AUTH_ALLOW_LOCAL_HTTP": "true",
         },
@@ -51,44 +51,44 @@ def cadastro():
     }
 
 
-@pytest.mark.parametrize("rota", ["register", "login", "refresh", "logout"])
+@pytest.mark.parametrize("route", ["register", "login", "refresh", "logout"])
 @pytest.mark.parametrize(
     "headers",
     [
         {},
         {"Origin": ORIGIN},
         {"X-CSRF-Protection": "1"},
-        {"Origin": "https://externo.example", "X-CSRF-Protection": "1"},
-        {"Origin": ORIGIN + ".externo.example", "X-CSRF-Protection": "1"},
+        {"Origin": "https://external.example", "X-CSRF-Protection": "1"},
+        {"Origin": ORIGIN + ".external.example", "X-CSRF-Protection": "1"},
         {"Origin": "null", "Referer": ORIGIN + "/", "X-CSRF-Protection": "1"},
         {"Origin": "http://localhost:8001", "X-CSRF-Protection": "1"},
     ],
 )
-def test_escritas_exigem_csrf(client, cadastro, rota, headers):
+def test_writes_require_csrf(client, cadastro, route, headers):
     client.headers.clear()
-    response = client.post(f"/api/auth/{rota}", json=cadastro, headers=headers)
+    response = client.post(f"/api/auth/{route}", json=cadastro, headers=headers)
     assert response.status_code == 403
 
 
-@pytest.mark.parametrize("rota", ["register", "login"])
-def test_corpo_exige_json(client, cadastro, rota):
-    assert client.post(f"/api/auth/{rota}", data=cadastro).status_code == 415
+@pytest.mark.parametrize("route", ["register", "login"])
+def test_body_requires_json(client, cadastro, route):
+    assert client.post(f"/api/auth/{route}", data=cadastro).status_code == 415
 
 
-@pytest.mark.parametrize("rota", ["register", "login"])
-def test_csrf_tem_precedencia_sobre_formato_do_corpo(client, cadastro, rota):
+@pytest.mark.parametrize("route", ["register", "login"])
+def test_csrf_takes_precedence_over_body_format(client, cadastro, route):
     client.headers.clear()
-    response = client.post(f"/api/auth/{rota}", data=cadastro)
+    response = client.post(f"/api/auth/{route}", data=cadastro)
     assert response.status_code == 403
     assert response.json() == {"detail": "Verificação CSRF inválida."}
 
 
-def test_referer_permite_cadastro(client, cadastro):
+def test_referer_allows_cadastro(client, cadastro):
     client.headers.clear()
     response = client.post(
         "/api/auth/register",
         json=cadastro,
-        headers={"Referer": ORIGIN + "/cadastro?teste=1", "X-CSRF-Protection": "1"},
+        headers={"Referer": ORIGIN + "/cadastro?test=1", "X-CSRF-Protection": "1"},
     )
     assert response.status_code == 201
 
@@ -121,7 +121,7 @@ def test_cookies_https(migrated_database, cadastro, origin):
         )
 
 
-def test_assinatura_e_algoritmo_invalidos(client, cadastro):
+def test_invalid_signature_and_algorithm(client, cadastro):
     import os
 
     client.post("/api/auth/register", json=cadastro)
@@ -131,9 +131,7 @@ def test_assinatura_e_algoritmo_invalidos(client, cadastro):
     )
     client.cookies.clear()
     for token in (
-        jwt.encode(
-            claims, "chave-incorreta-com-pelo-menos-32-caracteres", algorithm="HS256"
-        ),
+        jwt.encode(claims, "wrong-key-with-at-least-32-characters", algorithm="HS256"),
         jwt.encode(claims, os.environ["JWT_SECRET"] * 2, algorithm="HS384"),
     ):
         assert (
@@ -144,7 +142,7 @@ def test_assinatura_e_algoritmo_invalidos(client, cadastro):
         )
 
 
-def test_fluxo_autenticacao(client, cadastro):
+def test_autenticacao_flow(client, cadastro):
     usuario = client.post("/api/auth/register", json=cadastro).json()
     response = client.post("/api/auth/login", json=cadastro)
     assert response.status_code == 204
@@ -155,21 +153,21 @@ def test_fluxo_autenticacao(client, cadastro):
         assert "Domain=" not in cookie and "Secure" not in cookie
         assert "expires=" in cookie
     assert client.get("/api/auth/me").json() == usuario
-    anteriores = dict(client.cookies)
+    previous_cookies = dict(client.cookies)
     assert client.post("/api/auth/refresh").status_code == 204
-    assert all(client.cookies[k] != v for k, v in anteriores.items())
+    assert all(client.cookies[k] != v for k, v in previous_cookies.items())
     response = client.post("/api/auth/logout")
     assert response.status_code == 204
     assert not client.cookies
     assert client.get("/api/auth/me").status_code == 401
     assert client.post("/api/auth/logout").status_code == 204
-    client.cookies.update(anteriores)
+    client.cookies.update(previous_cookies)
     assert client.get("/api/auth/me").status_code == 200
     assert client.post("/api/auth/refresh").status_code == 204
 
 
 @pytest.mark.parametrize(
-    "campo,valor",
+    "field,value",
     [
         ("nome", None),
         ("nome", ""),
@@ -180,49 +178,47 @@ def test_fluxo_autenticacao(client, cadastro):
         ("senha", "a" * 129),
     ],
 )
-def test_cadastro_rejeita_dados_invalidos(client, cadastro, campo, valor):
-    if valor is None:
-        cadastro.pop(campo)
+def test_cadastro_rejects_invalid_data(client, cadastro, field, value):
+    if value is None:
+        cadastro.pop(field)
     else:
-        cadastro[campo] = valor
+        cadastro[field] = value
     assert client.post("/api/auth/register", json=cadastro).status_code == 422
 
 
 @pytest.mark.parametrize("nome,senha", [("Ana", "a" * 8), ("a" * 125, "a" * 128)])
-def test_cadastro_aceita_limites(client, cadastro, nome, senha):
+def test_cadastro_accepts_limits(client, cadastro, nome, senha):
     cadastro.update(nome=nome, senha=senha)
     assert client.post("/api/auth/register", json=cadastro).status_code == 201
     assert client.post("/api/auth/login", json=cadastro).status_code == 204
 
 
-def test_login_invalido_nao_distingue_conta_de_senha(client, cadastro):
-    inexistente = client.post("/api/auth/login", json=cadastro)
+def test_failed_autenticacao_does_not_distinguish_account_from_senha(client, cadastro):
+    unknown = client.post("/api/auth/login", json=cadastro)
     client.post("/api/auth/register", json=cadastro)
-    cadastro["senha"] = "errada"
-    incorreta = client.post("/api/auth/login", json=cadastro)
-    assert inexistente.status_code == incorreta.status_code == 401
-    assert (
-        inexistente.json()
-        == incorreta.json()
-        == {"detail": "E-mail ou senha inválidos."}
-    )
+    cadastro["senha"] = "wrong"
+    wrong = client.post("/api/auth/login", json=cadastro)
+    assert unknown.status_code == wrong.status_code == 401
+    assert unknown.json() == wrong.json() == {"detail": "E-mail ou senha inválidos."}
 
 
-@pytest.mark.parametrize("resultado", [False, True])
-def test_conta_inexistente_verifica_senha_sem_autenticar(client, cadastro, resultado):
+@pytest.mark.parametrize("result", [False, True])
+def test_unknown_account_verifies_senha_without_authenticating(
+    client, cadastro, result
+):
     from aegir_hotel.security.passwords import PasswordService
 
-    verificadas = []
+    verified = []
 
-    class SenhaControlada:
+    class StubPasswordService:
         async def verify(self, password, password_hash=None):
-            verificadas.append(password)
-            return resultado
+            verified.append(password)
+            return result
 
-    client.app.dependency_overrides[PasswordService] = SenhaControlada
+    client.app.dependency_overrides[PasswordService] = StubPasswordService
     try:
         response = client.post("/api/auth/login", json=cadastro)
-        assert cadastro["senha"] in verificadas
+        assert cadastro["senha"] in verified
         assert response.status_code == 401
         assert response.json() == {"detail": "E-mail ou senha inválidos."}
         assert not response.headers.get_list("set-cookie")
@@ -231,16 +227,16 @@ def test_conta_inexistente_verifica_senha_sem_autenticar(client, cadastro, resul
         client.app.dependency_overrides.clear()
 
 
-def test_email_normalizado_no_login_e_conflito(client, cadastro):
+def test_email_normalized_on_autenticacao_and_conflict(client, cadastro):
     client.post("/api/auth/register", json=cadastro)
     cadastro["email"] = cadastro["email"].upper()
-    conflito = client.post("/api/auth/register", json=cadastro)
-    assert conflito.status_code == 409
-    assert conflito.json() == {"detail": "E-mail já cadastrado."}
+    conflict = client.post("/api/auth/register", json=cadastro)
+    assert conflict.status_code == 409
+    assert conflict.json() == {"detail": "E-mail já cadastrado."}
     assert client.post("/api/auth/login", json=cadastro).status_code == 204
 
 
-def test_erros_de_identidade_tem_mensagem_publica_sem_dados_pessoais():
+def test_identity_errors_have_public_message_without_personal_data():
     from aegir_hotel.core.errors import DomainError
     from aegir_hotel.modules.identity.errors import (
         CredenciaisInvalidas,
@@ -248,30 +244,30 @@ def test_erros_de_identidade_tem_mensagem_publica_sem_dados_pessoais():
         NaoAutorizado,
     )
 
-    for erro, mensagem in (
+    for error, message in (
         (CredenciaisInvalidas(), "E-mail ou senha inválidos."),
         (EmailJaCadastrado(), "E-mail já cadastrado."),
         (NaoAutorizado(), "Autenticação inválida."),
     ):
-        assert isinstance(erro, DomainError)
-        assert str(erro) == mensagem
+        assert isinstance(error, DomainError)
+        assert str(error) == message
 
 
-@pytest.mark.parametrize("rota,tipo", [("me", "access"), ("refresh", "refresh")])
-def test_autenticacao_sem_usuario_correspondente(client, rota, tipo):
+@pytest.mark.parametrize("route,kind", [("me", "access"), ("refresh", "refresh")])
+def test_autenticacao_without_matching_usuario(client, route, kind):
     from aegir_hotel.security.tokens import Tokens
 
-    token = getattr(Tokens(client.app.state.settings).sign(uuid4()), tipo)
+    token = getattr(Tokens(client.app.state.settings).sign(uuid4()), kind)
     response = client.request(
-        "GET" if rota == "me" else "POST",
-        f"/api/auth/{rota}",
-        headers={"Cookie": f"{tipo}_token={token}"},
+        "GET" if route == "me" else "POST",
+        f"/api/auth/{route}",
+        headers={"Cookie": f"{kind}_token={token}"},
     )
     assert response.status_code == 401
     assert response.json() == {"detail": "Autenticação inválida."}
 
 
-def test_tokens_invalidos_tipos_e_bearer(client, cadastro):
+def test_invalid_tokens_kinds_and_bearer(client, cadastro):
     client.post("/api/auth/register", json=cadastro)
     client.post("/api/auth/login", json=cadastro)
     access, refresh = client.cookies["access_token"], client.cookies["refresh_token"]
@@ -282,14 +278,14 @@ def test_tokens_invalidos_tipos_e_bearer(client, cadastro):
         ).status_code
         == 401
     )
-    for token in ("invalido", refresh):
+    for token in ("invalid", refresh):
         assert (
             client.get(
                 "/api/auth/me", headers={"Cookie": f"access_token={token}"}
             ).status_code
             == 401
         )
-    for token in ("invalido", access, ""):
+    for token in ("invalid", access, ""):
         assert (
             client.post(
                 "/api/auth/refresh", headers={"Cookie": f"refresh_token={token}"}
@@ -305,68 +301,68 @@ def clock(monkeypatch):
     from aegir_hotel.security import tokens
 
     class Clock(datetime):
-        instante = datetime.now(UTC).replace(microsecond=0)
+        instant = datetime.now(UTC).replace(microsecond=0)
 
         @classmethod
         def now(cls, tz=None):
-            return cls.fromtimestamp(cls.instante.timestamp(), tz)
+            return cls.fromtimestamp(cls.instant.timestamp(), tz)
 
     monkeypatch.setattr(tokens, "datetime", Clock)
     monkeypatch.setattr(jwt.api_jwt, "datetime", Clock)
     return Clock
 
 
-def test_expiracao_e_renovacao_deslizante(client, cadastro, clock):
+def test_expiration_and_sliding_refresh(client, cadastro, clock):
     client.post("/api/auth/register", json=cadastro)
     client.post("/api/auth/login", json=cadastro)
-    antigos = dict(client.cookies)
-    inicio = int(clock.instante.timestamp())
-    clock.instante += timedelta(minutes=5)
+    old_cookies = dict(client.cookies)
+    start = int(clock.instant.timestamp())
+    clock.instant += timedelta(minutes=5)
     assert client.get("/api/auth/me").status_code == 401
-    clock.instante += timedelta(days=6)
+    clock.instant += timedelta(days=6)
     assert client.post("/api/auth/refresh").status_code == 204
-    novos = dict(client.cookies)
-    for nome, prazo in (("access_token", 300), ("refresh_token", 604800)):
-        claims = jwt.decode(novos[nome], options={"verify_signature": False})
-        assert claims["iat"] == inicio + 518700
-        assert claims["exp"] == inicio + 518700 + prazo
-    # O refresh antigo continua válido dentro de seu prazo.
+    new_cookies = dict(client.cookies)
+    for name, ttl in (("access_token", 300), ("refresh_token", 604800)):
+        claims = jwt.decode(new_cookies[name], options={"verify_signature": False})
+        assert claims["iat"] == start + 518700
+        assert claims["exp"] == start + 518700 + ttl
+    # The old refresh token remains valid until it expires.
     client.cookies.clear()
     assert (
         client.post(
             "/api/auth/refresh",
-            headers={"Cookie": f"refresh_token={antigos['refresh_token']}"},
+            headers={"Cookie": f"refresh_token={old_cookies['refresh_token']}"},
         ).status_code
         == 204
     )
-    clock.instante += timedelta(days=1)
+    clock.instant += timedelta(days=1)
     client.cookies.clear()
     assert (
         client.post(
             "/api/auth/refresh",
-            headers={"Cookie": f"refresh_token={antigos['refresh_token']}"},
+            headers={"Cookie": f"refresh_token={old_cookies['refresh_token']}"},
         ).status_code
         == 401
     )
     assert (
         client.post(
             "/api/auth/refresh",
-            headers={"Cookie": f"refresh_token={novos['refresh_token']}"},
+            headers={"Cookie": f"refresh_token={new_cookies['refresh_token']}"},
         ).status_code
         == 204
     )
 
 
 @pytest.mark.parametrize(
-    "alteracao",
+    "change",
     [
-        {"iss": "outro"},
-        {"aud": "outro"},
-        {"sub": "nao-e-uuid"},
+        {"iss": "other"},
+        {"aud": "other"},
+        {"sub": "not-a-uuid"},
         {"exp": None},
     ],
 )
-def test_claims_invalidas(client, cadastro, alteracao):
+def test_invalid_claims(client, cadastro, change):
     import os
 
     client.post("/api/auth/register", json=cadastro)
@@ -374,7 +370,7 @@ def test_claims_invalidas(client, cadastro, alteracao):
     claims = jwt.decode(
         client.cookies["access_token"], options={"verify_signature": False}
     )
-    claims.update(alteracao)
+    claims.update(change)
     token = jwt.encode(claims, os.environ["JWT_SECRET"], algorithm="HS256")
     client.cookies.clear()
     assert (
@@ -385,7 +381,7 @@ def test_claims_invalidas(client, cadastro, alteracao):
     )
 
 
-def test_persistencia_hash_e_restricoes_postgresql(client, cadastro, migrated_database):
+def test_persisted_hash_and_postgresql_constraints(client, cadastro, migrated_database):
     usuario = client.post("/api/auth/register", json=cadastro).json()
     engine = create_engine(migrated_database)
     try:
@@ -404,14 +400,14 @@ def test_persistencia_hash_e_restricoes_postgresql(client, cadastro, migrated_da
             assert cadastro["senha"] not in str(row)
             assert row["nome"] == usuario["nome"]
             assert row["criado_em"].utcoffset() == timedelta(0)
-        for nome, erro in ((None, IntegrityError), ("a" * 126, DataError)):
-            with pytest.raises(erro), engine.begin() as connection:
+        for nome, error in ((None, IntegrityError), ("a" * 126, DataError)):
+            with pytest.raises(error), engine.begin() as connection:
                 connection.execute(
                     text("UPDATE usuarios SET nome = :nome WHERE id = :id"),
                     {"nome": nome, "id": usuario["id"]},
                 )
         with engine.begin() as connection:
-            # O mínimo do nome pertence à aplicação, não ao banco.
+            # The nome minimum length belongs to the application, not the database.
             connection.execute(
                 text("UPDATE usuarios SET nome = 'a' WHERE id = :id"),
                 {"id": usuario["id"]},
@@ -427,7 +423,7 @@ def test_persistencia_hash_e_restricoes_postgresql(client, cadastro, migrated_da
         engine.dispose()
 
 
-def test_cadastro_sem_login_automatico(client, cadastro):
+def test_cadastro_without_automatic_autenticacao(client, cadastro):
     response = client.post("/api/auth/register", json=cadastro)
     assert response.status_code == 201, response.text
     usuario = response.json()

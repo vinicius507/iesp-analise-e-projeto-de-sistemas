@@ -22,7 +22,7 @@ from aegir_hotel.core.database import Base, create_engine, get_session
 
 @pytest.fixture
 def probe_model():
-    # Registro e metadata próprios: o modelo de teste nunca entra no Alembic real.
+    # Dedicated registry and metadata: the probe model never reaches the real Alembic.
     test_registry = registry(
         metadata=MetaData(naming_convention=Base.metadata.naming_convention)
     )
@@ -46,10 +46,10 @@ def probe_model():
 
 
 def test_sqlmodel_mapping_preserves_naming_conventions(probe_model):
-    probe = probe_model.model_validate({"name": "teste", "value": 7})
+    probe = probe_model.model_validate({"name": "test", "value": 7})
     assert probe.model_dump() == {
         "id": None,
-        "name": "teste",
+        "name": "test",
         "value": 7,
         "parent_id": None,
     }
@@ -79,19 +79,19 @@ async def test_async_session_persists_only_with_explicit_commit(
             await connection.run_sync(probe_model.metadata.create_all)
         async with app.router.lifespan_context(app):
             async with session_context(request) as session:
-                probe = probe_model(name="teste", value=7)
+                probe = probe_model(name="test", value=7)
                 session.add(probe)
                 await session.flush()
                 if commit:
                     await session.commit()
                     assert probe.value == 7
                 result = await session.exec(select(probe_model))
-                assert result.one().name == "teste"
+                assert result.one().name == "test"
 
             async with session_context(request) as session:
                 result = await session.exec(select(probe_model))
                 assert [row.name for row in result.all()] == (
-                    ["teste"] if commit else []
+                    ["test"] if commit else []
                 )
     finally:
         async with engine.begin() as connection:
@@ -129,7 +129,7 @@ async def test_alembic_generates_executable_sqlmodel_migration(
         scripts = ScriptDirectory(str(tmp_path))
         script = scripts.generate_revision(
             "probe",
-            "validacao SQLModel isolada",
+            "isolated SQLModel validation",
             upgrades=render_python_code(migration.upgrade_ops),
             downgrades=render_python_code(migration.downgrade_ops),
         )

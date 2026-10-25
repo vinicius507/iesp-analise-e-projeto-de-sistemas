@@ -22,33 +22,33 @@ from aegir_hotel.modules.identity.schema import (
 
 
 @pytest.mark.parametrize("senha", ["", "a" * 7, "a" * 129])
-def test_registro_rejeita_senha_fora_dos_limites(senha):
+def test_cadastro_rejects_senha_out_of_bounds(senha):
     with pytest.raises(ValidationError) as exc:
         CadastroUsuario(nome="Ana", email="ana@example.com", senha=senha)
-    assert all(erro["loc"] == ("senha",) for erro in exc.value.errors())
+    assert all(error["loc"] == ("senha",) for error in exc.value.errors())
 
 
 @pytest.mark.parametrize("senha", ["a" * 8, "a" * 128, " á🙂     "])
-def test_registro_preserva_senha_sem_exigir_composicao(senha):
+def test_cadastro_preserves_senha_without_composition_rules(senha):
     usuario = CadastroUsuario(nome="Ana", email="ana@example.com", senha=senha)
     assert usuario.senha.get_secret_value() == senha
     assert senha not in repr(usuario)
 
 
 @pytest.mark.parametrize("nome", ["", "  ", "ab", "a" * 126])
-def test_registro_rejeita_nome_invalido(nome):
+def test_cadastro_rejects_invalid_nome(nome):
     with pytest.raises(ValidationError):
         CadastroUsuario(nome=nome, email="ana@example.com", senha="abcdefgh")
 
 
-def test_registro_exige_nome():
+def test_cadastro_requires_nome():
     with pytest.raises(ValidationError) as exc:
         CadastroUsuario(email="ana@example.com", senha="abcdefgh")
     assert exc.value.errors()[0]["type"] == "missing"
 
 
 @pytest.mark.parametrize("nome", ["Ana", "a" * 125, "Ána  D'Ávila-Sá"])
-def test_registro_normaliza_apenas_extremidades_do_nome(nome):
+def test_cadastro_strips_only_nome_edges(nome):
     usuario = CadastroUsuario(
         nome=f" \t{nome}\n", email="ana@example.com", senha="abcdefgh"
     )
@@ -56,78 +56,78 @@ def test_registro_normaliza_apenas_extremidades_do_nome(nome):
 
 
 @pytest.mark.parametrize("senha", ["", "oi", "a" * 129])
-def test_login_nao_aplica_politica_de_cadastro(senha):
+def test_autenticacao_does_not_apply_cadastro_policy(senha):
     login = AutenticacaoUsuario(email="ana@example.com", senha=senha)
     assert login.senha.get_secret_value() == senha
 
 
-def test_objetos_internos_imutaveis_e_resposta_sem_credenciais():
+def test_internal_objects_are_immutable_and_response_omits_credenciais():
     id = uuid7()
-    credenciais = CredenciaisUsuario(usuario_id=id, senha_hash="hash-secreto")
-    agora = datetime.now(UTC)
+    credenciais = CredenciaisUsuario(usuario_id=id, senha_hash="secret-hash")
+    now = datetime.now(UTC)
     identificacao = IdentificacaoUsuario(
         id=id,
         nome="Ana",
         email="ana@example.com",
-        criado_em=agora,
-        atualizado_em=agora,
+        criado_em=now,
+        atualizado_em=now,
     )
-    assert "hash-secreto" not in repr(credenciais)
-    for objeto, campo, valor in (
+    assert "secret-hash" not in repr(credenciais)
+    for obj, field, value in (
         (credenciais, "senha_hash", "outro"),
         (identificacao, "nome", "Maria"),
     ):
         with pytest.raises(ValidationError):
-            setattr(objeto, campo, valor)
-    publico = UsuarioPublico(**identificacao.model_dump())
-    assert set(publico.model_dump()) == {
+            setattr(obj, field, value)
+    public = UsuarioPublico(**identificacao.model_dump())
+    assert set(public.model_dump()) == {
         "id",
         "nome",
         "email",
         "criado_em",
         "atualizado_em",
     }
-    assert publico.criado_em == agora
-    assert publico.atualizado_em == agora
+    assert public.criado_em == now
+    assert public.atualizado_em == now
 
 
-def test_openapi_documenta_limites_e_segredo():
+def test_openapi_documents_limits_and_secret():
     app = FastAPI()
 
-    @app.post("/registro")
-    def registrar(dados: CadastroUsuario):
+    @app.post("/cadastro")
+    def cadastrar(data: CadastroUsuario):
         return None
 
     @app.post("/login")
-    def autenticar(dados: AutenticacaoUsuario):
+    def autenticar(data: AutenticacaoUsuario):
         return None
 
     schemas = app.openapi()["components"]["schemas"]
-    registro = schemas["CadastroUsuario"]["properties"]
-    senha = registro["senha"]
+    cadastro = schemas["CadastroUsuario"]["properties"]
+    senha = cadastro["senha"]
     login = schemas["AutenticacaoUsuario"]["properties"]["senha"]
     assert senha["minLength"] == SENHA_MIN_LENGTH
     assert senha["maxLength"] == SENHA_MAX_LENGTH
-    assert registro["nome"]["minLength"] == 3
-    assert registro["nome"]["maxLength"] == 125
+    assert cadastro["nome"]["minLength"] == 3
+    assert cadastro["nome"]["maxLength"] == 125
     assert "nome" in schemas["CadastroUsuario"]["required"]
     assert "minLength" not in login
     assert "maxLength" not in login
-    for campo in (senha, login):
-        assert campo["format"] == "password"
-        assert campo["writeOnly"] is True
+    for field in (senha, login):
+        assert field["format"] == "password"
+        assert field["writeOnly"] is True
 
 
-def test_entidade_define_restricoes_de_persistencia():
-    tabela = UsuarioEntity.__table__
-    ddl = str(CreateTable(tabela).compile(dialect=postgresql.dialect()))
+def test_entity_defines_persistence_constraints():
+    table = UsuarioEntity.__table__
+    ddl = str(CreateTable(table).compile(dialect=postgresql.dialect()))
     assert "nome VARCHAR(125) NOT NULL" in ddl
     assert "CHECK" not in ddl
-    assert not tabela.c.senha_hash.nullable
-    assert not tabela.c.senha_hash.unique
-    assert tabela.c.criado_em.type.timezone
-    assert tabela.c.atualizado_em.type.timezone
-    indice = next(iter(tabela.indexes))
-    sql = str(CreateIndex(indice).compile(dialect=postgresql.dialect()))
+    assert not table.c.senha_hash.nullable
+    assert not table.c.senha_hash.unique
+    assert table.c.criado_em.type.timezone
+    assert table.c.atualizado_em.type.timezone
+    index = next(iter(table.indexes))
+    sql = str(CreateIndex(index).compile(dialect=postgresql.dialect()))
     assert "UNIQUE INDEX" in sql
     assert "lower(email)" in sql

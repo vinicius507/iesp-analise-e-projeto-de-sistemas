@@ -27,8 +27,8 @@ def test_invalid_driver_hides_input():
     assert "secret" not in str(exc.value)
 
 
-@pytest.mark.parametrize("secret", [None, "curto", " " * 32])
-def test_jwt_secret_obrigatorio_e_valido(monkeypatch, secret):
+@pytest.mark.parametrize("secret", [None, "short", " " * 32])
+def test_jwt_secret_required_and_valid(monkeypatch, secret):
     if secret is None:
         monkeypatch.delenv("JWT_SECRET")
     else:
@@ -43,14 +43,14 @@ def test_jwt_secret_obrigatorio_e_valido(monkeypatch, secret):
     "origin,allow_http",
     [
         ("http://localhost:8000", False),
-        ("http://externo.example", True),
-        ("https://localhost/caminho", False),
-        ("https://usuario@localhost", False),
-        ("https://localhost:invalida", False),
+        ("http://external.example", True),
+        ("https://localhost/path", False),
+        ("https://user@localhost", False),
+        ("https://localhost:invalid", False),
         ("null", False),
     ],
 )
-def test_origem_invalida(origin, allow_http):
+def test_invalid_origin(origin, allow_http):
     with pytest.raises(ValidationError):
         Settings(
             database_url="postgresql+psycopg://user:secret@localhost/db",
