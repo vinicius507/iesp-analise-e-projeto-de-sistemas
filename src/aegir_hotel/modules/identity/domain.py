@@ -13,11 +13,13 @@ Senha = SecretStr
 
 
 class Usuario(BaseModel):
-    id: UUID
-    nome: str
-    email: EmailStr
-    criado_em: datetime
-    atualizado_em: datetime
+    id: UUID = Field(description="Identificador do usuário.")
+    nome: str = Field(description="Nome do usuário.")
+    email: EmailStr = Field(description="E-mail das credenciais, em minúsculas.")
+    criado_em: datetime = Field(description="Instante do cadastro.")
+    atualizado_em: datetime = Field(
+        description="Instante da última alteração dos dados do usuário."
+    )
 
     model_config: ClassVar[ConfigDict] = ConfigDict(frozen=True)
 
@@ -30,8 +32,12 @@ class UsuarioComCredenciais(BaseModel):
 
 
 class Sessao(BaseModel):
-    usuario: Usuario
-    emitida_em: datetime
-    expira_em: datetime
+    usuario: Usuario = Field(
+        description="Usuário da sessão, com os dados do momento da emissão."
+    )
+    emitida_em: datetime = Field(description="Instante da emissão da sessão.")
+    expira_em: datetime = Field(
+        description="Fim da validade da sessão; renove-a antes desse instante."
+    )
 
     model_config: ClassVar[ConfigDict] = ConfigDict(frozen=True)

@@ -1,7 +1,8 @@
-from typing import Annotated, cast
+from typing import Annotated, ClassVar, cast
 
 from pydantic import (
     BaseModel,
+    ConfigDict,
     EmailStr,
     Field,
     StringConstraints,
@@ -61,7 +62,25 @@ class CadastroUsuario(BaseModel):
     email: EmailInput
     senha: SenhaCadastro
 
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "nome": "Ana Souza",
+                    "email": "ana@example.com",
+                    "senha": "senha-de-exemplo",
+                }
+            ]
+        }
+    )
+
 
 class AutenticacaoUsuario(BaseModel):
     email: EmailInput
     senha: Senha
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        json_schema_extra={
+            "examples": [{"email": "ana@example.com", "senha": "senha-de-exemplo"}]
+        }
+    )

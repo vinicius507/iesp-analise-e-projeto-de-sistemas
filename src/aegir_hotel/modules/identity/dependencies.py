@@ -1,9 +1,13 @@
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import Depends, Security
 
 from aegir_hotel.http.errors import handles_exception
-from aegir_hotel.modules.identity.cookies import AuthCookies
+from aegir_hotel.modules.identity.cookies import (
+    ACCESS_COOKIE_SCHEME,
+    REFRESH_COOKIE_SCHEME,
+    AuthCookies,
+)
 from aegir_hotel.modules.identity.domain import Sessao, Usuario
 from aegir_hotel.modules.identity.errors import NaoAutenticado
 from aegir_hotel.modules.identity.service import IdentidadeService
@@ -14,6 +18,7 @@ from aegir_hotel.modules.identity.tokens import InvalidTokenError, TokensService
 def get_session(
     cookies: Annotated[AuthCookies, Depends()],
     tokens: Annotated[TokensService, Depends()],
+    _documented: Annotated[str | None, Security(ACCESS_COOKIE_SCHEME)],
 ) -> Sessao:
     """
     Read the session from the access token, without the database.
@@ -37,6 +42,7 @@ class Authenticator:
         cookies: Annotated[AuthCookies, Depends()],
         tokens: Annotated[TokensService, Depends()],
         service: Annotated[IdentidadeService, Depends()],
+        _documented: Annotated[str | None, Security(REFRESH_COOKIE_SCHEME)],
     ) -> None:
         self._cookies: AuthCookies = cookies
         self._tokens: TokensService = tokens

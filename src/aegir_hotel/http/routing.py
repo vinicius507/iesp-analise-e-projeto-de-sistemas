@@ -15,6 +15,8 @@ from aegir_hotel.http.csrf import SAFE_METHODS, require_csrf
 from aegir_hotel.http.errors import ErrorResponse, HandledException, declared_exceptions
 from aegir_hotel.http.validation import ValidationErrorResponse
 
+FASTAPI_RESPONSE_DESCRIPTION = "Successful Response"
+RESPONSE_DESCRIPTION = "Resposta bem-sucedida."
 CSRF_HEADER = {
     "name": "X-CSRF-Protection",
     "in": "header",
@@ -83,8 +85,11 @@ class DocumentedRoute(routing.APIRoute):
         dependencies: Sequence[params.Depends] | None = None,
         responses: dict[int | str, dict[str, Any]] | None = None,
         openapi_extra: dict[str, Any] | None = None,
+        response_description: str = FASTAPI_RESPONSE_DESCRIPTION,
         **kwargs: Any,
     ) -> None:
+        if response_description == FASTAPI_RESPONSE_DESCRIPTION:
+            response_description = RESPONSE_DESCRIPTION
         path_format = compile_path(path)[1]
         dependants = [
             get_dependant(path=path_format, call=endpoint),
@@ -128,6 +133,7 @@ class DocumentedRoute(routing.APIRoute):
             dependencies=dependencies,
             responses={**documented, **(responses or {})},
             openapi_extra=openapi_extra,
+            response_description=response_description,
             **kwargs,
         )
 
