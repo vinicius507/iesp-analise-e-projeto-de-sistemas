@@ -46,7 +46,7 @@ def test_cadastro_rejects_senha_fraca(senha, requirements):
     assert error["loc"] == ("senha",)
     failure = error["ctx"]["error"]
     assert isinstance(failure, InvalidInput)
-    assert failure.type == "senha_fraca"
+    assert failure.code == "senha_fraca"
     assert str(failure) == f"A senha deve conter ao menos {requirements}."
 
 

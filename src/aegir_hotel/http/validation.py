@@ -70,7 +70,7 @@ def _detail(error: _InputError) -> ValidationErrorDetail:
     # Only the application's own failures keep their type and message; any
     # other error, including PydanticCustomError, goes through the catalog.
     if error["type"] == "value_error" and isinstance(failure, InvalidInput):
-        return ValidationErrorDetail(loc=loc, type=failure.type, msg=str(failure))
+        return ValidationErrorDetail(loc=loc, type=failure.code, msg=str(failure))
     return ValidationErrorDetail(loc=loc, type=error["type"], msg=_message(error))
 
 

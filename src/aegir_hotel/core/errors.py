@@ -3,8 +3,12 @@ class DomainError(Exception):
 
 
 class InvalidInput(ValueError):
-    """Input validation failure with a public Portuguese message and no input data."""
+    """Input validation failure with a public Portuguese message and no input data.
 
-    def __init__(self, type: str, message: str) -> None:
+    Subclassing ValueError makes pydantic report it as a value_error carrying the
+    exception, which the HTTP validation handler turns into `code` and the message.
+    """
+
+    def __init__(self, code: str, message: str) -> None:
         super().__init__(message)
-        self.type: str = type
+        self.code: str = code
