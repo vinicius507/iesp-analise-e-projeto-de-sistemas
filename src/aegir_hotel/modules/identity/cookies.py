@@ -3,7 +3,11 @@ from urllib.parse import urlsplit
 from fastapi import Request, Response
 
 from aegir_hotel.core.config import AppSettings, Settings
-from aegir_hotel.security.tokens import ACCESS_SECONDS, REFRESH_SECONDS, AuthTokens
+from aegir_hotel.modules.identity.tokens import (
+    ACCESS_SECONDS,
+    REFRESH_SECONDS,
+    AuthTokens,
+)
 
 COOKIE_PATH = "/api/auth"
 ACCESS_COOKIE = "access_token"

@@ -6,18 +6,18 @@ from aegir_hotel.modules.identity.cookies import AuthCookies
 from aegir_hotel.modules.identity.domain import IdentificacaoUsuario
 from aegir_hotel.modules.identity.errors import NaoAutorizado
 from aegir_hotel.modules.identity.service import IdentidadeService
-from aegir_hotel.security.tokens import InvalidTokenError, Tokens
+from aegir_hotel.modules.identity.tokens import InvalidTokenError, TokensService
 
 
 class Authenticator:
     def __init__(
         self,
         cookies: Annotated[AuthCookies, Depends()],
-        tokens: Annotated[Tokens, Depends()],
+        tokens: Annotated[TokensService, Depends()],
         service: Annotated[IdentidadeService, Depends()],
     ) -> None:
         self._cookies: AuthCookies = cookies
-        self._tokens: Tokens = tokens
+        self._tokens: TokensService = tokens
         self._service: IdentidadeService = service
 
     async def identify(

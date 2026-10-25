@@ -15,7 +15,7 @@ from aegir_hotel.modules.identity.errors import (
 )
 from aegir_hotel.modules.identity.repository import UsuariosRepository
 from aegir_hotel.modules.identity.schema import AutenticacaoUsuario, CadastroUsuario
-from aegir_hotel.security.passwords import PasswordService
+from aegir_hotel.modules.identity.senhas import SenhaService
 
 
 class IdentidadeService:
@@ -23,14 +23,14 @@ class IdentidadeService:
         self,
         repository: Annotated[UsuariosRepository, Depends()],
         transactions: Annotated[TransactionService, Depends()],
-        passwords: Annotated[PasswordService, Depends()],
+        senhas: Annotated[SenhaService, Depends()],
     ) -> None:
         self._repository: UsuariosRepository = repository
         self._transactions: TransactionService = transactions
-        self._passwords: PasswordService = passwords
+        self._senhas: SenhaService = senhas
 
     async def cadastrar(self, data: CadastroUsuario) -> IdentificacaoUsuario:
-        senha_hash = await self._passwords.hash(data.senha.get_secret_value())
+        senha_hash = await self._senhas.gerar_hash(data.senha)
 
         try:
             async with self._transactions.begin():
@@ -47,12 +47,12 @@ class IdentidadeService:
     async def autenticar(self, data: AutenticacaoUsuario) -> UUID:
         credenciais = await self._repository.buscar_credenciais(data.email.lower())
 
-        password_matches = await self._passwords.verify(
-            data.senha.get_secret_value(),
+        senha_confere = await self._senhas.verificar(
+            data.senha,
             credenciais.senha_hash if credenciais is not None else None,
         )
 
-        if credenciais is None or not password_matches:
+        if credenciais is None or not senha_confere:
             raise CredenciaisInvalidas
         return credenciais.usuario_id
 

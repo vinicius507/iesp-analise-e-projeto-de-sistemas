@@ -1,5 +1,7 @@
 # Fronteiras entre domínio, segurança e HTTP
 
+> **Nota:** a parte referente ao pacote `security/` (hash de senha e tokens) foi substituída pelo [ADR 0008](0008-mecanismos-de-autenticacao-na-identidade.md). Os demais pontos continuam válidos.
+
 Reservamos `modules/` para módulos de domínio e seus adaptadores específicos, mantendo a fatia técnica de health existente sem reorganização. Extraímos mecanismos reutilizáveis para `security/` e `http/`, em vez de fazer infraestrutura depender de identidade ou concentrar tudo em `core/`. A direção das dependências é identidade → infraestrutura; a composição da aplicação conecta as partes, conforme o [desenho aprovado da issue #1](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/issues/1#issuecomment-6355968038).
 
 ## Consequências e trade-offs

@@ -5,14 +5,13 @@ from uuid import UUID
 from pydantic import (
     BaseModel,
     EmailStr,
-    SecretStr,
     ValidationError,
     ValidatorFunctionWrapHandler,
     WrapValidator,
 )
 from pydantic_core import PydanticCustomError
 
-from aegir_hotel.modules.identity.domain import NomeUsuario, SenhaCadastro
+from aegir_hotel.modules.identity.domain import NomeUsuario, Senha, SenhaCadastro
 
 
 def validate_email(value: object, handler: ValidatorFunctionWrapHandler) -> object:
@@ -41,7 +40,7 @@ class CadastroUsuario(BaseModel):
 
 class AutenticacaoUsuario(BaseModel):
     email: EmailInput
-    senha: SecretStr
+    senha: Senha
 
 
 class UsuarioPublico(BaseModel):

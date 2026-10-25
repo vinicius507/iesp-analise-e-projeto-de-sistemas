@@ -19,7 +19,7 @@ from aegir_hotel.modules.identity.schema import (
     UsuarioPublico,
 )
 from aegir_hotel.modules.identity.service import IdentidadeService
-from aegir_hotel.security.tokens import Tokens
+from aegir_hotel.modules.identity.tokens import TokensService
 
 ERROR_STATUSES: dict[type[DomainError], int] = {
     CredenciaisInvalidas: 401,
@@ -69,7 +69,7 @@ async def register(
 async def login(
     data: AutenticacaoUsuario,
     service: Annotated[IdentidadeService, Depends()],
-    tokens: Annotated[Tokens, Depends()],
+    tokens: Annotated[TokensService, Depends()],
     cookies: Annotated[AuthCookies, Depends()],
 ) -> None:
     usuario_id = await service.autenticar(data)
@@ -92,7 +92,7 @@ async def me(authenticator: Annotated[Authenticator, Depends()]) -> UsuarioPubli
 @router.post("/refresh", status_code=204)
 async def refresh(
     authenticator: Annotated[Authenticator, Depends()],
-    tokens: Annotated[Tokens, Depends()],
+    tokens: Annotated[TokensService, Depends()],
     cookies: Annotated[AuthCookies, Depends()],
 ) -> None:
     usuario = await authenticator.identify("refresh")

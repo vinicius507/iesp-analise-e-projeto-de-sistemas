@@ -206,16 +206,16 @@ def test_failed_autenticacao_does_not_distinguish_account_from_senha(client, cad
 def test_unknown_account_verifies_senha_without_authenticating(
     client, cadastro, result
 ):
-    from aegir_hotel.security.passwords import PasswordService
+    from aegir_hotel.modules.identity.senhas import SenhaService
 
     verified = []
 
-    class StubPasswordService:
-        async def verify(self, password, password_hash=None):
-            verified.append(password)
+    class StubSenhaService:
+        async def verificar(self, senha, senha_hash=None):
+            verified.append(senha.get_secret_value())
             return result
 
-    client.app.dependency_overrides[PasswordService] = StubPasswordService
+    client.app.dependency_overrides[SenhaService] = StubSenhaService
     try:
         response = client.post("/api/auth/login", json=cadastro)
         assert cadastro["senha"] in verified
@@ -255,9 +255,9 @@ def test_identity_errors_have_public_message_without_personal_data():
 
 @pytest.mark.parametrize("route,kind", [("me", "access"), ("refresh", "refresh")])
 def test_autenticacao_without_matching_usuario(client, route, kind):
-    from aegir_hotel.security.tokens import Tokens
+    from aegir_hotel.modules.identity.tokens import TokensService
 
-    token = getattr(Tokens(client.app.state.settings).sign(uuid4()), kind)
+    token = getattr(TokensService(client.app.state.settings).sign(uuid4()), kind)
     response = client.request(
         "GET" if route == "me" else "POST",
         f"/api/auth/{route}",
@@ -298,7 +298,7 @@ def test_invalid_tokens_kinds_and_bearer(client, cadastro):
 
 @pytest.fixture
 def clock(monkeypatch):
-    from aegir_hotel.security import tokens
+    from aegir_hotel.modules.identity import tokens
 
     class Clock(datetime):
         instant = datetime.now(UTC).replace(microsecond=0)

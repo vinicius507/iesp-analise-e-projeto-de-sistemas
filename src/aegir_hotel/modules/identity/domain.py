@@ -25,8 +25,10 @@ NomeUsuario = Annotated[
     ),
 ]
 
+Senha = SecretStr
+
 SenhaCadastro = Annotated[
-    SecretStr,
+    Senha,
     Field(
         min_length=SENHA_MIN_LENGTH,
         max_length=SENHA_MAX_LENGTH,

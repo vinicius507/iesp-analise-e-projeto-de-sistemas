@@ -4,12 +4,14 @@ from fastapi import FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
 from pwdlib import PasswordHash
 
+from aegir_hotel.modules.identity.domain import Senha
+
 
 class PasswordState(Protocol):
     dummy_password_hash: str
 
 
-class PasswordService:
+class SenhaService:
     _hasher: PasswordHash = PasswordHash.recommended()
 
     def __init__(self, request: Request) -> None:
@@ -27,13 +29,13 @@ class PasswordService:
             token_urlsafe(32),
         )
 
-    async def hash(self, password: str) -> str:
-        return await run_in_threadpool(self._hasher.hash, password)
+    async def gerar_hash(self, senha: Senha) -> str:
+        return await run_in_threadpool(self._hasher.hash, senha.get_secret_value())
 
-    async def verify(self, password: str, password_hash: str | None = None) -> bool:
+    async def verificar(self, senha: Senha, senha_hash: str | None = None) -> bool:
         """Run Argon2 even when there are no stored credentials."""
         return await run_in_threadpool(
             self._hasher.verify,
-            password,
-            password_hash if password_hash is not None else self._dummy_hash,
+            senha.get_secret_value(),
+            senha_hash if senha_hash is not None else self._dummy_hash,
         )

@@ -22,7 +22,7 @@ class AuthTokens(NamedTuple):
     refresh: str
 
 
-class Tokens:
+class TokensService:
     def __init__(self, settings: AppSettings) -> None:
         self._secret: str = settings.jwt_secret.get_secret_value()
 

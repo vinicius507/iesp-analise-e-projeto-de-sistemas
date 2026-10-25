@@ -11,7 +11,7 @@ from aegir_hotel.http.validation import register_validation_handler
 from aegir_hotel.modules.health.router import router
 from aegir_hotel.modules.identity.router import ERROR_STATUSES
 from aegir_hotel.modules.identity.router import router as identity_router
-from aegir_hotel.security.passwords import PasswordService
+from aegir_hotel.modules.identity.senhas import SenhaService
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -27,7 +27,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             expire_on_commit=False,
         )
         try:
-            await PasswordService.initialize(app)
+            await SenhaService.initialize(app)
             yield
         finally:
             await engine.dispose()

@@ -111,7 +111,7 @@ recorte de identidade, usando os stubs locais de PyJWT em `typings/`:
 ```sh
 basedpyright src/aegir_hotel/app.py src/aegir_hotel/core/config.py \
   src/aegir_hotel/core/errors.py src/aegir_hotel/core/transactions.py \
-  src/aegir_hotel/modules/identity src/aegir_hotel/security src/aegir_hotel/http
+  src/aegir_hotel/modules/identity src/aegir_hotel/http
 ```
 
 ## Convenções de código
