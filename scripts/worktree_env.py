@@ -1,4 +1,4 @@
-"""Gera o .env de uma worktree criada pelo worktrunk (hook pre-start)."""
+"""Generate the .env of a worktree created by worktrunk (pre-start hook)."""
 
 import argparse
 import secrets
@@ -37,9 +37,9 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--output", type=Path, default=Path(".env"))
     args = parser.parse_args(argv)
 
-    # Regerar trocaria a senha de um volume já inicializado.
+    # Regenerating would change the password of an already initialized volume.
     if args.output.exists():
-        print(f"{args.output} já existe; mantido sem alterações.", file=sys.stderr)
+        print(f"{args.output} already exists; left unchanged.", file=sys.stderr)
         return
     args.output.write_text(
         render(

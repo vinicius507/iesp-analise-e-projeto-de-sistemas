@@ -65,7 +65,7 @@ def test_dotenv_optional(tmp_path, monkeypatch):
     assert Settings(_env_file=tmp_path / "missing").database_url.path == "/db"
 
 
-def test_porta_padrao(monkeypatch):
+def test_port_default(monkeypatch):
     monkeypatch.delenv("PORT", raising=False)
     settings = Settings(
         database_url="postgresql+psycopg://user:secret@localhost/db", _env_file=None
@@ -74,7 +74,7 @@ def test_porta_padrao(monkeypatch):
 
 
 @pytest.mark.parametrize("port", ["0", "65536", "abc"])
-def test_porta_invalida(monkeypatch, port):
+def test_invalid_port(monkeypatch, port):
     monkeypatch.setenv("PORT", port)
     with pytest.raises(ValidationError):
         Settings(

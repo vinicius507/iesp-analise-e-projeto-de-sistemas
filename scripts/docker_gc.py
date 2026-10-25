@@ -1,6 +1,6 @@
-"""Remove recursos Docker de worktrees apagadas sem `wt remove`.
+"""Remove Docker resources of worktrees deleted without `wt remove`.
 
-Sem --apply, apenas lista os projetos Compose órfãos.
+Without --apply, only lists the orphan Compose projects.
 """
 
 import argparse
@@ -12,10 +12,10 @@ from pathlib import Path
 from worktree_env import COMPOSE_PROJECT_PREFIX
 
 PROJECT_LABEL = "com.docker.compose.project"
-# (comando de listagem, comando de remoção) por tipo de recurso.
+# (list command, remove command) per resource kind.
 RESOURCES = {
     "containers": (["docker", "ps", "-a"], ["docker", "rm", "-f"]),
-    "redes": (["docker", "network", "ls"], ["docker", "network", "rm"]),
+    "networks": (["docker", "network", "ls"], ["docker", "network", "rm"]),
     "volumes": (["docker", "volume", "ls"], ["docker", "volume", "rm"]),
 }
 
@@ -85,30 +85,30 @@ def remove_project(project: str) -> None:
         ids = run([*list_command, "-q", "--filter", f"label={PROJECT_LABEL}={project}"])
         if ids:
             run([*remove_command, *ids])
-            print(f"  {kind}: {len(ids)} removido(s)")
+            print(f"  {kind}: {len(ids)} removed")
 
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--apply", action="store_true", help="remove os recursos encontrados"
+        "--apply", action="store_true", help="remove the resources found"
     )
     args = parser.parse_args(argv)
 
     try:
         orphans = find_orphans(docker_projects(), live_projects())
     except (OSError, subprocess.CalledProcessError) as exc:
-        sys.exit(f"Falha ao consultar Docker ou git: {exc}")
+        sys.exit(f"Failed to query Docker or git: {exc}")
 
     if not orphans:
-        print("Nenhum projeto Compose órfão encontrado.")
+        print("No orphan Compose projects found.")
         return
     for project in orphans:
         print(project)
         if args.apply:
             remove_project(project)
     if not args.apply:
-        print("Execute com --apply para remover.")
+        print("Run with --apply to remove them.")
 
 
 if __name__ == "__main__":

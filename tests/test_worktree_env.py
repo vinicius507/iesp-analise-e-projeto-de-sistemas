@@ -20,7 +20,7 @@ def env_file(tmp_path, monkeypatch):
     return tmp_path / ".env"
 
 
-def test_env_gerado_e_aceito_pelas_settings(env_file):
+def test_generated_env_is_accepted_by_settings(env_file):
     main([*ARGS, "--output", str(env_file)])
     settings = Settings(_env_file=env_file)
     assert settings.port == 14508
@@ -32,8 +32,8 @@ def test_env_gerado_e_aceito_pelas_settings(env_file):
     assert env_file.stat().st_mode & 0o777 == 0o600
 
 
-def test_segredos_diferentes_por_worktree(tmp_path, env_file):
-    other = tmp_path / "outro.env"
+def test_secrets_differ_per_worktree(tmp_path, env_file):
+    other = tmp_path / "other.env"
     main([*ARGS, "--output", str(env_file)])
     main([*ARGS, "--output", str(other)])
     first, second = Settings(_env_file=env_file), Settings(_env_file=other)
@@ -42,7 +42,7 @@ def test_segredos_diferentes_por_worktree(tmp_path, env_file):
     assert len(passwords) == 2
 
 
-def test_env_existente_preservado(env_file):
+def test_existing_env_is_preserved(env_file):
     env_file.write_text("JWT_SECRET=manual\n")
     main([*ARGS, "--output", str(env_file)])
     assert env_file.read_text() == "JWT_SECRET=manual\n"
