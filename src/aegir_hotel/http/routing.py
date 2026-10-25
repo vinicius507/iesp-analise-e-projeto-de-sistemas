@@ -109,7 +109,8 @@ def _responses(
             "description": "Entrada inválida.",
         }
     responses = responses or {}
-    if collisions := {str(s) for s in documented} & {str(s) for s in responses}:
+    generated = {str(status) for status in documented}
+    if collisions := generated & {str(status) for status in responses}:
         raise ValueError(f"Responses {sorted(collisions)} are already generated.")
     return {**documented, **responses}
 

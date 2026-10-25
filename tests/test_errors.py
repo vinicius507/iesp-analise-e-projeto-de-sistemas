@@ -169,6 +169,12 @@ def test_route_responses_cannot_replace_generated_ones():
         def conflict() -> None:
             return None
 
+    with pytest.raises(ValueError, match="422"):
+
+        @router.get("/invalid", responses={"422": {"description": "Outro."}})
+        def invalid(page: int) -> None:
+            return None
+
 
 def test_exceptions_with_same_status_are_distinct_examples(client):
     response = client.get("/probe/shared-status")
