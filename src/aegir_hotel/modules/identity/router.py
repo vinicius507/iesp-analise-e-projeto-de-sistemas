@@ -3,19 +3,19 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 
 from aegir_hotel.core.errors import DomainError
-from aegir_hotel.http.csrf import proteger_escrita
+from aegir_hotel.http.csrf import require_csrf
 from aegir_hotel.http.dependencies import RequireJSON
-from aegir_hotel.http.validation import RespostaValidacao
+from aegir_hotel.http.validation import ValidationErrorResponse
 from aegir_hotel.modules.identity.cookies import AuthCookies
-from aegir_hotel.modules.identity.dependencies import Autenticacao
+from aegir_hotel.modules.identity.dependencies import Authenticator
 from aegir_hotel.modules.identity.errors import (
     CredenciaisInvalidas,
     EmailJaCadastrado,
     NaoAutorizado,
 )
 from aegir_hotel.modules.identity.schema import (
-    FazerLogin,
-    RegistrarUsuario,
+    AutenticacaoUsuario,
+    CadastroUsuario,
     UsuarioPublico,
 )
 from aegir_hotel.modules.identity.service import IdentidadeService
@@ -30,24 +30,26 @@ ERROR_STATUSES: dict[type[DomainError], int] = {
 router = APIRouter(
     prefix="/api/auth",
     tags=["identidade"],
-    dependencies=[Depends(proteger_escrita)],
+    dependencies=[Depends(require_csrf)],
 )
 
 Service = Annotated[IdentidadeService, Depends(IdentidadeService)]
 TokenService = Annotated[Tokens, Depends(Tokens)]
 Cookies = Annotated[AuthCookies, Depends(AuthCookies)]
-Authentication = Annotated[Autenticacao, Depends(Autenticacao)]
+Authentication = Annotated[Authenticator, Depends(Authenticator)]
 
 
 @router.post(
     "/register",
     status_code=201,
     response_model=UsuarioPublico,
-    responses={422: {"model": RespostaValidacao, "description": "Entrada inválida."}},
+    responses={
+        422: {"model": ValidationErrorResponse, "description": "Entrada inválida."}
+    },
     dependencies=[Depends(RequireJSON)],
 )
-async def registrar(dados: RegistrarUsuario, service: Service) -> UsuarioPublico:
-    usuario = await service.registrar(dados)
+async def register(data: CadastroUsuario, service: Service) -> UsuarioPublico:
+    usuario = await service.cadastrar(data)
 
     return UsuarioPublico(
         id=usuario.id,
@@ -61,22 +63,24 @@ async def registrar(dados: RegistrarUsuario, service: Service) -> UsuarioPublico
 @router.post(
     "/login",
     status_code=204,
-    responses={422: {"model": RespostaValidacao, "description": "Entrada inválida."}},
+    responses={
+        422: {"model": ValidationErrorResponse, "description": "Entrada inválida."}
+    },
     dependencies=[Depends(RequireJSON)],
 )
 async def login(
-    dados: FazerLogin,
+    data: AutenticacaoUsuario,
     service: Service,
     tokens: TokenService,
     cookies: Cookies,
 ) -> None:
-    usuario_id = await service.autenticar(dados)
+    usuario_id = await service.autenticar(data)
     cookies.set(tokens.sign(usuario_id))
 
 
 @router.get("/me", response_model=UsuarioPublico)
-async def identificar(autenticacao: Authentication) -> UsuarioPublico:
-    usuario = await autenticacao.identificar("access")
+async def me(authenticator: Authentication) -> UsuarioPublico:
+    usuario = await authenticator.identify("access")
 
     return UsuarioPublico(
         id=usuario.id,
@@ -88,12 +92,12 @@ async def identificar(autenticacao: Authentication) -> UsuarioPublico:
 
 
 @router.post("/refresh", status_code=204)
-async def renovar(
-    autenticacao: Authentication,
+async def refresh(
+    authenticator: Authentication,
     tokens: TokenService,
     cookies: Cookies,
 ) -> None:
-    usuario = await autenticacao.identificar("refresh")
+    usuario = await authenticator.identify("refresh")
     cookies.set(tokens.sign(usuario.id))
 
 

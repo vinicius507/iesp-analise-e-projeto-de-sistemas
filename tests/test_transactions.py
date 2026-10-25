@@ -12,9 +12,9 @@ from aegir_hotel.core.transactions import (
 pytestmark = pytest.mark.integration
 
 
-@pytest.mark.parametrize("falha", [None, "corpo", "commit", "outra_constraint"])
-async def test_transacao_confirma_ou_desfaz_e_permite_reutilizar_sessao(
-    database_url, falha
+@pytest.mark.parametrize("failure", [None, "body", "commit", "other_constraint"])
+async def test_transaction_commits_or_rolls_back_and_allows_session_reuse(
+    database_url, failure
 ):
     engine = create_engine(Settings(database_url=database_url, _env_file=None))
     try:
@@ -29,44 +29,44 @@ async def test_transacao_confirma_ou_desfaz_e_permite_reutilizar_sessao(
                     "DEFERRABLE INITIALLY DEFERRED)"
                 )
 
-            async def escrever():
+            async def write():
                 async with transactions.begin():
                     connection = await session.connection()
                     await connection.exec_driver_sql(
                         "INSERT INTO transaction_probe VALUES (1)"
                     )
-                    if falha == "corpo":
-                        raise ValueError("Falha no caso de uso.")
-                    if falha == "commit":
-                        # A constraint adiada só falha ao confirmar a transação.
+                    if failure == "body":
+                        raise ValueError("Use case failure.")
+                    if failure == "commit":
+                        # The deferred constraint only fails when the transaction commits.
                         await connection.exec_driver_sql(
                             "INSERT INTO transaction_probe VALUES (1)"
                         )
-                    if falha == "outra_constraint":
+                    if failure == "other_constraint":
                         await connection.exec_driver_sql(
                             "INSERT INTO transaction_probe VALUES (NULL)"
                         )
 
-            if falha == "commit":
+            if failure == "commit":
                 with pytest.raises(UniqueConstraintViolationError) as exc:
-                    await escrever()
+                    await write()
                 assert exc.value.constraint == "uq_transaction_probe"
                 assert isinstance(exc.value.__cause__, IntegrityError)
-            elif falha == "corpo":
-                with pytest.raises(ValueError, match="Falha no caso de uso"):
-                    await escrever()
-            elif falha == "outra_constraint":
+            elif failure == "body":
+                with pytest.raises(ValueError, match="Use case failure"):
+                    await write()
+            elif failure == "other_constraint":
                 with pytest.raises(IntegrityError):
-                    await escrever()
+                    await write()
             else:
-                await escrever()
+                await write()
 
             async with transactions.begin():
                 connection = await session.connection()
                 result = await connection.exec_driver_sql(
                     "SELECT value FROM transaction_probe"
                 )
-                assert result.scalars().all() == ([1] if falha is None else [])
+                assert result.scalars().all() == ([1] if failure is None else [])
                 await connection.exec_driver_sql(
                     "INSERT INTO transaction_probe VALUES (2)"
                 )
@@ -76,6 +76,6 @@ async def test_transacao_confirma_ou_desfaz_e_permite_reutilizar_sessao(
                 result = await connection.exec_driver_sql(
                     "SELECT value FROM transaction_probe ORDER BY value"
                 )
-                assert result.scalars().all() == ([1, 2] if falha is None else [2])
+                assert result.scalars().all() == ([1, 2] if failure is None else [2])
     finally:
         await engine.dispose()

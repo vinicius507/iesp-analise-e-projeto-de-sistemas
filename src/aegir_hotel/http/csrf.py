@@ -5,7 +5,7 @@ from fastapi import HTTPException, Request
 from aegir_hotel.core.config import AppSettings
 
 
-def origem(value: str, *, referer: bool = False) -> tuple[str, str, int]:
+def parse_origin(value: str, *, referer: bool = False) -> tuple[str, str, int]:
     url = urlsplit(value)
 
     if (
@@ -15,7 +15,7 @@ def origem(value: str, *, referer: bool = False) -> tuple[str, str, int]:
         or url.password is not None
         or (not referer and (url.path or url.query or url.fragment))
     ):
-        raise ValueError("Origem inválida.")
+        raise ValueError("Invalid origin.")
 
     port = url.port
 
@@ -24,7 +24,7 @@ def origem(value: str, *, referer: bool = False) -> tuple[str, str, int]:
     return url.scheme, url.hostname, port
 
 
-def proteger_escrita(request: Request, settings: AppSettings) -> None:
+def require_csrf(request: Request, settings: AppSettings) -> None:
     if request.method in {"GET", "HEAD", "OPTIONS"}:
         return
 
@@ -35,12 +35,12 @@ def proteger_escrita(request: Request, settings: AppSettings) -> None:
         if request.headers.get("x-csrf-protection") != "1":
             raise ValueError
         if origin is not None:
-            recebida = origem(origin)
+            received = parse_origin(origin)
         elif referer is not None:
-            recebida = origem(referer, referer=True)
+            received = parse_origin(referer, referer=True)
         else:
             raise ValueError
-        if recebida != origem(settings.auth_origin):
+        if received != parse_origin(settings.auth_origin):
             raise ValueError
     except ValueError as exc:
         raise HTTPException(403, "Verificação CSRF inválida.") from exc

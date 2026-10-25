@@ -7,6 +7,17 @@ Vocabulário do domínio de reservas e atendimento do hotel, extraído dos requi
 **Usuário**:
 Pessoa cadastrada no sistema, com credenciais de acesso. Cada usuário tem um único perfil: Cliente ou Recepcionista.
 
+**Credenciais**:
+E-mail e senha que comprovam a identidade de um usuário.
+
+**Cadastro**:
+Criação de um usuário a partir de seu nome e de suas credenciais.
+_Evitar_: Registro.
+
+**Autenticação**:
+Comprovação da identidade de um usuário por meio de suas credenciais.
+_Evitar_: Login como termo de domínio.
+
 ## Reservas e estadia
 
 **Cliente**:

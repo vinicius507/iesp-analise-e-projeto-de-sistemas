@@ -1,2 +1,2 @@
 class DatabaseUnavailableError(Exception):
-    """Não foi possível verificar a disponibilidade da persistência."""
+    """Persistence availability could not be verified."""

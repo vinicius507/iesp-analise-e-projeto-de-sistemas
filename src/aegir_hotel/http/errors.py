@@ -10,7 +10,7 @@ def register_domain_handlers(
     app: FastAPI,
     statuses: Mapping[type[DomainError], int],
 ) -> None:
-    """Registra apenas traduções explícitas; falhas não mapeadas propagam."""
+    """Register explicit translations only; unmapped failures propagate."""
     mapping = dict(statuses)
 
     async def handle_domain_error(_request: Request, exc: Exception) -> JSONResponse:

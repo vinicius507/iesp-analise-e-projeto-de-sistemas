@@ -3,7 +3,8 @@
 Backend acadêmico em Python/FastAPI para reservas e atendimento do Aegir Hotel.
 
 Use português brasileiro nas interações, na documentação e nos títulos e
-descrições de issues. Preserve identificadores técnicos, comandos e nomes de APIs.
+descrições de issues. No código, use inglês e reserve o português para termos de
+domínio e textos user-facing, conforme o [ADR 0007](docs/adr/0007-idioma-do-codigo.md).
 
 Gerencie dependências com `uv`: `uv sync --locked` e `uv run --locked <comando>`.
 `make check` verifica lint e formatação, não testes ou tipos. O typecheck é
