@@ -1,5 +1,6 @@
 # This module extends FastAPI's routing API, which is typed with Any.
 # pyright: reportAny=false, reportExplicitAny=false
+
 from collections.abc import Callable, Coroutine, Iterator, Sequence
 from typing import Any, override
 
@@ -90,6 +91,7 @@ class DocumentedRoute(routing.APIRoute):
     ) -> None:
         if response_description == FASTAPI_RESPONSE_DESCRIPTION:
             response_description = RESPONSE_DESCRIPTION
+
         path_format = compile_path(path)[1]
         dependants = [
             get_dependant(path=path_format, call=endpoint),
@@ -98,9 +100,10 @@ class DocumentedRoute(routing.APIRoute):
                 for depends in dependencies or []
             ),
         ]
+
         calls = [call for dependant in dependants for call in _calls(dependant)]
-        # CSRF reaches reads through the router, but only rejects writes.
         writes = {method.upper() for method in methods or ["GET"]} - SAFE_METHODS
+
         if not writes:
             calls = [call for call in calls if call is not require_csrf]
         elif require_csrf in calls:
@@ -109,6 +112,7 @@ class DocumentedRoute(routing.APIRoute):
                 *openapi_extra.get("parameters", []),
                 dict(CSRF_HEADER),
             ]
+
         declarations = list(
             dict.fromkeys(
                 declaration
@@ -116,11 +120,12 @@ class DocumentedRoute(routing.APIRoute):
                 for declaration in declared_exceptions(call)
             )
         )
-        # The handler is built by the parent constructor, so this comes first.
         self._statuses: dict[type[Exception], int] = {
             d.exception: d.status_code for d in declarations
         }
+
         documented = _error_responses(declarations)
+
         if any(_has_input(dependant) for dependant in dependants):
             documented[422] = {
                 "model": ValidationErrorResponse,

@@ -47,5 +47,7 @@ def handles_exception[T: Callable[..., object]](
 
 def declared_exceptions(target: object) -> tuple[HandledException, ...]:
     """Declarations made on `target` itself, in source order."""
+
     namespace: Mapping[str, object] = getattr(target, "__dict__", {})
+
     return cast(tuple[HandledException, ...], namespace.get(_DECLARATIONS, ()))
