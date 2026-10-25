@@ -8,17 +8,13 @@ from aegir_hotel.http.dependencies import RequireJSON
 from aegir_hotel.http.validation import ValidationErrorResponse
 from aegir_hotel.modules.identity.cookies import AuthCookies
 from aegir_hotel.modules.identity.dependencies import Authenticator, authenticate
-from aegir_hotel.modules.identity.domain import UsuarioAutenticado
+from aegir_hotel.modules.identity.domain import Sessao, Usuario
 from aegir_hotel.modules.identity.errors import (
     CredenciaisInvalidas,
     EmailJaCadastrado,
     NaoAutorizado,
 )
-from aegir_hotel.modules.identity.schema import (
-    AutenticacaoUsuario,
-    CadastroUsuario,
-    UsuarioPublico,
-)
+from aegir_hotel.modules.identity.schema import AutenticacaoUsuario, CadastroUsuario
 from aegir_hotel.modules.identity.service import IdentidadeService
 from aegir_hotel.modules.identity.tokens import TokensService
 
@@ -38,7 +34,6 @@ router = APIRouter(
 @router.post(
     "/register",
     status_code=201,
-    response_model=UsuarioPublico,
     responses={
         422: {"model": ValidationErrorResponse, "description": "Entrada inválida."}
     },
@@ -47,16 +42,8 @@ router = APIRouter(
 async def register(
     data: CadastroUsuario,
     service: Annotated[IdentidadeService, Depends()],
-) -> UsuarioPublico:
-    usuario = await service.cadastrar(data)
-
-    return UsuarioPublico(
-        id=usuario.id,
-        nome=usuario.nome,
-        email=usuario.email,
-        criado_em=usuario.criado_em,
-        atualizado_em=usuario.atualizado_em,
-    )
+) -> Usuario:
+    return await service.cadastrar(data)
 
 
 @router.post(
@@ -79,9 +66,9 @@ async def login(
 
 @router.get("/me")
 async def me(
-    usuario: Annotated[UsuarioAutenticado, Depends(authenticate)],
-) -> UsuarioAutenticado:
-    return usuario
+    sessao: Annotated[Sessao, Depends(authenticate)],
+) -> Sessao:
+    return sessao
 
 
 @router.post("/refresh", status_code=204)

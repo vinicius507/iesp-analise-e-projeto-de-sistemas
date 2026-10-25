@@ -6,13 +6,14 @@ import jwt
 from pydantic import ValidationError
 
 from aegir_hotel.core.config import AppSettings
-from aegir_hotel.modules.identity.domain import UsuarioAutenticado
+from aegir_hotel.modules.identity.domain import Sessao, Usuario
 
 ACCESS_SECONDS = 5 * 60
 REFRESH_SECONDS = 7 * 24 * 60 * 60
 ISSUER = "aegir-hotel"
 AUDIENCE = "aegir-hotel"
 ALGORITHM = "HS256"
+USER_CLAIMS = ("nome", "email", "criado_em", "atualizado_em")
 
 
 class InvalidTokenError(Exception):
@@ -28,7 +29,7 @@ class TokensService:
     def __init__(self, settings: AppSettings) -> None:
         self._secret: str = settings.jwt_secret.get_secret_value()
 
-    def sign(self, user: UsuarioAutenticado) -> AuthTokens:
+    def sign(self, user: Usuario) -> AuthTokens:
         now = datetime.now(UTC)
 
         return AuthTokens(
@@ -36,7 +37,7 @@ class TokensService:
                 user.id,
                 "access",
                 now,
-                {"nome": user.nome, "email": user.email},
+                user.model_dump(mode="json", include=set(USER_CLAIMS)),
             ),
             refresh=self._sign(user.id, "refresh", now),
         )
@@ -65,15 +66,18 @@ class TokensService:
             algorithm=ALGORITHM,
         )
 
-    def validate_access(self, token: str | None) -> UsuarioAutenticado:
-        claims = self._decode(token, "access", ["nome", "email"])
+    def validate_access(self, token: str | None) -> Sessao:
+        claims = self._decode(token, "access", list(USER_CLAIMS))
 
         try:
-            return UsuarioAutenticado.model_validate(
+            return Sessao.model_validate(
                 {
-                    "id": self._user_id(claims),
-                    "nome": claims["nome"],
-                    "email": claims["email"],
+                    "usuario": {
+                        "id": self._user_id(claims),
+                        **{claim: claims[claim] for claim in USER_CLAIMS},
+                    },
+                    "emitida_em": claims["iat"],
+                    "expira_em": claims["exp"],
                 }
             )
         except ValidationError as exc:

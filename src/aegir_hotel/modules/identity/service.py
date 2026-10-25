@@ -7,10 +7,7 @@ from aegir_hotel.core.transactions import (
     TransactionService,
     UniqueConstraintViolationError,
 )
-from aegir_hotel.modules.identity.domain import (
-    IdentificacaoUsuario,
-    UsuarioAutenticado,
-)
+from aegir_hotel.modules.identity.domain import Usuario
 from aegir_hotel.modules.identity.errors import (
     CredenciaisInvalidas,
     EmailJaCadastrado,
@@ -32,7 +29,7 @@ class IdentidadeService:
         self._transactions: TransactionService = transactions
         self._senhas: SenhaService = senhas
 
-    async def cadastrar(self, data: CadastroUsuario) -> IdentificacaoUsuario:
+    async def cadastrar(self, data: CadastroUsuario) -> Usuario:
         senha_hash = await self._senhas.gerar_hash(data.senha)
 
         try:
@@ -47,7 +44,7 @@ class IdentidadeService:
                 raise EmailJaCadastrado from exc
             raise
 
-    async def autenticar(self, data: AutenticacaoUsuario) -> UsuarioAutenticado:
+    async def autenticar(self, data: AutenticacaoUsuario) -> Usuario:
         credenciais = await self._repository.buscar_credenciais(data.email.lower())
 
         senha_confere = await self._senhas.verificar(
@@ -57,13 +54,9 @@ class IdentidadeService:
 
         if credenciais is None or not senha_confere:
             raise CredenciaisInvalidas
-        return UsuarioAutenticado(
-            id=credenciais.usuario_id,
-            nome=credenciais.nome,
-            email=credenciais.email,
-        )
+        return credenciais.usuario
 
-    async def identificar(self, usuario_id: UUID) -> UsuarioAutenticado:
+    async def identificar(self, usuario_id: UUID) -> Usuario:
         usuario = await self._repository.identificar(usuario_id)
 
         if usuario is None:

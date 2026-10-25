@@ -21,9 +21,9 @@ _Evitar_: Registro.
 Comprovação da identidade de um usuário por meio de suas credenciais.
 _Evitar_: Login como termo de domínio.
 
-**Usuário autenticado**:
-Usuário cuja autenticação foi comprovada na requisição.
-_Evitar_: Sessão.
+**Sessão**:
+Acesso de um usuário, comprovado por autenticação e válido por tempo limitado. Leva os dados do usuário como eram no momento da emissão; a renovação emite uma nova sessão com os dados atuais.
+_Evitar_: Usuário autenticado.
 
 ## Reservas e estadia
 
@@ -61,7 +61,7 @@ _Evitar_: Pagamento como sinônimo de cobrança.
 ## Atendimento e conhecimento
 
 **Conversa**:
-Sessão de atendimento de um cliente, inicialmente conduzida pelo agente de IA e passível de transferência a um recepcionista.
+Atendimento de um cliente, inicialmente conduzido pelo agente de IA e passível de transferência a um recepcionista.
 
 **Mensagem**:
 Conteúdo enviado por um cliente, agente de IA ou recepcionista em uma conversa.

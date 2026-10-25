@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import uuid7
 
 import pytest
@@ -10,16 +10,12 @@ from sqlalchemy.schema import CreateIndex, CreateTable
 from aegir_hotel.modules.identity.domain import (
     SENHA_MAX_LENGTH,
     SENHA_MIN_LENGTH,
-    CredenciaisUsuario,
-    IdentificacaoUsuario,
-    UsuarioAutenticado,
+    Sessao,
+    Usuario,
+    UsuarioComCredenciais,
 )
 from aegir_hotel.modules.identity.models import UsuarioEntity
-from aegir_hotel.modules.identity.schema import (
-    AutenticacaoUsuario,
-    CadastroUsuario,
-    UsuarioPublico,
-)
+from aegir_hotel.modules.identity.schema import AutenticacaoUsuario, CadastroUsuario
 
 
 @pytest.mark.parametrize("senha", ["", "a" * 7, "a" * 129])
@@ -62,41 +58,39 @@ def test_autenticacao_does_not_apply_cadastro_policy(senha):
     assert login.senha.get_secret_value() == senha
 
 
-def test_internal_objects_are_immutable_and_response_omits_credenciais():
-    id = uuid7()
-    credenciais = CredenciaisUsuario(
-        usuario_id=id,
-        nome="Ana",
-        email="ana@example.com",
-        senha_hash="secret-hash",
-    )
-    usuario = UsuarioAutenticado(id=id, nome="Ana", email="ana@example.com")
+def test_domain_objects_are_immutable_and_hide_senha_hash():
     now = datetime.now(UTC)
-    identificacao = IdentificacaoUsuario(
-        id=id,
+    usuario = Usuario(
+        id=uuid7(),
         nome="Ana",
         email="ana@example.com",
         criado_em=now,
         atualizado_em=now,
     )
+    credenciais = UsuarioComCredenciais(usuario=usuario, senha_hash="secret-hash")
+    sessao = Sessao(
+        usuario=usuario, emitida_em=now, expira_em=now + timedelta(minutes=5)
+    )
     assert "secret-hash" not in repr(credenciais)
     for obj, field, value in (
         (credenciais, "senha_hash", "outro"),
-        (identificacao, "nome", "Maria"),
         (usuario, "nome", "Maria"),
+        (sessao, "usuario", usuario),
     ):
         with pytest.raises(ValidationError):
             setattr(obj, field, value)
-    public = UsuarioPublico(**identificacao.model_dump())
-    assert set(public.model_dump()) == {
-        "id",
-        "nome",
-        "email",
-        "criado_em",
-        "atualizado_em",
-    }
-    assert public.criado_em == now
-    assert public.atualizado_em == now
+
+
+def test_usuario_does_not_apply_cadastro_policy():
+    now = datetime.now(UTC)
+    usuario = Usuario(
+        id=uuid7(),
+        nome=" Al ",
+        email="al@example.com",
+        criado_em=now,
+        atualizado_em=now,
+    )
+    assert usuario.nome == " Al "
 
 
 def test_openapi_documents_limits_and_secret():

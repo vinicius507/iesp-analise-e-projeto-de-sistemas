@@ -153,11 +153,9 @@ def test_autenticacao_flow(client, cadastro):
         assert "HttpOnly" in cookie and "SameSite=lax" in cookie
         assert "Domain=" not in cookie and "Secure" not in cookie
         assert "expires=" in cookie
-    assert client.get("/api/auth/me").json() == {
-        "id": usuario["id"],
-        "nome": usuario["nome"],
-        "email": usuario["email"],
-    }
+    sessao = client.get("/api/auth/me").json()
+    assert sessao["usuario"] == usuario
+    assert set(sessao) == {"usuario", "emitida_em", "expira_em"}
     previous_cookies = dict(client.cookies)
     assert client.post("/api/auth/refresh").status_code == 204
     assert all(client.cookies[k] != v for k, v in previous_cookies.items())
@@ -259,20 +257,23 @@ def test_identity_errors_have_public_message_without_personal_data():
 
 
 def test_access_without_matching_usuario_uses_payload(client):
-    from aegir_hotel.modules.identity.domain import UsuarioAutenticado
+    from aegir_hotel.modules.identity.domain import Usuario
     from aegir_hotel.modules.identity.tokens import TokensService
 
-    usuario = UsuarioAutenticado(id=uuid4(), nome="Ana", email="ana@example.com")
+    now = datetime.now(UTC)
+    usuario = Usuario(
+        id=uuid4(),
+        nome="Ana",
+        email="ana@example.com",
+        criado_em=now,
+        atualizado_em=now,
+    )
     tokens = TokensService(client.app.state.settings).sign(usuario)
     response = client.get(
         "/api/auth/me", headers={"Cookie": f"access_token={tokens.access}"}
     )
     assert response.status_code == 200
-    assert response.json() == {
-        "id": str(usuario.id),
-        "nome": "Ana",
-        "email": "ana@example.com",
-    }
+    assert response.json()["usuario"] == usuario.model_dump(mode="json")
     response = client.post(
         "/api/auth/refresh", headers={"Cookie": f"refresh_token={tokens.refresh}"}
     )
@@ -293,12 +294,11 @@ def test_refresh_reflects_current_usuario(client, cadastro, migrated_database):
     finally:
         engine.dispose()
     # The access token keeps the previous data until it is renewed.
-    assert client.get("/api/auth/me").json()["nome"] == usuario["nome"]
+    assert client.get("/api/auth/me").json()["usuario"]["nome"] == usuario["nome"]
     assert client.post("/api/auth/refresh").status_code == 204
-    assert client.get("/api/auth/me").json() == {
-        "id": usuario["id"],
+    assert client.get("/api/auth/me").json()["usuario"] == {
+        **usuario,
         "nome": "Ana Renomeada",
-        "email": usuario["email"],
     }
     claims = jwt.decode(
         client.cookies["refresh_token"], options={"verify_signature": False}
@@ -306,21 +306,21 @@ def test_refresh_reflects_current_usuario(client, cadastro, migrated_database):
     assert "nome" not in claims and "email" not in claims
 
 
-def test_other_modules_depend_on_usuario_autenticado(migrated_database, cadastro):
+def test_other_modules_depend_on_sessao(migrated_database, cadastro):
     from typing import Annotated
 
     from fastapi import APIRouter, Depends
 
     from aegir_hotel.modules.identity.dependencies import authenticate
-    from aegir_hotel.modules.identity.domain import UsuarioAutenticado
+    from aegir_hotel.modules.identity.domain import Sessao
 
     router = APIRouter(prefix="/api/reservas")
 
     @router.get("/minhas")
     async def minhas(
-        usuario: Annotated[UsuarioAutenticado, Depends(authenticate)],
+        sessao: Annotated[Sessao, Depends(authenticate)],
     ) -> dict[str, str]:
-        return {"usuario_id": str(usuario.id)}
+        return {"usuario_id": str(sessao.usuario.id)}
 
     app = create_app(Settings(database_url=migrated_database, _env_file=None))
     app.include_router(router)
@@ -435,6 +435,9 @@ def test_expiration_and_sliding_refresh(client, cadastro, clock):
         {"nome": MISSING},
         {"email": "not-an-email"},
         {"email": MISSING},
+        {"criado_em": "not-a-date"},
+        {"criado_em": MISSING},
+        {"atualizado_em": MISSING},
     ],
 )
 def test_invalid_claims(client, cadastro, change):
