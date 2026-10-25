@@ -27,11 +27,47 @@ CSRF_HEADER = {
 }
 
 
+def _dependants(
+    path: str,
+    endpoint: Callable[..., Any],
+    dependencies: Sequence[params.Depends] | None,
+) -> list[Dependant]:
+    path_format = compile_path(path)[1]
+    return [
+        get_dependant(path=path_format, call=endpoint),
+        *(
+            get_parameterless_sub_dependant(depends=depends, path=path_format)
+            for depends in dependencies or []
+        ),
+    ]
+
+
 def _calls(dependant: Dependant) -> Iterator[Callable[..., Any]]:
     if dependant.call is not None:
         yield dependant.call
     for dependency in dependant.dependencies:
         yield from _calls(dependency)
+
+
+def _is_write(methods: set[str] | list[str] | None) -> bool:
+    return bool({method.upper() for method in methods or ["GET"]} - SAFE_METHODS)
+
+
+def _with_csrf_header(openapi_extra: dict[str, Any] | None) -> dict[str, Any]:
+    openapi_extra = dict(openapi_extra or {})
+    openapi_extra["parameters"] = [
+        *openapi_extra.get("parameters", []),
+        dict(CSRF_HEADER),
+    ]
+    return openapi_extra
+
+
+def _declarations(calls: Sequence[Callable[..., Any]]) -> list[HandledException]:
+    return list(
+        dict.fromkeys(
+            declaration for call in calls for declaration in declared_exceptions(call)
+        )
+    )
 
 
 def _has_input(dependant: Dependant) -> bool:
@@ -71,6 +107,20 @@ def _error_responses(
     }
 
 
+def _responses(
+    declarations: Sequence[HandledException],
+    dependants: Sequence[Dependant],
+    responses: dict[int | str, dict[str, Any]] | None,
+) -> dict[int | str, dict[str, Any]]:
+    documented = _error_responses(declarations)
+    if any(_has_input(dependant) for dependant in dependants):
+        documented[422] = {
+            "model": ValidationErrorResponse,
+            "description": "Entrada inválida.",
+        }
+    return {**documented, **(responses or {})}
+
+
 class DocumentedRoute(routing.APIRoute):
     """
     Route that handles and documents the exceptions declared with
@@ -92,51 +142,26 @@ class DocumentedRoute(routing.APIRoute):
         if response_description == FASTAPI_RESPONSE_DESCRIPTION:
             response_description = RESPONSE_DESCRIPTION
 
-        path_format = compile_path(path)[1]
-        dependants = [
-            get_dependant(path=path_format, call=endpoint),
-            *(
-                get_parameterless_sub_dependant(depends=depends, path=path_format)
-                for depends in dependencies or []
-            ),
-        ]
-
+        dependants = _dependants(path, endpoint, dependencies)
         calls = [call for dependant in dependants for call in _calls(dependant)]
-        writes = {method.upper() for method in methods or ["GET"]} - SAFE_METHODS
 
-        if not writes:
+        if not _is_write(methods):
             calls = [call for call in calls if call is not require_csrf]
-        elif require_csrf in calls:
-            openapi_extra = dict(openapi_extra or {})
-            openapi_extra["parameters"] = [
-                *openapi_extra.get("parameters", []),
-                dict(CSRF_HEADER),
-            ]
 
-        declarations = list(
-            dict.fromkeys(
-                declaration
-                for call in calls
-                for declaration in declared_exceptions(call)
-            )
-        )
+        if require_csrf in calls:
+            openapi_extra = _with_csrf_header(openapi_extra)
+
+        declarations = _declarations(calls)
         self._statuses: dict[type[Exception], int] = {
             d.exception: d.status_code for d in declarations
         }
 
-        documented = _error_responses(declarations)
-
-        if any(_has_input(dependant) for dependant in dependants):
-            documented[422] = {
-                "model": ValidationErrorResponse,
-                "description": "Entrada inválida.",
-            }
         super().__init__(
             path,
             endpoint,
             methods=methods,
             dependencies=dependencies,
-            responses={**documented, **(responses or {})},
+            responses=_responses(declarations, dependants, responses),
             openapi_extra=openapi_extra,
             response_description=response_description,
             **kwargs,
