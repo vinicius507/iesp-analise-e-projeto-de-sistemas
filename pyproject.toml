@@ -35,7 +35,7 @@ dev = [
 
 [tool.basedpyright]
 stubPath = "typings"
-extraPaths = ["scripts"]
+extraPaths = ["src", "scripts"]
 
 [tool.ruff]
 target-version = "py315"
