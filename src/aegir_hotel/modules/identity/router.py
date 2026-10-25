@@ -33,11 +33,6 @@ router = APIRouter(
     dependencies=[Depends(require_csrf)],
 )
 
-Service = Annotated[IdentidadeService, Depends(IdentidadeService)]
-TokenService = Annotated[Tokens, Depends(Tokens)]
-Cookies = Annotated[AuthCookies, Depends(AuthCookies)]
-Authentication = Annotated[Authenticator, Depends(Authenticator)]
-
 
 @router.post(
     "/register",
@@ -48,7 +43,10 @@ Authentication = Annotated[Authenticator, Depends(Authenticator)]
     },
     dependencies=[Depends(RequireJSON)],
 )
-async def register(data: CadastroUsuario, service: Service) -> UsuarioPublico:
+async def register(
+    data: CadastroUsuario,
+    service: Annotated[IdentidadeService, Depends()],
+) -> UsuarioPublico:
     usuario = await service.cadastrar(data)
 
     return UsuarioPublico(
@@ -70,16 +68,16 @@ async def register(data: CadastroUsuario, service: Service) -> UsuarioPublico:
 )
 async def login(
     data: AutenticacaoUsuario,
-    service: Service,
-    tokens: TokenService,
-    cookies: Cookies,
+    service: Annotated[IdentidadeService, Depends()],
+    tokens: Annotated[Tokens, Depends()],
+    cookies: Annotated[AuthCookies, Depends()],
 ) -> None:
     usuario_id = await service.autenticar(data)
     cookies.set(tokens.sign(usuario_id))
 
 
 @router.get("/me", response_model=UsuarioPublico)
-async def me(authenticator: Authentication) -> UsuarioPublico:
+async def me(authenticator: Annotated[Authenticator, Depends()]) -> UsuarioPublico:
     usuario = await authenticator.identify("access")
 
     return UsuarioPublico(
@@ -93,14 +91,14 @@ async def me(authenticator: Authentication) -> UsuarioPublico:
 
 @router.post("/refresh", status_code=204)
 async def refresh(
-    authenticator: Authentication,
-    tokens: TokenService,
-    cookies: Cookies,
+    authenticator: Annotated[Authenticator, Depends()],
+    tokens: Annotated[Tokens, Depends()],
+    cookies: Annotated[AuthCookies, Depends()],
 ) -> None:
     usuario = await authenticator.identify("refresh")
     cookies.set(tokens.sign(usuario.id))
 
 
 @router.post("/logout", status_code=204)
-async def logout(cookies: Cookies) -> None:
+async def logout(cookies: Annotated[AuthCookies, Depends()]) -> None:
     cookies.delete()

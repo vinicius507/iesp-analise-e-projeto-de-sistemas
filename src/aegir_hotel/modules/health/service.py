@@ -10,7 +10,7 @@ from aegir_hotel.modules.health.schemas import HealthError, HealthOk, HealthResp
 class HealthService:
     def __init__(
         self,
-        repository: Annotated[HealthRepository, Depends(HealthRepository)],
+        repository: Annotated[HealthRepository, Depends()],
     ) -> None:
         self._repository: HealthRepository = repository
 

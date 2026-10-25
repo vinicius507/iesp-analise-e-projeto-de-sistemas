@@ -12,9 +12,9 @@ from aegir_hotel.security.tokens import InvalidTokenError, Tokens
 class Authenticator:
     def __init__(
         self,
-        cookies: Annotated[AuthCookies, Depends(AuthCookies)],
-        tokens: Annotated[Tokens, Depends(Tokens)],
-        service: Annotated[IdentidadeService, Depends(IdentidadeService)],
+        cookies: Annotated[AuthCookies, Depends()],
+        tokens: Annotated[Tokens, Depends()],
+        service: Annotated[IdentidadeService, Depends()],
     ) -> None:
         self._cookies: AuthCookies = cookies
         self._tokens: Tokens = tokens

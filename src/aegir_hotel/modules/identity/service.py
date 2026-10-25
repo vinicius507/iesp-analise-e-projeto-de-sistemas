@@ -21,9 +21,9 @@ from aegir_hotel.security.passwords import PasswordService
 class IdentidadeService:
     def __init__(
         self,
-        repository: Annotated[UsuariosRepository, Depends(UsuariosRepository)],
-        transactions: Annotated[TransactionService, Depends(TransactionService)],
-        passwords: Annotated[PasswordService, Depends(PasswordService)],
+        repository: Annotated[UsuariosRepository, Depends()],
+        transactions: Annotated[TransactionService, Depends()],
+        passwords: Annotated[PasswordService, Depends()],
     ) -> None:
         self._repository: UsuariosRepository = repository
         self._transactions: TransactionService = transactions
