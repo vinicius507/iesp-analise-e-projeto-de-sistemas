@@ -15,6 +15,7 @@ class ErrorResponse(BaseModel):
 class HandledException:
     exception: type[Exception]
     status_code: int
+    message: str
     description: str
 
 
@@ -29,10 +30,12 @@ def handles_exception[T: Callable[..., object]](
 
     The default description is the public message of `exception()`.
     """
+    message = str(exception())
     declaration = HandledException(
         exception,
         status_code,
-        description if description is not None else str(exception()),
+        message,
+        description if description is not None else message,
     )
 
     def decorator(target: T) -> T:

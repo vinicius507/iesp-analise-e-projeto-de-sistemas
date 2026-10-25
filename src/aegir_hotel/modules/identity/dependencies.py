@@ -18,7 +18,7 @@ from aegir_hotel.modules.identity.tokens import InvalidTokenError, TokensService
 def get_session(
     cookies: Annotated[AuthCookies, Depends()],
     tokens: Annotated[TokensService, Depends()],
-    _documented: Annotated[str | None, Security(ACCESS_COOKIE_SCHEME)],
+    _cookie_scheme: Annotated[str | None, Security(ACCESS_COOKIE_SCHEME)],
 ) -> Sessao:
     """
     Read the session from the access token, without the database.
@@ -42,7 +42,7 @@ class Authenticator:
         cookies: Annotated[AuthCookies, Depends()],
         tokens: Annotated[TokensService, Depends()],
         service: Annotated[IdentidadeService, Depends()],
-        _documented: Annotated[str | None, Security(REFRESH_COOKIE_SCHEME)],
+        _cookie_scheme: Annotated[str | None, Security(REFRESH_COOKIE_SCHEME)],
     ) -> None:
         self._cookies: AuthCookies = cookies
         self._tokens: TokensService = tokens

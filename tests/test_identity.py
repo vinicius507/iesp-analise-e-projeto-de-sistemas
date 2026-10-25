@@ -339,6 +339,7 @@ def test_other_modules_depend_on_sessao(migrated_database, cadastro):
         assert response.json() == {"usuario_id": usuario["id"]}
         schema = app.openapi()["paths"]["/api/reservas/minhas"]["get"]
         assert "parameters" not in schema
+        assert schema["security"] == [{"AccessCookie": []}]
         assert (
             "NaoAutenticado"
             in (schema["responses"]["401"]["content"]["application/json"]["examples"])

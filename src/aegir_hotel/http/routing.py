@@ -11,14 +11,14 @@ from starlette.requests import Request
 from starlette.responses import Response
 from starlette.routing import compile_path
 
-from aegir_hotel.http.csrf import SAFE_METHODS, require_csrf
+from aegir_hotel.http.csrf import CSRF_HEADER_NAME, SAFE_METHODS, require_csrf
 from aegir_hotel.http.errors import ErrorResponse, HandledException, declared_exceptions
 from aegir_hotel.http.validation import ValidationErrorResponse
 
 FASTAPI_RESPONSE_DESCRIPTION = "Successful Response"
 RESPONSE_DESCRIPTION = "Resposta bem-sucedida."
 CSRF_HEADER = {
-    "name": "X-CSRF-Protection",
+    "name": CSRF_HEADER_NAME,
     "in": "header",
     "required": True,
     "description": "Proteção contra CSRF. Envie sempre o valor `1`.",
@@ -59,7 +59,7 @@ def _error_responses(
                     "examples": {
                         d.exception.__name__: {
                             "summary": d.description,
-                            "value": {"detail": str(d.exception())},
+                            "value": {"detail": d.message},
                         }
                         for d in group
                     }
@@ -147,6 +147,7 @@ class DocumentedRoute(routing.APIRoute):
             try:
                 return await handler(request)
             except handled as exc:
+                # Only the exact declared type; subclasses are undeclared.
                 status_code = statuses.get(type(exc))
                 if status_code is None:
                     raise

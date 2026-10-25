@@ -6,6 +6,7 @@ from aegir_hotel.core.config import AppSettings
 from aegir_hotel.http.errors import handles_exception
 
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+CSRF_HEADER_NAME = "X-CSRF-Protection"
 
 
 class InvalidCsrfError(Exception):
@@ -41,7 +42,7 @@ def require_csrf(request: Request, settings: AppSettings) -> None:
         origin = request.headers.get("origin")
         referer = request.headers.get("referer")
 
-        if request.headers.get("x-csrf-protection") != "1":
+        if request.headers.get(CSRF_HEADER_NAME) != "1":
             raise ValueError
         if origin is not None:
             received = parse_origin(origin)
