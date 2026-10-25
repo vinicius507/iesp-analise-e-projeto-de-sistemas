@@ -244,13 +244,13 @@ def test_identity_errors_have_public_message_without_personal_data():
     from aegir_hotel.modules.identity.errors import (
         CredenciaisInvalidas,
         EmailJaCadastrado,
-        NaoAutorizado,
+        NaoAutenticado,
     )
 
     for error, message in (
         (CredenciaisInvalidas(), "E-mail ou senha inválidos."),
         (EmailJaCadastrado(), "E-mail já cadastrado."),
-        (NaoAutorizado(), "Autenticação inválida."),
+        (NaoAutenticado(), "Autenticação inválida."),
     ):
         assert isinstance(error, DomainError)
         assert str(error) == message
@@ -309,8 +309,9 @@ def test_refresh_reflects_current_usuario(client, cadastro, migrated_database):
 def test_other_modules_depend_on_sessao(migrated_database, cadastro):
     from typing import Annotated
 
-    from fastapi import APIRouter, Depends
+    from fastapi import Depends
 
+    from aegir_hotel.http.routing import APIRouter
     from aegir_hotel.modules.identity.dependencies import get_session
     from aegir_hotel.modules.identity.domain import Sessao
 
@@ -329,13 +330,19 @@ def test_other_modules_depend_on_sessao(migrated_database, cadastro):
         client.post("/api/auth/login", json=cadastro)
         access = client.cookies["access_token"]
         client.cookies.clear()
-        assert client.get("/api/reservas/minhas").status_code == 401
+        response = client.get("/api/reservas/minhas")
+        assert response.status_code == 401
+        assert response.json() == {"detail": "Autenticação inválida."}
         response = client.get(
             "/api/reservas/minhas", headers={"Cookie": f"access_token={access}"}
         )
         assert response.json() == {"usuario_id": usuario["id"]}
         schema = app.openapi()["paths"]["/api/reservas/minhas"]["get"]
         assert "parameters" not in schema
+        assert (
+            "NaoAutenticado"
+            in (schema["responses"]["401"]["content"]["application/json"]["examples"])
+        )
 
 
 def test_invalid_tokens_kinds_and_bearer(client, cadastro):

@@ -6,10 +6,8 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from aegir_hotel.core.config import Settings
 from aegir_hotel.core.database import create_engine
-from aegir_hotel.http.errors import register_domain_handlers
 from aegir_hotel.http.validation import register_validation_handler
 from aegir_hotel.modules.health.router import router
-from aegir_hotel.modules.identity.router import ERROR_STATUSES
 from aegir_hotel.modules.identity.router import router as identity_router
 from aegir_hotel.modules.identity.senhas import SenhaService
 
@@ -33,7 +31,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await engine.dispose()
 
     app = FastAPI(title="Aegir Hotel", lifespan=lifespan)
-    register_domain_handlers(app, ERROR_STATUSES)
     register_validation_handler(app)
     app.include_router(router)
     app.include_router(identity_router)

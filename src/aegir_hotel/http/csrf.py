@@ -1,8 +1,16 @@
 from urllib.parse import urlsplit
 
-from fastapi import HTTPException, Request
+from fastapi import Request
 
 from aegir_hotel.core.config import AppSettings
+from aegir_hotel.http.errors import handles_exception
+
+SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+
+
+class InvalidCsrfError(Exception):
+    def __init__(self) -> None:
+        super().__init__("Verificação CSRF inválida.")
 
 
 def parse_origin(value: str, *, referer: bool = False) -> tuple[str, str, int]:
@@ -24,8 +32,9 @@ def parse_origin(value: str, *, referer: bool = False) -> tuple[str, str, int]:
     return url.scheme, url.hostname, port
 
 
+@handles_exception(InvalidCsrfError, status_code=403)
 def require_csrf(request: Request, settings: AppSettings) -> None:
-    if request.method in {"GET", "HEAD", "OPTIONS"}:
+    if request.method in SAFE_METHODS:
         return
 
     try:
@@ -43,4 +52,4 @@ def require_csrf(request: Request, settings: AppSettings) -> None:
         if received != parse_origin(settings.auth_origin):
             raise ValueError
     except ValueError as exc:
-        raise HTTPException(403, "Verificação CSRF inválida.") from exc
+        raise InvalidCsrfError from exc

@@ -6,6 +6,7 @@ from pydantic import BaseModel, ValidationError
 from aegir_hotel.app import create_app
 from aegir_hotel.core.config import Settings
 from aegir_hotel.core.errors import DomainError
+from aegir_hotel.http.routing import APIRouter
 from aegir_hotel.modules.identity.schema import AutenticacaoUsuario
 
 
@@ -159,7 +160,10 @@ def test_internal_failures_do_not_become_input_validation(client, kind):
     class Output(BaseModel):
         quantity: int
 
-    @client.app.get("/internal-failure", response_model=Output)
+    # The app's default router does not use DocumentedRoute.
+    router = APIRouter()
+
+    @router.get("/internal-failure", response_model=Output)
     def internal_failure():
         if kind == "response":
             return {"quantity": "invalid"}
@@ -169,6 +173,7 @@ def test_internal_failures_do_not_become_input_validation(client, kind):
             raise DomainError("Unmapped failure.")
         raise RuntimeError("Programming failure.")
 
+    client.app.include_router(router)
     expected = {
         "response": ResponseValidationError,
         "pydantic": ValidationError,

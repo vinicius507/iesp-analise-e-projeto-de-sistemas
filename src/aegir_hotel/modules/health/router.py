@@ -1,7 +1,8 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import Depends, Response
 
+from aegir_hotel.http.routing import APIRouter
 from aegir_hotel.modules.health.schemas import HealthError, HealthResponse
 from aegir_hotel.modules.health.service import HealthService
 
