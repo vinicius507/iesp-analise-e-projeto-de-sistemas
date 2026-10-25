@@ -16,6 +16,7 @@ class Settings(BaseSettings):
 
     database_url: PostgresDsn = Field(default=..., repr=False)
     health_timeout_seconds: float = Field(default=3.0, gt=0, le=30)
+    port: int = Field(default=8000, ge=1, le=65535)
 
     jwt_secret: SecretStr = Field(default=..., min_length=32, repr=False)
     auth_origin: str = Field(default=...)

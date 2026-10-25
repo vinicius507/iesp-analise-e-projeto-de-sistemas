@@ -1,0 +1,23 @@
+# Automação de worktrees com worktrunk (https://worktrunk.dev).
+# Cada worktree recebe portas, banco e segredos próprios; veja CONTRIBUTING.md.
+
+# Passos em sequência: o .env depende do ambiente sincronizado.
+[[pre-start]]
+deps = "uv sync --locked"
+# .venv tem caminhos absolutos e .env é gerado; copia só o listado em .worktreeinclude.
+copy = "wt step copy-ignored --require-include"
+
+[[pre-start]]
+env = "uv run --locked python scripts/worktree_env.py --port {{ branch | hash_port }} --db-port {{ ('db-' ~ branch) | hash_port }} --db-name {{ branch | sanitize_db }}"
+
+# Roda dentro da worktree, enquanto compose.yaml e .env ainda existem.
+# Tolera Docker parado para não bloquear a remoção.
+[pre-remove]
+db = "docker compose down -v --remove-orphans || true"
+
+[list]
+url = "http://localhost:{{ branch | hash_port }}"
+
+[aliases]
+# Remove recursos Docker de worktrees apagadas sem `wt remove`. Use --apply para remover.
+docker-gc = "uv run --locked python scripts/docker_gc.py {{ args }}"
