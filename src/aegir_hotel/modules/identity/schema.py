@@ -1,6 +1,8 @@
+from collections.abc import Callable
 from typing import Annotated, ClassVar, cast
 
 from pydantic import (
+    AfterValidator,
     BaseModel,
     ConfigDict,
     EmailStr,
@@ -29,13 +31,48 @@ NomeUsuario = Annotated[
     ),
 ]
 
+SENHA_COMPOSITION_RULES: tuple[tuple[str, Callable[[str], bool]], ...] = (
+    ("uppercase", str.isupper),
+    ("lowercase", str.islower),
+    ("digit", str.isdigit),
+    (
+        "symbol",
+        lambda char: not (char.isalpha() or char.isdigit() or char.isspace()),
+    ),
+)
+
+
+def validate_senha_composition(senha: Senha) -> Senha:
+    """Require every character class of the cadastro policy."""
+    value = senha.get_secret_value()
+    missing = tuple(
+        name
+        for name, matches in SENHA_COMPOSITION_RULES
+        if not any(matches(char) for char in value)
+    )
+
+    if missing:
+        raise PydanticCustomError(
+            "senha_fraca",
+            "Senha is missing required character classes.",
+            {"missing": missing},
+        )
+    return senha
+
+
+# Length runs before composition because the validator follows Field.
 SenhaCadastro = Annotated[
     Senha,
     Field(
         min_length=SENHA_MIN_LENGTH,
         max_length=SENHA_MAX_LENGTH,
-        description="Senha de 8 a 128 caracteres, sem restrições de composição.",
+        description=(
+            "Senha de 8 a 128 caracteres, com ao menos uma letra maiúscula, uma "
+            "letra minúscula, um número e um símbolo (caractere que não seja "
+            "letra, número ou espaço)."
+        ),
     ),
+    AfterValidator(validate_senha_composition),
 ]
 
 
@@ -68,7 +105,7 @@ class CadastroUsuario(BaseModel):
                 {
                     "nome": "Ana Souza",
                     "email": "ana@example.com",
-                    "senha": "senha-de-exemplo",
+                    "senha": "Senha-de-exemplo1",
                 }
             ]
         }

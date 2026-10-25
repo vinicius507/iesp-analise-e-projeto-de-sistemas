@@ -48,7 +48,7 @@ def cadastro():
     return {
         "nome": "  Ána  D'Ávila-Sá  ",
         "email": f"Ana-{uuid4()}@example.com",
-        "senha": " á🙂     ",
+        "senha": " Á🙂  b1  ",
     }
 
 
@@ -179,6 +179,7 @@ def test_autenticacao_flow(client, cadastro):
         ("nome", "a" * 126),
         ("senha", "a" * 7),
         ("senha", "a" * 129),
+        ("senha", "abcdefgh"),
     ],
 )
 def test_cadastro_rejects_invalid_data(client, cadastro, field, value):
@@ -189,10 +190,46 @@ def test_cadastro_rejects_invalid_data(client, cadastro, field, value):
     assert client.post("/api/auth/register", json=cadastro).status_code == 422
 
 
-@pytest.mark.parametrize("nome,senha", [("Ana", "a" * 8), ("a" * 125, "a" * 128)])
+@pytest.mark.parametrize("nome,senha", [("Ana", "Abcdef1!"), ("a" * 125, "Ab1!" * 32)])
 def test_cadastro_accepts_limits(client, cadastro, nome, senha):
     cadastro.update(nome=nome, senha=senha)
     assert client.post("/api/auth/register", json=cadastro).status_code == 201
+    assert client.post("/api/auth/login", json=cadastro).status_code == 204
+
+
+def test_cadastro_rejects_senha_fraca(client, cadastro):
+    cadastro["senha"] = "abcdefg1"
+    response = client.post("/api/auth/register", json=cadastro)
+    assert response.status_code == 422
+    assert response.json() == {
+        "detail": [
+            {
+                "loc": ["body", "senha"],
+                "type": "senha_fraca",
+                "msg": "A senha deve conter ao menos uma letra maiúscula e um símbolo.",
+            }
+        ]
+    }
+
+
+def test_usuario_before_senha_policy_still_authenticates(
+    client, cadastro, migrated_database
+):
+    usuario = client.post("/api/auth/register", json=cadastro).json()
+    senha_fraca = "abcdefgh"
+    engine = create_engine(migrated_database)
+    try:
+        with engine.begin() as connection:
+            connection.execute(
+                text("UPDATE usuarios SET senha_hash = :hash WHERE id = :id"),
+                {
+                    "hash": PasswordHash.recommended().hash(senha_fraca),
+                    "id": usuario["id"],
+                },
+            )
+    finally:
+        engine.dispose()
+    cadastro["senha"] = senha_fraca
     assert client.post("/api/auth/login", json=cadastro).status_code == 204
 
 

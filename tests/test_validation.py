@@ -25,7 +25,7 @@ def client():
 
 @pytest.mark.parametrize("route,field", [("register", "nome"), ("login", "senha")])
 def test_missing_field_has_portuguese_message(client, route, field):
-    data = {"nome": "Ana", "email": "ana@example.com", "senha": "abcdefgh"}
+    data = {"nome": "Ana", "email": "ana@example.com", "senha": "Abcdef1!"}
     data.pop(field)
     response = client.post(f"/api/auth/{route}", json=data)
     assert response.status_code == 422
@@ -49,7 +49,7 @@ def test_missing_field_has_portuguese_message(client, route, field):
     ],
 )
 def test_cadastro_translates_type_and_length(client, field, value, code, message):
-    data = {"nome": "Ana", "email": "ana@example.com", "senha": "abcdefgh"}
+    data = {"nome": "Ana", "email": "ana@example.com", "senha": "Abcdef1!"}
     data[field] = value
     response = client.post("/api/auth/register", json=data)
     assert response.status_code == 422
@@ -62,7 +62,7 @@ def test_cadastro_translates_type_and_length(client, field, value, code, message
 def test_invalid_email_has_specific_code(client, route):
     response = client.post(
         f"/api/auth/{route}",
-        json={"nome": "Ana", "email": "ana@", "senha": "abcdefgh"},
+        json={"nome": "Ana", "email": "ana@", "senha": "Abcdef1!"},
     )
     assert response.status_code == 422
     assert response.json() == {
@@ -73,6 +73,30 @@ def test_invalid_email_has_specific_code(client, route):
                 "msg": "Endereço de e-mail inválido.",
             }
         ]
+    }
+
+
+@pytest.mark.parametrize(
+    "senha,message",
+    [
+        ("abcdef1!", "A senha deve conter ao menos uma letra maiúscula."),
+        ("ABCDEF1!", "A senha deve conter ao menos uma letra minúscula."),
+        ("Abcdefg!", "A senha deve conter ao menos um número."),
+        ("Abcdefg1", "A senha deve conter ao menos um símbolo."),
+        ("abcdefg1", "A senha deve conter ao menos uma letra maiúscula e um símbolo."),
+        (
+            "        ",
+            "A senha deve conter ao menos uma letra maiúscula, uma letra minúscula, "
+            "um número e um símbolo.",
+        ),
+    ],
+)
+def test_senha_fraca_lists_missing_requirements(client, senha, message):
+    data = {"nome": "Ana", "email": "ana@example.com", "senha": senha}
+    response = client.post("/api/auth/register", json=data)
+    assert response.status_code == 422
+    assert response.json() == {
+        "detail": [{"loc": ["body", "senha"], "type": "senha_fraca", "msg": message}]
     }
 
 
@@ -117,6 +141,16 @@ def test_invalid_body_does_not_expose_input(client, caplog, route, body, code, m
         ("string_too_short", {"min_length": None}, "Valor inválido."),
         ("too_short", {"min_length": 8, "field_type": "List"}, "Valor inválido."),
         ("too_long", {"max_length": 128}, "Valor inválido."),
+        ("senha_fraca", {}, "Valor inválido."),
+        ("senha_fraca", {"missing": ()}, "Valor inválido."),
+        ("senha_fraca", {"missing": "secret-context"}, "Valor inválido."),
+        ("senha_fraca", {"missing": ("secret-context",)}, "Valor inválido."),
+        ("senha_fraca", {"missing": ("digit", "digit")}, "Valor inválido."),
+        (
+            "senha_fraca",
+            {"missing": ["digit"], "error": "secret-context"},
+            "A senha deve conter ao menos um número.",
+        ),
         (
             "string_too_short",
             {"min_length": 3, "error": "secret-context", "extra": object()},
@@ -238,7 +272,7 @@ def test_autenticacao_preserves_senha_and_email_normalization(client, senha):
 @pytest.mark.parametrize("field", ["email", "senha"])
 @pytest.mark.parametrize("value", [None, [], {}])
 def test_wrong_type_does_not_become_email_format_error(client, route, field, value):
-    data = {"nome": "Ana", "email": "ana@example.com", "senha": "abcdefgh"}
+    data = {"nome": "Ana", "email": "ana@example.com", "senha": "Abcdef1!"}
     data[field] = value
     response = client.post(f"/api/auth/{route}", json=data)
     assert response.status_code == 422
