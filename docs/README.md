@@ -22,6 +22,8 @@ Para preparar o ambiente e contribuir, consulte o [guia de contribuição](../CO
 - [ADR 0009 — Usuário autenticado no access token](adr/0009-usuario-autenticado-no-access-token.md)
 - [ADR 0010 — Objetos de domínio como saída HTTP](adr/0010-objetos-de-dominio-como-saida-http.md)
 - [ADR 0011 — Sessão no access token](adr/0011-sessao-no-access-token.md)
+- [ADR 0012 — Tratamento de exceções declarado nos adaptadores](adr/0012-tratamento-de-excecoes-declarado-nos-adaptadores.md)
+- [ADR 0013 — Estado da aplicação no processo](adr/0013-estado-da-aplicacao-no-processo.md)
 
 Requisitos e casos de uso descrevem o produto planejado. ADRs registram decisões e consequências. Especificações e acompanhamento de tarefas ficam nas [issues](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/issues).
 
