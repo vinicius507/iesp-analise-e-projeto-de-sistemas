@@ -2,7 +2,6 @@ from typing import Annotated
 
 from fastapi import Depends
 
-from aegir_hotel.http.csrf import require_csrf
 from aegir_hotel.http.dependencies import require_json
 from aegir_hotel.http.errors import handles_exception
 from aegir_hotel.http.routing import APIRouter
@@ -34,11 +33,7 @@ TAGS = [
     },
 ]
 
-router = APIRouter(
-    prefix="/api/auth",
-    tags=[tag["name"] for tag in TAGS],
-    dependencies=[Depends(require_csrf)],
-)
+router = APIRouter(prefix="/api/auth", tags=[tag["name"] for tag in TAGS])
 
 
 @router.post(

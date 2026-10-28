@@ -10,4 +10,4 @@ O hash de senha e a emissão e validação de JWTs passam a ser arquivos do mód
 - `tokens.py` permanece técnico e em inglês: `TokensService` emite o par access + refresh e sinaliza falhas com uma exceção técnica.
 - As restrições internas do ADR 0006 continuam, agora como regra de identidade. O serviço de senha não conhece schemas nem a política de cadastro, e ausência de credenciais nunca autentica: o hash fictício ainda é verificado. O serviço de tokens não conhece exceções de domínio, e o autenticador traduz suas falhas para `NaoAutorizado`.
 - Outro módulo que precise de hash de senha ou de tokens terá de depender de identidade ou duplicar o mecanismo. Um segundo consumidor real justificaria nova extração, com contratos desenhados a partir dele.
-- `http/` e `core/` seguem como infraestrutura; a parte do ADR 0006 sobre erros de domínio, CSRF e `RequireJSON` continua válida.
+- `http/` e `core/` seguem como infraestrutura; a parte do ADR 0006 sobre erros de domínio e `RequireJSON` continua válida.

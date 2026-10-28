@@ -12,7 +12,6 @@ from starlette.requests import Request
 from starlette.responses import Response
 from starlette.routing import compile_path
 
-from aegir_hotel.http.csrf import CSRF_HEADER, SAFE_METHODS, require_csrf
 from aegir_hotel.http.errors import ErrorResponse, HandledException, declared_exceptions
 from aegir_hotel.http.validation import ValidationErrorResponse
 
@@ -37,19 +36,6 @@ def _calls(dependant: Dependant) -> Iterator[Callable[..., Any]]:
         yield dependant.call
     for dependency in dependant.dependencies:
         yield from _calls(dependency)
-
-
-def _is_write(methods: set[str] | list[str] | None) -> bool:
-    return bool({method.upper() for method in methods or ["GET"]} - SAFE_METHODS)
-
-
-def _with_csrf_header(openapi_extra: dict[str, Any] | None) -> dict[str, Any]:
-    openapi_extra = dict(openapi_extra or {})
-    openapi_extra["parameters"] = [
-        *openapi_extra.get("parameters", []),
-        dict(CSRF_HEADER),
-    ]
-    return openapi_extra
 
 
 def _declarations(calls: Sequence[Callable[..., Any]]) -> list[HandledException]:
@@ -126,20 +112,12 @@ class DocumentedRoute(routing.APIRoute):
         path: str,
         endpoint: Callable[..., Any],
         *,
-        methods: set[str] | list[str] | None = None,
         dependencies: Sequence[params.Depends] | None = None,
         responses: dict[int | str, dict[str, Any]] | None = None,
-        openapi_extra: dict[str, Any] | None = None,
         **kwargs: Any,
     ) -> None:
         dependants = _dependants(path, endpoint, dependencies)
         calls = [call for dependant in dependants for call in _calls(dependant)]
-
-        if not _is_write(methods):
-            calls = [call for call in calls if call is not require_csrf]
-
-        if require_csrf in calls:
-            openapi_extra = _with_csrf_header(openapi_extra)
 
         declarations = _declarations(calls)
         self._statuses: dict[type[Exception], int] = {
@@ -149,10 +127,8 @@ class DocumentedRoute(routing.APIRoute):
         super().__init__(
             path,
             endpoint,
-            methods=methods,
             dependencies=dependencies,
             responses=_responses(declarations, dependants, responses),
-            openapi_extra=openapi_extra,
             **kwargs,
         )
 

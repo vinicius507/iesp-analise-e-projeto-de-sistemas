@@ -15,11 +15,7 @@ def client(make_app):
         database_url="postgresql+psycopg://test:test@localhost:1/test",
         _env_file=None,
     )
-    with TestClient(
-        make_app(settings),
-        base_url="http://localhost:8000",
-        headers={"Origin": "http://localhost:8000", "X-CSRF-Protection": "1"},
-    ) as client:
+    with TestClient(make_app(settings), base_url="http://localhost:8000") as client:
         yield client
 
 

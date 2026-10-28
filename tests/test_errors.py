@@ -6,7 +6,6 @@ from fastapi.routing import APIRoute, iter_route_contexts
 from fastapi.testclient import TestClient
 
 from aegir_hotel.core.config import Settings
-from aegir_hotel.http.csrf import SAFE_METHODS, require_csrf
 from aegir_hotel.http.errors import declared_exceptions, handles_exception
 from aegir_hotel.http.routing import APIRouter, DocumentedRoute
 
@@ -58,21 +57,10 @@ def make_probes() -> APIRouter:
     def described() -> None:
         raise SoldOutError
 
-    protected = APIRouter(prefix="/csrf", dependencies=[Depends(require_csrf)])
-
-    @protected.get("/read")
-    def read() -> None:
-        return None
-
-    @protected.post("/write", status_code=204)
-    def write() -> None:
-        return None
-
     @router.get("/query")
     def query(page: int) -> None:
         return None
 
-    router.include_router(protected)
     return router
 
 
@@ -84,11 +72,7 @@ def client(make_app):
     )
     app = make_app(settings)
     app.include_router(make_probes())
-    with TestClient(
-        app,
-        base_url="http://localhost:8000",
-        headers={"Origin": "http://localhost:8000", "X-CSRF-Protection": "1"},
-    ) as client:
+    with TestClient(app, base_url="http://localhost:8000") as client:
         yield client
 
 
@@ -118,9 +102,6 @@ def test_app_routes_follow_exception_conventions(make_app):
         for method in route.methods:
             documented = paths[route.path][method.lower()]["responses"]
             for call in calls(route.dependant):
-                # CSRF reaches reads through the router, but only rejects writes.
-                if call is require_csrf and method in SAFE_METHODS:
-                    continue
                 for declaration in declared_exceptions(call):
                     statuses.setdefault(declaration.exception, set()).add(
                         declaration.status_code
@@ -191,27 +172,6 @@ def test_exceptions_with_same_status_are_distinct_examples(client):
             "value": {"detail": "Recurso esgotado."},
         },
     }
-
-
-def test_csrf_is_handled_and_documented_only_on_writes(client):
-    assert client.get("/probe/csrf/read", headers={"Origin": "null"}).status_code == 200
-    response = client.post("/probe/csrf/write", headers={"X-CSRF-Protection": "0"})
-    assert response.status_code == 403
-    assert response.json() == {"detail": "Verificação CSRF inválida."}
-    schema = client.get("/openapi.json").json()["paths"]
-    read, write = schema["/probe/csrf/read"]["get"], schema["/probe/csrf/write"]["post"]
-    assert "parameters" not in read
-    assert "403" not in read["responses"]
-    assert write["parameters"] == [
-        {
-            "name": "X-CSRF-Protection",
-            "in": "header",
-            "required": True,
-            "description": "Proteção contra CSRF. Envie sempre o valor `1`.",
-            "schema": {"type": "string", "enum": ["1"], "default": "1"},
-        }
-    ]
-    assert write["responses"]["403"]["description"] == "Verificação CSRF inválida."
 
 
 def test_validation_is_documented_only_with_input(client):

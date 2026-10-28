@@ -25,11 +25,6 @@ A autenticação emite a sessão em cookies `HttpOnly`, restritos ao caminho
 renovação. O servidor emite e remove os cookies; o cliente não os lê nem os
 preenche. O navegador os envia automaticamente, inclusive pelo "Try it out".
 
-## CSRF
-
-Toda escrita exige o header `X-CSRF-Protection: 1` e um `Origin` (ou, na
-ausência dele, um `Referer`) igual à origem da API. Leituras não são verificadas.
-
 ## Corpo das requisições
 
 Operações com corpo exigem `Content-Type: application/json`.

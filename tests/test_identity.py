@@ -13,7 +13,6 @@ from aegir_hotel.core.config import Settings
 
 pytestmark = pytest.mark.integration
 ORIGIN = "http://localhost:8000"
-HEADERS = {"Origin": ORIGIN, "X-CSRF-Protection": "1"}
 MISSING = object()
 
 
@@ -42,7 +41,7 @@ def settings(migrated_database):
 
 @pytest.fixture
 def client(make_app, settings):
-    with TestClient(make_app(settings), base_url=ORIGIN, headers=HEADERS) as client:
+    with TestClient(make_app(settings), base_url=ORIGIN) as client:
         yield client
 
 
@@ -55,46 +54,9 @@ def cadastro():
     }
 
 
-@pytest.mark.parametrize("route", ["register", "login", "refresh", "logout"])
-@pytest.mark.parametrize(
-    "headers",
-    [
-        {},
-        {"Origin": ORIGIN},
-        {"X-CSRF-Protection": "1"},
-        {"Origin": "https://external.example", "X-CSRF-Protection": "1"},
-        {"Origin": ORIGIN + ".external.example", "X-CSRF-Protection": "1"},
-        {"Origin": "null", "Referer": ORIGIN + "/", "X-CSRF-Protection": "1"},
-        {"Origin": "http://localhost:8001", "X-CSRF-Protection": "1"},
-    ],
-)
-def test_writes_require_csrf(client, cadastro, route, headers):
-    client.headers.clear()
-    response = client.post(f"/api/auth/{route}", json=cadastro, headers=headers)
-    assert response.status_code == 403
-
-
 @pytest.mark.parametrize("route", ["register", "login"])
 def test_body_requires_json(client, cadastro, route):
     assert client.post(f"/api/auth/{route}", data=cadastro).status_code == 415
-
-
-@pytest.mark.parametrize("route", ["register", "login"])
-def test_csrf_takes_precedence_over_body_format(client, cadastro, route):
-    client.headers.clear()
-    response = client.post(f"/api/auth/{route}", data=cadastro)
-    assert response.status_code == 403
-    assert response.json() == {"detail": "Verificação CSRF inválida."}
-
-
-def test_referer_allows_cadastro(client, cadastro):
-    client.headers.clear()
-    response = client.post(
-        "/api/auth/register",
-        json=cadastro,
-        headers={"Referer": ORIGIN + "/cadastro?test=1", "X-CSRF-Protection": "1"},
-    )
-    assert response.status_code == 201
 
 
 @pytest.mark.parametrize("origin", ["https://localhost:8000", "HTTPS://localhost:8000"])
@@ -105,11 +67,7 @@ def test_cookies_https(make_app, migrated_database, cadastro, origin):
         auth_allow_local_http=False,
         _env_file=None,
     )
-    with TestClient(
-        make_app(settings),
-        base_url=origin,
-        headers={"Origin": origin, "X-CSRF-Protection": "1"},
-    ) as client:
+    with TestClient(make_app(settings), base_url=origin) as client:
         client.post("/api/auth/register", json=cadastro)
         response = client.post("/api/auth/login", json=cadastro)
         assert response.status_code == 204
@@ -365,7 +323,7 @@ def test_other_modules_depend_on_sessao(make_app, settings, cadastro):
 
     app = make_app(settings)
     app.include_router(router)
-    with TestClient(app, base_url=ORIGIN, headers=HEADERS) as client:
+    with TestClient(app, base_url=ORIGIN) as client:
         usuario = client.post("/api/auth/register", json=cadastro).json()
         client.post("/api/auth/login", json=cadastro)
         access = client.cookies["access_token"]

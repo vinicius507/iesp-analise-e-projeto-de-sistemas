@@ -127,8 +127,8 @@ A documentação OpenAPI, publicada em `/docs` e `/redoc`, é gerada das própri
 rotas. Ao criar uma rota:
 
 1. Use o `APIRouter` de `aegir_hotel.http.routing`, não o do FastAPI. Ele trata
-   e documenta as exceções declaradas, o 422 de validação e o header de CSRF
-   das escritas. Dependências comuns ficam no router do módulo: as passadas em
+   e documenta as exceções declaradas e o 422 de validação. Dependências comuns
+   ficam no router do módulo: as passadas em
    `app.include_router(..., dependencies=...)` não são tratadas.
 2. Declare `summary` e `description` em português, com os termos do
    [glossário](GLOSSARY.md). O `operationId` é o nome da função da rota, que

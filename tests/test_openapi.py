@@ -84,7 +84,7 @@ def test_authentication_uses_cookie_security_schemes(schema):
 def test_info_uses_package_version_and_describes_the_api(schema):
     assert schema["info"]["version"] == version("aegir-hotel")
     description = schema["info"]["description"]
-    for topic in ("HttpOnly", "X-CSRF-Protection", "application/json", "detail"):
+    for topic in ("HttpOnly", "application/json", "detail"):
         assert topic in description
 
 
