@@ -43,8 +43,9 @@ class Settings(BaseSettings):
             or url.fragment
         ):
             raise ValueError("AUTH_ORIGIN must contain only scheme, host and port.")
-        # Reading the port also rejects invalid values.
+
         _ = url.port
+
         if url.scheme == "http" and not (
             self.auth_allow_local_http
             and url.hostname in {"localhost", "127.0.0.1", "::1"}

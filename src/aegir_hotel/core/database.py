@@ -33,8 +33,8 @@ def create_engine(settings: Settings):
 
 @cache
 def get_engine() -> AsyncEngine:
-    # Settings is not hashable, so the engine reads it instead of depending on it.
     settings = get_settings()
+
     return create_engine(settings)
 
 
