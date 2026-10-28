@@ -1,25 +1,16 @@
 from collections.abc import AsyncGenerator
 from functools import cache
-from typing import Annotated, ClassVar
+from typing import Annotated
 
 from fastapi import Depends
-from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
-from sqlmodel import MetaData, SQLModel
-from sqlmodel.ext.asyncio.session import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
+from sqlalchemy.orm import DeclarativeBase
 
 from aegir_hotel.core.config import Settings, get_settings
 
 
-class Base(SQLModel):
-    metadata: ClassVar[MetaData] = MetaData(  # pyright: ignore[reportIncompatibleVariableOverride]
-        naming_convention={
-            "ix": "ix_%(table_name)s_%(column_0_name)s",
-            "uq": "uq_%(table_name)s_%(column_0_name)s",
-            "ck": "ck_%(table_name)s_%(constraint_name)s",
-            "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
-            "pk": "pk_%(table_name)s",
-        }
-    )
+class Base(DeclarativeBase):
+    """Base of the generated tables; the schema comes from the SQL migrations."""
 
 
 def create_engine(settings: Settings):
@@ -27,7 +18,7 @@ def create_engine(settings: Settings):
         settings.database_url.encoded_string(),
         pool_pre_ping=True,
         hide_parameters=True,
-        connect_args={"connect_timeout": 3},
+        connect_args={"connect_timeout": 3, "options": "-c timezone=UTC"},
     )
 
 

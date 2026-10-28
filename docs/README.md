@@ -13,7 +13,7 @@ Para preparar o ambiente e contribuir, consulte o [guia de contribuição](../CO
 
 - [ADR 0001 — JWTs sem estado de sessões](adr/0001-autenticacao-jwt-stateless.md)
 - [ADR 0002 — Autenticação exclusiva por cookies](adr/0002-autenticacao-exclusiva-por-cookies.md)
-- [ADR 0003 — SQLModel na persistência assíncrona](adr/0003-sqlmodel-na-persistencia-assincrona.md)
+- [ADR 0003 — SQLModel na persistência assíncrona](adr/0003-sqlmodel-na-persistencia-assincrona.md) (substituído pelo 0014)
 - [ADR 0004 — Composição por dependências de classe](adr/0004-composicao-por-dependencias-de-classe.md)
 - [ADR 0005 — Fronteiras modulares e transações](adr/0005-fronteiras-modulares-e-transacoes.md)
 - [ADR 0006 — Fronteiras de domínio, segurança e HTTP](adr/0006-fronteiras-de-dominio-seguranca-e-http.md)
@@ -24,6 +24,7 @@ Para preparar o ambiente e contribuir, consulte o [guia de contribuição](../CO
 - [ADR 0011 — Sessão no access token](adr/0011-sessao-no-access-token.md)
 - [ADR 0012 — Tratamento de exceções declarado nos adaptadores](adr/0012-tratamento-de-excecoes-declarado-nos-adaptadores.md)
 - [ADR 0013 — Estado da aplicação no processo](adr/0013-estado-da-aplicacao-no-processo.md)
+- [ADR 0014 — Migrations em SQL puro e tabelas geradas](adr/0014-migrations-em-sql-e-tabelas-geradas.md)
 
 Requisitos e casos de uso descrevem o produto planejado. ADRs registram decisões e consequências. Especificações e acompanhamento de tarefas ficam nas [issues](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/issues).
 

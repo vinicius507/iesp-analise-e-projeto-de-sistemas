@@ -4,7 +4,7 @@ Escrevemos o código em inglês e reservamos o português para os termos de dom�
 
 ## Regra
 
-- **Termos de domínio** são os do [glossário](../../GLOSSARY.md) e as operações dos [casos de uso](../02-CASOS-DE-USO.md). Formam a raiz dos identificadores nos arquivos de domínio de `modules/<módulo>/` (`domain`, `errors`, `models`, `repository`, `service`, `schema`, `senhas`): entidades, atributos, exceções e métodos de services e repositories. Sufixos técnicos ficam em inglês, como em `UsuariosRepository`, `IdentidadeService` e `UsuarioEntity`.
+- **Termos de domínio** são os do [glossário](../../GLOSSARY.md) e as operações dos [casos de uso](../02-CASOS-DE-USO.md). Formam a raiz dos identificadores nos arquivos de domínio de `modules/<módulo>/` (`domain`, `errors`, `repository`, `service`, `schema`, `senhas`): entidades, atributos, exceções e métodos de services e repositories. Sufixos técnicos ficam em inglês, como em `UsuariosRepository` e `IdentidadeService`.
 - **Adaptadores** de `modules/` (`router`, `dependencies`, `cookies`), **mecanismos técnicos** de `modules/` (`tokens`) e **infraestrutura** (`core/`, `http/`) ficam em inglês; apenas referenciam tipos de domínio.
 - **Variáveis locais e helpers** ficam em inglês, exceto quando nomeiam um conceito de domínio, como `usuario_id`.
 - **Textos user-facing** ficam em português: corpo das respostas HTTP (mensagens de `DomainError`, validação, health) e documentação OpenAPI (tags, descrições e nomes de rotas).

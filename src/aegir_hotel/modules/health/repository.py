@@ -1,8 +1,8 @@
 import asyncio
 
+from sqlalchemy import literal, select
 from sqlalchemy.exc import SQLAlchemyError
-from sqlmodel import literal_column, select
-from sqlmodel.ext.asyncio.session import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from aegir_hotel.core.config import AppSettings
 from aegir_hotel.core.database import DatabaseSession
@@ -17,6 +17,6 @@ class HealthRepository:
     async def check_database(self) -> None:
         try:
             async with asyncio.timeout(self._timeout):
-                _ = await self._session.exec(select(literal_column("1")))
+                _ = await self._session.execute(select(literal(1)))
         except (SQLAlchemyError, TimeoutError, OSError) as exc:
             raise DatabaseUnavailableError("Database is unreachable.") from exc

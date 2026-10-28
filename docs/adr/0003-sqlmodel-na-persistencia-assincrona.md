@@ -1,5 +1,7 @@
 # SQLModel sobre a infraestrutura assíncrona existente
 
+> **Nota:** substituído pelo [ADR 0014](0014-migrations-em-sql-e-tabelas-geradas.md). O SQLModel saiu do projeto; o schema é definido por migrations em SQL e as classes de tabela são geradas por introspecção.
+
 Adotamos SQLModel como API preferencial de modelos e consultas, preservando SQLAlchemy para engine, fábrica de sessões, exceções e integração com Alembic. A decisão, implementada na infraestrutura pelo commit [680d93b](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/commit/680d93b), não troca PostgreSQL/Psycopg nem unifica modelos persistidos com contratos HTTP: DTOs continuam separados para não expor automaticamente campos do banco.
 
 ## Trade-off e consequências

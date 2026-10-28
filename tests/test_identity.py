@@ -1,6 +1,6 @@
 import subprocess
 from datetime import UTC, datetime, timedelta
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import jwt
 import pytest
@@ -226,6 +226,17 @@ def test_unknown_account_verifies_senha_without_authenticating(
         assert client.get("/api/auth/me").status_code == 401
     finally:
         client.app.dependency_overrides.pop(SenhaService)
+
+
+def test_cadastro_gets_uuidv7_and_utc_instants_from_database(client, cadastro):
+    usuario = client.post("/api/auth/register", json=cadastro).json()
+    assert UUID(usuario["id"]).version == 7
+    client.post("/api/auth/login", json=cadastro)
+    sessao = client.get("/api/auth/me").json()
+    for value in (usuario, sessao["usuario"]):
+        criado_em = datetime.fromisoformat(value["criado_em"])
+        assert criado_em.utcoffset() == timedelta(0)
+        assert datetime.fromisoformat(value["atualizado_em"]) == criado_em
 
 
 def test_email_normalized_on_autenticacao_and_conflict(client, cadastro):
@@ -484,7 +495,7 @@ def test_persisted_hash_and_postgresql_constraints(client, cadastro, migrated_da
             )
             assert cadastro["senha"] not in str(row)
             assert row["nome"] == usuario["nome"]
-            assert row["criado_em"].utcoffset() == timedelta(0)
+            assert row["criado_em"] == datetime.fromisoformat(usuario["criado_em"])
         for nome, error in ((None, IntegrityError), ("a" * 126, DataError)):
             with pytest.raises(error), engine.begin() as connection:
                 connection.execute(

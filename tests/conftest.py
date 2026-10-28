@@ -1,4 +1,6 @@
 import pytest
+from sqlalchemy import create_engine as create_sync_engine
+from sqlalchemy import text
 from testcontainers.community.postgres import PostgresContainer
 
 from aegir_hotel.app import create_app
@@ -47,4 +49,17 @@ def database_url():
     except Exception as exc:
         pytest.fail(f"Integration tests require a running Docker: {exc}", pytrace=False)
     with PostgresContainer("postgres:18", driver="psycopg") as postgres:
-        yield postgres.get_connection_url()
+        url = postgres.get_connection_url()
+        # A non-UTC default proves the engine, not the image, sets the timezone.
+        engine = create_sync_engine(url)
+        try:
+            with engine.begin() as connection:
+                connection.execute(
+                    text(
+                        f'ALTER DATABASE "{postgres.dbname}" '
+                        "SET timezone TO 'America/Sao_Paulo'"
+                    )
+                )
+        finally:
+            engine.dispose()
+        yield url

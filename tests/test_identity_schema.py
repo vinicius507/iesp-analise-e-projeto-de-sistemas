@@ -4,8 +4,6 @@ from uuid import uuid7
 import pytest
 from fastapi import FastAPI
 from pydantic import ValidationError
-from sqlalchemy.dialects import postgresql
-from sqlalchemy.schema import CreateIndex, CreateTable
 
 from aegir_hotel.core.errors import InvalidInput
 from aegir_hotel.modules.identity.domain import (
@@ -15,7 +13,6 @@ from aegir_hotel.modules.identity.domain import (
     Usuario,
     UsuarioComCredenciais,
 )
-from aegir_hotel.modules.identity.models import UsuarioEntity
 from aegir_hotel.modules.identity.schema import AutenticacaoUsuario, CadastroUsuario
 
 
@@ -145,18 +142,3 @@ def test_openapi_documents_limits_and_secret():
     for field in (senha, login):
         assert field["format"] == "password"
         assert field["writeOnly"] is True
-
-
-def test_entity_defines_persistence_constraints():
-    table = UsuarioEntity.__table__
-    ddl = str(CreateTable(table).compile(dialect=postgresql.dialect()))
-    assert "nome VARCHAR(125) NOT NULL" in ddl
-    assert "CHECK" not in ddl
-    assert not table.c.senha_hash.nullable
-    assert not table.c.senha_hash.unique
-    assert table.c.criado_em.type.timezone
-    assert table.c.atualizado_em.type.timezone
-    index = next(iter(table.indexes))
-    sql = str(CreateIndex(index).compile(dialect=postgresql.dialect()))
-    assert "UNIQUE INDEX" in sql
-    assert "lower(email)" in sql

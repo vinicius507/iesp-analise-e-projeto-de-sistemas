@@ -1,4 +1,4 @@
-.PHONY: setup dev db-up db-down migration migrate downgrade migration-status lint format check test test-unit
+.PHONY: setup dev db-up db-down db-reset migration migrate downgrade migration-status schema lint format check test test-unit
 
 setup:
 	uv sync --locked
@@ -13,9 +13,20 @@ db-up:
 db-down:
 	docker compose down
 
+db-reset:
+	docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"'
+	uv run --locked alembic upgrade head
+
+VERSIONS := migrations/versions
+
 migration:
+	@test -n "$(name)" || (echo 'Informe name="nome_da_migration".' >&2; exit 1)
 	@test -n "$(message)" || (echo 'Informe message="descrição".' >&2; exit 1)
-	uv run --locked alembic revision --autogenerate -m "$(message)"
+	@rev=$$(ls $(VERSIONS) | awk -F_ -v name="$(name)" \
+		'/^[0-9]{4}_/ { n = $$1 + 0 } END { printf "%04d_%s", n + 1, name }'); \
+	uv run --locked alembic revision --rev-id "$$rev" -m "$(message)" && \
+	uv run --locked ruff format --quiet "$(VERSIONS)/$$rev.py" && \
+	touch "$(VERSIONS)/$$rev.up.sql" "$(VERSIONS)/$$rev.down.sql"
 
 migrate:
 	uv run --locked alembic upgrade head
@@ -27,6 +38,9 @@ downgrade:
 migration-status:
 	uv run --locked alembic current
 	uv run --locked alembic heads
+
+schema:
+	uv run --locked python scripts/generate_tables.py
 
 lint:
 	uv run --locked ruff check .

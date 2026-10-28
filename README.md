@@ -11,7 +11,8 @@ atendimento com apoio de IA e transferência para recepcionistas.
 
 - Python 3.15 e FastAPI.
 - Pydantic e Pydantic Settings para validação e configuração.
-- PostgreSQL 18, SQLModel, Psycopg 3 e Alembic para persistência e migrations.
+- PostgreSQL 18, SQLAlchemy 2, Psycopg 3 e Alembic para persistência e
+  migrations em SQL puro.
 - `uv` para dependências; Ruff, pytest e Testcontainers para qualidade e
   testes.
 - Docker Compose para o banco de desenvolvimento.

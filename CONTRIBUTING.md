@@ -60,6 +60,55 @@
 Para encerrar, use `Ctrl+C` no terminal da API e `make db-down` para parar o
 banco, preservando seu volume.
 
+## Migrations e tabelas
+
+O schema é definido somente pelas migrations, escritas em SQL e versionadas
+pelo Alembic; as classes de tabela usadas nas consultas são geradas a partir
+do banco migrado. Consulte o [ADR 0014](docs/adr/0014-migrations-em-sql-e-tabelas-geradas.md).
+
+1. Crie a revisão:
+
+   ```sh
+   make migration name=reservas message="Criar reservas."
+   ```
+
+   Em `migrations/versions/`, o alvo gera `NNNN_reservas.py`, que apenas
+   executa os arquivos irmãos, e os vazios `NNNN_reservas.up.sql` e
+   `NNNN_reservas.down.sql`.
+
+2. Escreva o SQL do upgrade e do downgrade. O downgrade é obrigatório. O SQL
+   passa por `text()`: escape `:nome` dentro de literais (`::tipo` não é
+   afetado). Comandos que não rodam em transação, como
+   `CREATE INDEX CONCURRENTLY`, ficam num `.sql` próprio, executado na revisão
+   dentro de `with op.get_context().autocommit_block():`.
+
+3. Aplique com `make migrate` e confira com `make downgrade revision=-1` e um
+   novo `make migrate`. `uv run --locked alembic upgrade head --sql` mostra o
+   SQL sem aplicá-lo.
+
+4. Regenere as tabelas com `make schema` e commite `src/aegir_hotel/core/tables.py`
+   junto com a migration. Por padrão, o alvo sobe um PostgreSQL efêmero com as
+   migrations do working tree, como os testes; `make schema DATABASE_URL=...`
+   introspecta outro banco. Nunca edite o arquivo gerado: os testes falham se
+   ele divergir do `head`.
+
+Nos repositories, consulte as classes geradas com SQLAlchemy 2 e devolva
+objetos de domínio:
+
+- padrão: `select(Tabela)` + `scalars()` e
+  `Dominio.model_validate(obj, from_attributes=True)`;
+- projeções pequenas e agregações (`count`, `exists`): desempacote a tupla
+  (`id, email = row`), pois `row.atributo` não é tipado;
+- projeção validada direto para o domínio só quando trazer a linha inteira for
+  caro de verdade.
+
+Todo `UPDATE` define `atualizado_em = func.now()`; não há trigger.
+
+A migration `init` pode ser reescrita enquanto não houver banco que não possa
+ser recriado. Quando ela mudar, ou se o banco local ainda estiver na revisão
+antiga `0001_usuarios`, recrie o schema local com `make db-reset`, que apaga o
+schema `public` do banco do Compose e aplica todas as migrations.
+
 ## Worktrees com worktrunk
 
 O [worktrunk](https://worktrunk.dev) (`wt`) permite trabalhar em várias
@@ -96,6 +145,7 @@ recursos Docker órfãos. Liste-os com `wt docker-gc` e remova-os com
 | Comando          | Finalidade                                       |
 | ---------------- | ------------------------------------------------ |
 | `make check`     | Verificar lint e formatação sem alterar arquivos |
+| `make schema`    | Regenerar as classes de tabela                   |
 | `make lint`      | Verificar apenas lint                            |
 | `make format`    | Aplicar formatação                               |
 | `make test`      | Executar toda a suíte                            |
@@ -103,7 +153,9 @@ recursos Docker órfãos. Liste-os com `wt docker-gc` e remova-os com
 
 `make check` não executa testes nem verificação de tipos. Testes de integração
 exigem Docker e usam PostgreSQL 18 via Testcontainers, separado do banco do
-Compose. O CI executa `make check` e `make test`.
+Compose. O CI executa `make check` e `make test`; os testes de migrations
+executam upgrade, downgrade até a base e upgrade de novo e comparam o arquivo
+de tabelas regenerado com o commitado.
 
 A verificação de tipos é opcional e exige `basedpyright` instalado. Ela cobre o
 recorte de identidade, usando os stubs locais de PyJWT em `typings/`:
@@ -111,6 +163,7 @@ recorte de identidade, usando os stubs locais de PyJWT em `typings/`:
 ```sh
 basedpyright src/aegir_hotel/app.py src/aegir_hotel/core/config.py \
   src/aegir_hotel/core/errors.py src/aegir_hotel/core/transactions.py \
+  src/aegir_hotel/core/database.py src/aegir_hotel/core/tables.py \
   src/aegir_hotel/modules/identity src/aegir_hotel/http
 ```
 

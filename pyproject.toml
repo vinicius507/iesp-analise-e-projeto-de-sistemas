@@ -16,7 +16,6 @@ dependencies = [
   "pydantic-settings>=2.16.0",
   "pyjwt>=2.15.1",
   "sqlalchemy[asyncio]>=2.0",
-  "sqlmodel>=0.0.48",
 ]
 
 [build-system]
@@ -30,6 +29,7 @@ dev = [
   "pytest>=9.1.1",
   "pytest-asyncio>=1.4.0",
   "ruff>=0.17.1",
+  "sqlacodegen==4.0.4",
   "testcontainers[postgres]>=4.15.0",
 ]
 
