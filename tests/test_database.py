@@ -11,11 +11,9 @@ from alembic.autogenerate import (
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from alembic.script import ScriptDirectory
-from fastapi import Request
 from sqlalchemy.orm import registry
 from sqlmodel import CheckConstraint, Field, MetaData, select
 
-from aegir_hotel.app import create_app
 from aegir_hotel.core.config import Settings
 from aegir_hotel.core.database import Base, create_engine, get_session
 
@@ -71,28 +69,23 @@ async def test_async_session_persists_only_with_explicit_commit(
 ):
     settings = Settings(database_url=database_url, _env_file=None)
     engine = create_engine(settings)
-    app = create_app(settings)
     session_context = asynccontextmanager(get_session)
-    request = Request({"type": "http", "app": app})
     try:
         async with engine.begin() as connection:
             await connection.run_sync(probe_model.metadata.create_all)
-        async with app.router.lifespan_context(app):
-            async with session_context(request) as session:
-                probe = probe_model(name="test", value=7)
-                session.add(probe)
-                await session.flush()
-                if commit:
-                    await session.commit()
-                    assert probe.value == 7
-                result = await session.exec(select(probe_model))
-                assert result.one().name == "test"
+        async with session_context(engine) as session:
+            probe = probe_model(name="test", value=7)
+            session.add(probe)
+            await session.flush()
+            if commit:
+                await session.commit()
+                assert probe.value == 7
+            result = await session.exec(select(probe_model))
+            assert result.one().name == "test"
 
-            async with session_context(request) as session:
-                result = await session.exec(select(probe_model))
-                assert [row.name for row in result.all()] == (
-                    ["test"] if commit else []
-                )
+        async with session_context(engine) as session:
+            result = await session.exec(select(probe_model))
+            assert [row.name for row in result.all()] == (["test"] if commit else [])
     finally:
         async with engine.begin() as connection:
             await connection.run_sync(probe_model.metadata.drop_all)

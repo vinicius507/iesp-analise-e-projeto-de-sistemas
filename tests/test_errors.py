@@ -5,7 +5,6 @@ from fastapi import Depends
 from fastapi.routing import APIRoute, iter_route_contexts
 from fastapi.testclient import TestClient
 
-from aegir_hotel.app import create_app
 from aegir_hotel.core.config import Settings
 from aegir_hotel.http.csrf import SAFE_METHODS, require_csrf
 from aegir_hotel.http.errors import declared_exceptions, handles_exception
@@ -78,12 +77,12 @@ def make_probes() -> APIRouter:
 
 
 @pytest.fixture
-def client():
+def client(make_app):
     settings = Settings(
         database_url="postgresql+psycopg://test:test@localhost:1/test",
         _env_file=None,
     )
-    app = create_app(settings)
+    app = make_app(settings)
     app.include_router(make_probes())
     with TestClient(
         app,
@@ -99,8 +98,8 @@ def calls(dependant):
         yield from calls(dependency)
 
 
-def test_app_routes_follow_exception_conventions():
-    app = create_app(
+def test_app_routes_follow_exception_conventions(make_app):
+    app = make_app(
         Settings(
             database_url="postgresql+psycopg://test:test@localhost:1/test",
             _env_file=None,

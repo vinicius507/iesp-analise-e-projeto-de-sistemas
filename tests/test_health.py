@@ -5,7 +5,6 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.exc import OperationalError
 
-from aegir_hotel.app import create_app
 from aegir_hotel.core.config import Settings
 from aegir_hotel.core.database import get_session
 from aegir_hotel.modules.health.errors import DatabaseUnavailableError
@@ -18,7 +17,7 @@ def settings(url="postgresql+psycopg://user:secret@localhost/db"):
 
 
 @pytest.mark.parametrize("available", [True, False])
-def test_health_contract(available):
+def test_health_contract(make_app, available):
     session = AsyncMock()
     if not available:
         session.exec.side_effect = OperationalError("SELECT 1", {}, Exception("secret"))
@@ -26,7 +25,7 @@ def test_health_contract(available):
     async def override_session():
         yield session
 
-    app = create_app(settings())
+    app = make_app(settings())
     app.dependency_overrides[get_session] = override_session
     with TestClient(app) as client:
         response = client.get("/health")
@@ -84,13 +83,13 @@ async def test_service_does_not_hide_programming_errors():
 
 
 @pytest.mark.parametrize("dependency", [HealthRepository, HealthService])
-def test_class_dependency_override(dependency):
+def test_class_dependency_override(make_app, dependency):
     from aegir_hotel.modules.health.schemas import HealthOk
 
     replacement = AsyncMock(spec=dependency)
     if dependency is HealthService:
         replacement.check_health.return_value = HealthOk()
-    app = create_app(settings())
+    app = make_app(settings())
     app.dependency_overrides[dependency] = lambda: replacement
     with TestClient(app) as client:
         assert client.get("/health").json() == {"status": "ok"}
@@ -103,20 +102,20 @@ def test_class_dependency_override(dependency):
 
 
 @pytest.mark.integration
-def test_health_with_postgres(database_url):
-    with TestClient(create_app(settings(database_url))) as client:
+def test_health_with_postgres(make_app, database_url):
+    with TestClient(make_app(settings(database_url))) as client:
         response = client.get("/health")
         assert response.status_code == 200
         assert response.json() == {"status": "ok"}
 
 
 @pytest.mark.integration
-def test_health_without_database(database_url):
+def test_health_without_database(make_app, database_url):
     from sqlalchemy.engine import make_url
 
     url = make_url(database_url).set(database="missing_database")
     with TestClient(
-        create_app(settings(url.render_as_string(hide_password=False)))
+        make_app(settings(url.render_as_string(hide_password=False)))
     ) as client:
         response = client.get("/health")
         assert response.status_code == 503
