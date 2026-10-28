@@ -9,10 +9,8 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from aegir_hotel.core.config import Settings
 from aegir_hotel.core.database import create_engine
 from aegir_hotel.http.validation import register_validation_handler
-from aegir_hotel.modules.health.router import TAG as HEALTH_TAG
-from aegir_hotel.modules.health.router import router
-from aegir_hotel.modules.identity.router import TAG as IDENTITY_TAG
-from aegir_hotel.modules.identity.router import router as identity_router
+from aegir_hotel.modules.health import router as health
+from aegir_hotel.modules.identity import router as identity
 from aegir_hotel.modules.identity.senhas import SenhaService
 
 DESCRIPTION = """
@@ -48,16 +46,7 @@ Para documentar novas rotas, siga o
 [guia de contribuição](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/blob/develop/CONTRIBUTING.md#documentação-da-api).
 """
 
-TAGS = [
-    {
-        "name": IDENTITY_TAG,
-        "description": "Cadastro, autenticação e sessão de usuários.",
-    },
-    {
-        "name": HEALTH_TAG,
-        "description": "Disponibilidade da aplicação e de suas dependências.",
-    },
-]
+TAGS = [*identity.TAGS, *health.TAGS]
 
 
 def operation_id(route: APIRoute) -> str:
@@ -92,6 +81,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     register_validation_handler(app)
-    app.include_router(router)
-    app.include_router(identity_router)
+    app.include_router(health.router)
+    app.include_router(identity.router)
     return app

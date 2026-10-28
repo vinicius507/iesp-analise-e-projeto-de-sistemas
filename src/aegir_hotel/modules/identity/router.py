@@ -27,11 +27,16 @@ SESSAO_EXAMPLE = {
     "expira_em": "2026-01-15T12:05:00Z",
 }
 
-TAG = "Identidade"
+TAGS = [
+    {
+        "name": "Identidade",
+        "description": "Cadastro, autenticação e sessão de usuários.",
+    },
+]
 
 router = APIRouter(
     prefix="/api/auth",
-    tags=[TAG],
+    tags=[tag["name"] for tag in TAGS],
     dependencies=[Depends(require_csrf)],
 )
 

@@ -164,7 +164,7 @@ async def register(...) -> Usuario: ...
 sem resumo ou descrição, se restar uma descrição padrão em inglês do FastAPI, se
 uma tag não tiver descrição, se uma rota não usar o `APIRouter` do projeto ou se
 uma exceção declarada não aparecer no schema. Tags novas são descritas em
-`TAGS`, em `app.py`.
+`TAGS`, no `router.py` do módulo, e incluídas em `TAGS`, em `app.py`.
 
 ## Fluxo de contribuição
 
