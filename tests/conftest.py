@@ -27,7 +27,7 @@ def process_state():
 def make_app():
     """Build an app whose settings and engine come from the test, not the environment."""
 
-    def make_app(settings, engine=None):
+    def build(settings, engine=None):
         # A single engine: the lifespan disposes the same one the requests use.
         engine = engine if engine is not None else create_engine(settings)
         app = create_app()
@@ -35,7 +35,7 @@ def make_app():
         app.dependency_overrides[get_engine] = lambda: engine
         return app
 
-    return make_app
+    return build
 
 
 @pytest.fixture(scope="session")

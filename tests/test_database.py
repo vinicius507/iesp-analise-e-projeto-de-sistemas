@@ -67,7 +67,8 @@ def test_sqlmodel_mapping_preserves_naming_conventions(probe_model):
 async def test_async_session_persists_only_with_explicit_commit(
     database_url, probe_model, commit
 ):
-    engine = create_engine(Settings(database_url=database_url, _env_file=None))
+    settings = Settings(database_url=database_url, _env_file=None)
+    engine = create_engine(settings)
     session_context = asynccontextmanager(get_session)
     try:
         async with engine.begin() as connection:

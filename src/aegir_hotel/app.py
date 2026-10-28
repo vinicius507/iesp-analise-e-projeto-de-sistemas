@@ -66,7 +66,6 @@ async def lifespan(app: FastAPI):
 
 
 def create_app() -> FastAPI:
-
     app = FastAPI(
         title="Aegir Hotel",
         description=DESCRIPTION,
