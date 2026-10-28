@@ -1,7 +1,8 @@
-from typing import Annotated, ClassVar, Protocol, cast
+from functools import cache
+from typing import Annotated, ClassVar
 from urllib.parse import urlsplit
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends
 from pydantic import Field, PostgresDsn, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -61,14 +62,9 @@ class Settings(BaseSettings):
         return value
 
 
-class SettingsState(Protocol):
-    settings: Settings
-
-
-def get_settings(request: Request) -> Settings:
-    app = cast(FastAPI, request.scope["app"])
-    state = cast(SettingsState, cast(object, app.state))
-    return state.settings
+@cache
+def get_settings() -> Settings:
+    return Settings()
 
 
 AppSettings = Annotated[Settings, Depends(get_settings)]

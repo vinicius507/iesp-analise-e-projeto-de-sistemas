@@ -3,7 +3,6 @@ from fastapi.exceptions import RequestValidationError, ResponseValidationError
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, ValidationError
 
-from aegir_hotel.app import create_app
 from aegir_hotel.core.config import Settings
 from aegir_hotel.core.errors import InvalidInput
 from aegir_hotel.http.routing import APIRouter
@@ -11,13 +10,13 @@ from aegir_hotel.modules.identity.schema import AutenticacaoUsuario
 
 
 @pytest.fixture
-def client():
+def client(make_app):
     settings = Settings(
         database_url="postgresql+psycopg://test:test@localhost:1/test",
         _env_file=None,
     )
     with TestClient(
-        create_app(settings),
+        make_app(settings),
         base_url="http://localhost:8000",
         headers={"Origin": "http://localhost:8000", "X-CSRF-Protection": "1"},
     ) as client:

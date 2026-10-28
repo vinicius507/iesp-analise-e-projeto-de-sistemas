@@ -2,7 +2,6 @@ from importlib.metadata import version
 
 import pytest
 
-from aegir_hotel.app import create_app
 from aegir_hotel.core.config import Settings
 
 OPERATIONS = {
@@ -16,12 +15,12 @@ OPERATIONS = {
 
 
 @pytest.fixture
-def schema():
+def schema(make_app):
     settings = Settings(
         database_url="postgresql+psycopg://test:test@localhost:1/test",
         _env_file=None,
     )
-    return create_app(settings).openapi()
+    return make_app(settings).openapi()
 
 
 def operations(schema):

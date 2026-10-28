@@ -1,12 +1,13 @@
 from collections.abc import AsyncGenerator
-from typing import Annotated, ClassVar, Protocol, cast
+from functools import cache
+from typing import Annotated, ClassVar
 
-from fastapi import Depends, FastAPI, Request
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from fastapi import Depends
+from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from sqlmodel import MetaData, SQLModel
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from aegir_hotel.core.config import Settings
+from aegir_hotel.core.config import Settings, get_settings
 
 
 class Base(SQLModel):
@@ -30,15 +31,17 @@ def create_engine(settings: Settings):
     )
 
 
-class DatabaseState(Protocol):
-    session_factory: async_sessionmaker[AsyncSession]
+@cache
+def get_engine() -> AsyncEngine:
+    # Settings is not hashable, so the engine reads it instead of depending on it.
+    settings = get_settings()
+    return create_engine(settings)
 
 
-async def get_session(request: Request) -> AsyncGenerator[AsyncSession]:
-    app = cast(FastAPI, request.scope["app"])
-    state = cast(DatabaseState, cast(object, app.state))
-
-    async with state.session_factory() as session:
+async def get_session(
+    engine: Annotated[AsyncEngine, Depends(get_engine)],
+) -> AsyncGenerator[AsyncSession]:
+    async with AsyncSession(engine, expire_on_commit=False) as session:
         yield session
 
 

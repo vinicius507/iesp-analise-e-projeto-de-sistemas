@@ -1,4 +1,3 @@
-from fastapi import FastAPI, Request
 from pwdlib import PasswordHash
 
 from aegir_hotel.modules.identity.domain import Senha
@@ -6,10 +5,7 @@ from aegir_hotel.modules.identity.senhas import SenhaService
 
 
 async def test_senha_service_argon2_preserves_text_and_verifies_dummy_hash():
-    app = FastAPI()
-    await SenhaService.initialize(app)
-    request = Request({"type": "http", "app": app})
-    senhas = SenhaService(request)
+    senhas = SenhaService()
     senha = " á🙂     "
 
     senha_hash = await senhas.gerar_hash(Senha(senha))
@@ -20,7 +16,8 @@ async def test_senha_service_argon2_preserves_text_and_verifies_dummy_hash():
     assert not await senhas.verificar(Senha("wrong"), senha_hash)
     assert not await senhas.verificar(Senha(""), senha_hash)
 
-    # Another per-request instance reuses the same application's preparation.
-    other_instance = SenhaService(request)
+    # Another per-request instance reuses the dummy hash prepared once per process.
+    other_instance = SenhaService()
+    assert other_instance._dummy_hash == senhas._dummy_hash
     assert not await other_instance.verificar(Senha("missing account"))
     assert not await other_instance.verificar(Senha(""))

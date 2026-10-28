@@ -1,17 +1,15 @@
+from collections.abc import Callable
 from contextlib import asynccontextmanager
 from importlib.metadata import version
 
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
-from sqlalchemy.ext.asyncio import async_sessionmaker
-from sqlmodel.ext.asyncio.session import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncEngine
 
-from aegir_hotel.core.config import Settings
-from aegir_hotel.core.database import create_engine
+from aegir_hotel.core.database import get_engine
 from aegir_hotel.http.validation import register_validation_handler
 from aegir_hotel.modules.health import router as health
 from aegir_hotel.modules.identity import router as identity
-from aegir_hotel.modules.identity.senhas import SenhaService
 
 DESCRIPTION = """
 API de reservas e atendimento do Aegir Hotel.
@@ -54,23 +52,20 @@ def operation_id(route: APIRoute) -> str:
     return route.name
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
-    settings = settings if settings is not None else Settings()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Resolving the engine validates the environment before accepting requests.
+    resolve: Callable[[], AsyncEngine] = app.dependency_overrides.get(
+        get_engine, get_engine
+    )
+    engine = resolve()
+    try:
+        yield
+    finally:
+        await engine.dispose()
 
-    @asynccontextmanager
-    async def lifespan(app: FastAPI):
-        engine = create_engine(settings)
-        app.state.settings = settings
-        app.state.session_factory = async_sessionmaker(
-            engine,
-            class_=AsyncSession,
-            expire_on_commit=False,
-        )
-        try:
-            await SenhaService.initialize(app)
-            yield
-        finally:
-            await engine.dispose()
+
+def create_app() -> FastAPI:
 
     app = FastAPI(
         title="Aegir Hotel",

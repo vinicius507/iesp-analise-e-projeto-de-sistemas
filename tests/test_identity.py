@@ -9,7 +9,6 @@ from pwdlib import PasswordHash
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import DataError, IntegrityError
 
-from aegir_hotel.app import create_app
 from aegir_hotel.core.config import Settings
 
 pytestmark = pytest.mark.integration
@@ -37,9 +36,13 @@ def migrated_database(database_url):
 
 
 @pytest.fixture
-def client(migrated_database):
-    settings = Settings(database_url=migrated_database, _env_file=None)
-    with TestClient(create_app(settings), base_url=ORIGIN, headers=HEADERS) as client:
+def settings(migrated_database):
+    return Settings(database_url=migrated_database, _env_file=None)
+
+
+@pytest.fixture
+def client(make_app, settings):
+    with TestClient(make_app(settings), base_url=ORIGIN, headers=HEADERS) as client:
         yield client
 
 
@@ -95,7 +98,7 @@ def test_referer_allows_cadastro(client, cadastro):
 
 
 @pytest.mark.parametrize("origin", ["https://localhost:8000", "HTTPS://localhost:8000"])
-def test_cookies_https(migrated_database, cadastro, origin):
+def test_cookies_https(make_app, migrated_database, cadastro, origin):
     settings = Settings(
         database_url=migrated_database,
         auth_origin=origin,
@@ -103,7 +106,7 @@ def test_cookies_https(migrated_database, cadastro, origin):
         _env_file=None,
     )
     with TestClient(
-        create_app(settings),
+        make_app(settings),
         base_url=origin,
         headers={"Origin": origin, "X-CSRF-Protection": "1"},
     ) as client:
@@ -264,7 +267,7 @@ def test_unknown_account_verifies_senha_without_authenticating(
         assert not response.headers.get_list("set-cookie")
         assert client.get("/api/auth/me").status_code == 401
     finally:
-        client.app.dependency_overrides.clear()
+        client.app.dependency_overrides.pop(SenhaService)
 
 
 def test_email_normalized_on_autenticacao_and_conflict(client, cadastro):
@@ -293,7 +296,7 @@ def test_identity_errors_have_public_message_without_personal_data():
         assert str(error) == message
 
 
-def test_access_without_matching_usuario_uses_payload(client):
+def test_access_without_matching_usuario_uses_payload(client, settings):
     from aegir_hotel.modules.identity.domain import Usuario
     from aegir_hotel.modules.identity.tokens import TokensService
 
@@ -305,7 +308,7 @@ def test_access_without_matching_usuario_uses_payload(client):
         criado_em=now,
         atualizado_em=now,
     )
-    tokens = TokensService(client.app.state.settings).sign(usuario)
+    tokens = TokensService(settings).sign(usuario)
     response = client.get(
         "/api/auth/me", headers={"Cookie": f"access_token={tokens.access}"}
     )
@@ -343,7 +346,7 @@ def test_refresh_reflects_current_usuario(client, cadastro, migrated_database):
     assert "nome" not in claims and "email" not in claims
 
 
-def test_other_modules_depend_on_sessao(migrated_database, cadastro):
+def test_other_modules_depend_on_sessao(make_app, settings, cadastro):
     from typing import Annotated
 
     from fastapi import Depends
@@ -360,7 +363,7 @@ def test_other_modules_depend_on_sessao(migrated_database, cadastro):
     ) -> dict[str, str]:
         return {"usuario_id": str(sessao.usuario.id)}
 
-    app = create_app(Settings(database_url=migrated_database, _env_file=None))
+    app = make_app(settings)
     app.include_router(router)
     with TestClient(app, base_url=ORIGIN, headers=HEADERS) as client:
         usuario = client.post("/api/auth/register", json=cadastro).json()
