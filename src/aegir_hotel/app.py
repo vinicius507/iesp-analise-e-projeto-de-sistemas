@@ -44,6 +44,7 @@ TAGS = [*identidade.TAGS, *health.TAGS]
 
 def operation_id(route: APIRoute) -> str:
     """Use the endpoint function name as the operationId."""
+
     return route.name
 
 

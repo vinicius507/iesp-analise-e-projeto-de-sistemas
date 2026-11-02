@@ -50,6 +50,7 @@ class Authenticator:
 
     async def refresh(self) -> Usuario:
         """Validate the refresh token and load the current user data."""
+
         try:
             usuario_id = self._tokens.validate_refresh(self._cookies.read_refresh())
         except InvalidTokenError as exc:

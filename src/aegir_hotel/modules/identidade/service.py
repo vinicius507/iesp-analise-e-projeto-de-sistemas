@@ -46,7 +46,6 @@ class IdentidadeService:
 
     async def autenticar(self, data: AutenticacaoUsuario) -> Usuario:
         credenciais = await self._repository.buscar_credenciais(data.email.lower())
-
         senha_confere = await self._senhas.verificar(
             data.senha,
             credenciais.senha_hash if credenciais is not None else None,

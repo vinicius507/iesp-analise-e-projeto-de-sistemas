@@ -55,10 +55,12 @@ class AuthCookies:
         return self._request.cookies.get(REFRESH_COOKIE)
 
     def set(self, tokens: AuthTokens) -> None:
-        for name, token, duration in (
+        auth_tokens = (
             (ACCESS_COOKIE, tokens.access, ACCESS_SECONDS),
             (REFRESH_COOKIE, tokens.refresh, REFRESH_SECONDS),
-        ):
+        )
+
+        for name, token, duration in auth_tokens:
             self._response.set_cookie(
                 name,
                 token,

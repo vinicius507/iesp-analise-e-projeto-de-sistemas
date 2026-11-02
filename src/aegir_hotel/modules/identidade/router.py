@@ -80,7 +80,9 @@ async def login(
     cookies: Annotated[AuthCookies, Depends()],
 ) -> None:
     usuario = await service.autenticar(data)
-    cookies.set(tokens.sign(usuario))
+    auth_tokens = tokens.sign(usuario)
+
+    cookies.set(auth_tokens)
 
 
 @router.get(
@@ -116,7 +118,9 @@ async def refresh(
     cookies: Annotated[AuthCookies, Depends()],
 ) -> None:
     usuario = await authenticator.refresh()
-    cookies.set(tokens.sign(usuario))
+    auth_tokens = tokens.sign(usuario)
+
+    cookies.set(auth_tokens)
 
 
 @router.post(
