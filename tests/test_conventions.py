@@ -42,10 +42,10 @@ def test_no_file_is_named_schema():
 
 
 def test_every_adr_is_linked_by_arquitetura():
-    arquitetura = (ROOT / "docs" / "ARQUITETURA.md").read_text()
+    document = (ROOT / "docs" / "ARQUITETURA.md").read_text()
     missing = [
         path.name
         for path in (ROOT / "docs" / "adr").iterdir()
-        if f"(adr/{path.name})" not in arquitetura
+        if f"(adr/{path.name})" not in document
     ]
     assert not missing, f"Link from docs/ARQUITETURA.md: {missing}"

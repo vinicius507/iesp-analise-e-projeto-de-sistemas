@@ -1,6 +1,6 @@
 # Arquitetura
 
-As regras em vigor no código, por assunto. Os [ADRs](README.md#decisões) dão o porquê e registram a história: quando um ADR antigo diverge deste arquivo, vale o que está aqui. Um PR que cria ou muda um ADR ou uma regra de código atualiza este arquivo.
+As regras em vigor no código, por assunto. Os [ADRs](README.md#decisões) dão o porquê e registram a história. Um PR que cria ou muda um ADR ou uma regra de código atualiza este arquivo, e `tests/test_conventions.py` verifica que todo ADR é linkado aqui.
 
 ## Pacotes
 
