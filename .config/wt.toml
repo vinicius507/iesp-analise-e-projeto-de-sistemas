@@ -1,5 +1,5 @@
 # Automação de worktrees com worktrunk (https://worktrunk.dev).
-# Cada worktree recebe portas, banco e segredos próprios; veja CONTRIBUTING.md.
+# Cada worktree recebe portas, banco e segredos próprios; veja docs/WORKTREES.md.
 
 # Passos em sequência: o .env depende do ambiente sincronizado.
 [[pre-start]]

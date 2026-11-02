@@ -36,7 +36,7 @@ português. Erros de entrada (422) respondem `detail` como uma lista de erros co
 `loc`, `type` e `msg`.
 
 Para documentar novas rotas, siga o
-[guia de contribuição](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/blob/develop/CONTRIBUTING.md#documentação-da-api).
+[guia de arquitetura](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/blob/develop/docs/ARQUITETURA.md#http-e-openapi).
 """
 
 TAGS = [*identidade.TAGS, *health.TAGS]

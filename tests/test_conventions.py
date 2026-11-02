@@ -39,3 +39,13 @@ def test_no_file_is_named_schema():
         for path in (ROOT / folder).rglob("schema.py")
     ]
     assert not found, f"Rename to schemas.py: {found}"
+
+
+def test_every_adr_is_linked_by_arquitetura():
+    arquitetura = (ROOT / "docs" / "ARQUITETURA.md").read_text()
+    missing = [
+        path.name
+        for path in (ROOT / "docs" / "adr").iterdir()
+        if f"(adr/{path.name})" not in arquitetura
+    ]
+    assert not missing, f"Link from docs/ARQUITETURA.md: {missing}"

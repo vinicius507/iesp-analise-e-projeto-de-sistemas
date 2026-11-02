@@ -2,6 +2,11 @@
 
 Para preparar o ambiente e contribuir, consulte o [guia de contribuição](../CONTRIBUTING.md).
 
+## Arquitetura e operação
+
+- [Arquitetura: regras em vigor no código](ARQUITETURA.md)
+- [Worktrees com worktrunk (opcional)](WORKTREES.md)
+
 ## Produto
 
 - [Requisitos](01-REQUISITOS.md)
@@ -11,15 +16,17 @@ Para preparar o ambiente e contribuir, consulte o [guia de contribuição](../CO
 
 ## Decisões
 
+ADR aceito não é editado, exceto pela nota de substituição: mudar uma decisão é escrever um novo ADR e acrescentar a nota no substituído. As regras em vigor estão em [`ARQUITETURA.md`](ARQUITETURA.md).
+
 - [ADR 0001 — JWTs sem estado de sessões](adr/0001-autenticacao-jwt-stateless.md)
 - [ADR 0002 — Autenticação exclusiva por cookies](adr/0002-autenticacao-exclusiva-por-cookies.md)
 - [ADR 0003 — SQLModel na persistência assíncrona](adr/0003-sqlmodel-na-persistencia-assincrona.md) (substituído pelo 0014)
 - [ADR 0004 — Composição por dependências de classe](adr/0004-composicao-por-dependencias-de-classe.md)
 - [ADR 0005 — Fronteiras modulares e transações](adr/0005-fronteiras-modulares-e-transacoes.md)
-- [ADR 0006 — Fronteiras de domínio, segurança e HTTP](adr/0006-fronteiras-de-dominio-seguranca-e-http.md)
+- [ADR 0006 — Fronteiras de domínio, segurança e HTTP](adr/0006-fronteiras-de-dominio-seguranca-e-http.md) (substituído em parte pelos 0008, 0009, 0012 e 0013)
 - [ADR 0007 — Idioma do código](adr/0007-idioma-do-codigo.md) (substituído em parte pelo 0015)
-- [ADR 0008 — Mecanismos de autenticação na identidade](adr/0008-mecanismos-de-autenticacao-na-identidade.md)
-- [ADR 0009 — Usuário autenticado no access token](adr/0009-usuario-autenticado-no-access-token.md)
+- [ADR 0008 — Mecanismos de autenticação na identidade](adr/0008-mecanismos-de-autenticacao-na-identidade.md) (substituído em parte pelo 0013)
+- [ADR 0009 — Usuário autenticado no access token](adr/0009-usuario-autenticado-no-access-token.md) (substituído em parte pelo 0011)
 - [ADR 0010 — Objetos de domínio como saída HTTP](adr/0010-objetos-de-dominio-como-saida-http.md)
 - [ADR 0011 — Sessão no access token](adr/0011-sessao-no-access-token.md)
 - [ADR 0012 — Tratamento de exceções declarado nos adaptadores](adr/0012-tratamento-de-excecoes-declarado-nos-adaptadores.md)
