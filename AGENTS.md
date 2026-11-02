@@ -7,8 +7,7 @@ descrições de issues. No código, use inglês e reserve o português para term
 domínio e textos user-facing, conforme o [ADR 0007](docs/adr/0007-idioma-do-codigo.md).
 
 Gerencie dependências com `uv`: `uv sync --locked` e `uv run --locked <comando>`.
-`make check` verifica lint e formatação, não testes ou tipos. O typecheck é
-opcional, exige `basedpyright` instalado e cobre o recorte indicado em
+`make check` verifica lint, formatação e tipos de `src/`, não testes. Consulte as
 [verificações](CONTRIBUTING.md#verificações).
 
 ## Consulte conforme a tarefa

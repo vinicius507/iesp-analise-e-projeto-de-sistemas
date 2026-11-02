@@ -1,4 +1,4 @@
-.PHONY: setup dev db-up db-down db-reset migration migrate downgrade migration-status schema lint format check test test-unit
+.PHONY: setup dev db-up db-down db-reset migration migrate downgrade migration-status schema lint format typecheck check test test-unit
 
 setup:
 	uv sync --locked
@@ -48,7 +48,10 @@ lint:
 format:
 	uv run --locked ruff format .
 
-check: lint
+typecheck:
+	uv run --locked basedpyright
+
+check: lint typecheck
 	uv run --locked ruff format --check .
 
 test:

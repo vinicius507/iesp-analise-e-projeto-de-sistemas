@@ -142,30 +142,25 @@ recursos Docker órfãos. Liste-os com `wt docker-gc` e remova-os com
 
 ## Verificações
 
-| Comando          | Finalidade                                       |
-| ---------------- | ------------------------------------------------ |
-| `make check`     | Verificar lint e formatação sem alterar arquivos |
-| `make schema`    | Regenerar as classes de tabela                   |
-| `make lint`      | Verificar apenas lint                            |
-| `make format`    | Aplicar formatação                               |
-| `make test`      | Executar toda a suíte                            |
-| `make test-unit` | Executar testes sem integração                   |
+| Comando          | Finalidade                                               |
+| ---------------- | -------------------------------------------------------- |
+| `make check`     | Verificar lint, formatação e tipos sem alterar arquivos  |
+| `make schema`    | Regenerar as classes de tabela                           |
+| `make lint`      | Verificar apenas lint                                    |
+| `make typecheck` | Verificar apenas os tipos de `src/`                      |
+| `make format`    | Aplicar formatação                                       |
+| `make test`      | Executar toda a suíte                                    |
+| `make test-unit` | Executar testes sem integração                           |
 
-`make check` não executa testes nem verificação de tipos. Testes de integração
+`make check` não executa testes. Testes de integração
 exigem Docker e usam PostgreSQL 18 via Testcontainers, separado do banco do
 Compose. O CI executa `make check` e `make test`; os testes de migrations
 executam upgrade, downgrade até a base e upgrade de novo e comparam o arquivo
 de tabelas regenerado com o commitado.
 
-A verificação de tipos é opcional e exige `basedpyright` instalado. Ela cobre o
-recorte de identidade, usando os stubs locais de PyJWT em `typings/`:
-
-```sh
-basedpyright src/aegir_hotel/app.py src/aegir_hotel/core/config.py \
-  src/aegir_hotel/core/errors.py src/aegir_hotel/core/transactions.py \
-  src/aegir_hotel/core/database.py src/aegir_hotel/core/tables.py \
-  src/aegir_hotel/modules/identity src/aegir_hotel/http
-```
+`make typecheck` executa o `basedpyright` no modo padrão, em que aviso também
+reprova, sobre `src/`, usando os stubs locais de PyJWT em `typings/`. Ele fica
+fora do pre-commit, porque analisa o projeto inteiro a cada execução.
 
 ## Convenções de código
 
