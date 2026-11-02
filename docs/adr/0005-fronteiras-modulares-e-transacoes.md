@@ -13,4 +13,4 @@ Organizamos o backend em fatias verticais, não em pastas globais por camada: ca
 
 Identidade é responsável pelo ciclo de vida de Usuário; autenticação é uma de suas capacidades. Cliente e Recepcionista seguem o [glossário](../../GLOSSARY.md). A forma dos contratos entre módulos permanece aberta até o primeiro caso concreto de integração.
 
-Consulte a [coordenação de transações](../../src/aegir_hotel/core/transactions.py) e o [módulo de identidade](../../src/aegir_hotel/modules/identity/).
+Consulte a [coordenação de transações](../../src/aegir_hotel/core/transactions.py) e o [módulo de identidade](../../src/aegir_hotel/modules/identidade/).

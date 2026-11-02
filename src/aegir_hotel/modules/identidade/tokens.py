@@ -6,7 +6,7 @@ import jwt
 from pydantic import ValidationError
 
 from aegir_hotel.core.config import AppSettings
-from aegir_hotel.modules.identity.domain import Sessao, Usuario
+from aegir_hotel.modules.identidade.domain import Sessao, Usuario
 
 ACCESS_SECONDS = 5 * 60
 REFRESH_SECONDS = 7 * 24 * 60 * 60

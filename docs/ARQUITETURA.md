@@ -1,0 +1,93 @@
+# Arquitetura
+
+As regras em vigor no código, por assunto. Os [ADRs](README.md#decisões) dão o porquê e registram a história. Um PR que cria ou muda um ADR ou uma regra de código atualiza este arquivo, e `tests/test_conventions.py` verifica que todo ADR é linkado aqui.
+
+## Pacotes
+
+- `core/`: configuração, banco, transações, tabelas geradas e `DomainError`. Não conhece módulos.
+- `http/`: mecanismos HTTP reutilizáveis, como o `APIRouter`, a declaração de exceções e a validação. Não conhece módulos.
+- `modules/`: fatias verticais, uma pasta por módulo, com seus adaptadores. A dependência vai de módulo para infraestrutura, nunca o contrário ([ADR 0006](adr/0006-fronteiras-de-dominio-seguranca-e-http.md)).
+- `app.py`: compõe a aplicação, incluindo os routers e as tags de cada módulo.
+
+Todo módulo tem um `router.py` que exporta `router` e `TAGS`, e uma pasta `tests/<módulo>/`; `tests/test_conventions.py` verifica os dois.
+
+`health` é um módulo técnico, em inglês, que segue a forma de módulo.
+
+Hash de senha e tokens são arquivos da identidade, não um pacote próprio ([ADR 0008](adr/0008-mecanismos-de-autenticacao-na-identidade.md)).
+
+## Composição, fronteiras e transações
+
+- A árvore `Route → Service → Repository → DatabaseSession` é composta por dependências de classe: cada camada declara as suas com `Depends` no construtor. Não há contêiner de injeção nem interfaces abstratas ([ADR 0004](adr/0004-composicao-por-dependencias-de-classe.md)).
+- Cada módulo é dono das alterações dos seus dados. Repositories são internos e só escrevem nas tabelas do próprio módulo, mesmo com o arquivo de tabelas compartilhado. Integrações usam contratos explícitos e preferem referências por ID ([ADR 0005](adr/0005-fronteiras-modulares-e-transacoes.md)).
+- O caso de uso coordenador delimita a transação, com o `TransactionService` de `core/transactions.py`. A dependência de sessão não faz commit automático, e repositories podem fazer `flush`, mas não commit.
+
+O exemplo vigente da composição é o módulo [`health`](../src/aegir_hotel/modules/health/), testado em [`tests/health/test_api.py`](../tests/health/test_api.py). O arquivo `test_health.py` citado no ADR 0004 não existe mais. A troca de uma dependência por override aparece em [`tests/identidade/test_api.py`](../tests/identidade/test_api.py).
+
+## Erros
+
+- `DomainError` é uma falha esperada do domínio, com mensagem pública segura e sem status HTTP. A mensagem não leva dados pessoais ([ADR 0006](adr/0006-fronteiras-de-dominio-seguranca-e-http.md)).
+- Endpoints e dependências declaram o que traduzem para HTTP com `@handles_exception`. A mesma declaração trata e documenta a resposta ([ADR 0012](adr/0012-tratamento-de-excecoes-declarado-nos-adaptadores.md)).
+- Falhas que não são de domínio, como o JSON obrigatório e o banco indisponível, são exceções comuns declaradas da mesma forma, sem `HTTPException`.
+- Exceções declaradas são instanciáveis sem argumentos, e cada uma tem um único status em todo o app. Só o tipo exato é tratado; o resto propaga, sem captura geral.
+- Erros respondem `{"detail": "<mensagem>"}`. Erros de entrada (422) respondem `detail` como uma lista.
+
+## Autenticação e sessão
+
+- Access token de 5 minutos e refresh de 7 dias, em JWTs sem estado no servidor. Cada renovação emite um novo par, e nenhum token é revogado: o logout só remove os cookies ([ADR 0001](adr/0001-autenticacao-jwt-stateless.md)).
+- Os tokens trafegam só em cookies `HttpOnly`, na mesma origem, restritos a `Path=/api/auth`. Não há Bearer nem CORS permissivo ([ADR 0002](adr/0002-autenticacao-exclusiva-por-cookies.md)). Rotas protegidas fora de `/api/auth` só recebem o cookie depois que esse caminho for revisto.
+- O access token é a **Sessão**: carrega o `Usuario` e é lido sem consultar o banco. Rotas protegidas de qualquer módulo declaram `Annotated[Sessao, Depends(get_session)]` ([ADR 0011](adr/0011-sessao-no-access-token.md)).
+- Só a renovação consulta o banco. Por isso, dados alterados podem ficar defasados por até 5 minutos, e o payload só leva o que o próprio usuário pode ler ([ADR 0009](adr/0009-usuario-autenticado-no-access-token.md)).
+
+## Estado no processo
+
+Settings, engine e hash fictício de senha vivem no processo, não em `app.state`. `get_settings()` e `get_engine()` são dependências em cache, e `create_app()` não recebe configuração. Os testes trocam os dois por `app.dependency_overrides`, com a fixture `make_app` ([ADR 0013](adr/0013-estado-da-aplicacao-no-processo.md)).
+
+## Persistência
+
+O schema é definido só por migrations em SQL, e `core/tables.py` é gerado a partir delas e nunca editado à mão ([ADR 0014](adr/0014-migrations-em-sql-e-tabelas-geradas.md), que substitui o [ADR 0003](adr/0003-sqlmodel-na-persistencia-assincrona.md)). O procedimento está no [guia de contribuição](../CONTRIBUTING.md#migrations-e-tabelas).
+
+Nos repositories, consulte as classes geradas com SQLAlchemy 2 e devolva objetos de domínio:
+
+- padrão: `select(Tabela)` + `scalars()` e `Dominio.model_validate(obj, from_attributes=True)`;
+- projeções pequenas e agregações (`count`, `exists`): desempacote a tupla (`id, email = row`), pois `row.atributo` não é tipado;
+- projeção validada direto para o domínio só quando trazer a linha inteira for caro de verdade.
+
+Todo `UPDATE` define `atualizado_em = func.now()`; não há trigger.
+
+O teste do ciclo da sessão citado no ADR 0003 está hoje em [`tests/core/test_database.py`](../tests/core/test_database.py).
+
+## HTTP e OpenAPI
+
+Respostas usam o objeto de domínio diretamente quando o contrato coincide com ele; um schema de resposta só existe quando o contrato diverge. Entradas ficam em schemas próprios, e as regras de validação de valores definidos pelo usuário ficam só neles. Campos sensíveis nunca entram em objetos de domínio expostos ([ADR 0010](adr/0010-objetos-de-dominio-como-saida-http.md)).
+
+A documentação OpenAPI, publicada em `/docs` e `/redoc`, é gerada das próprias rotas. Ao criar uma rota:
+
+1. Use o `APIRouter` de `aegir_hotel.http.routing`, não o do FastAPI. Ele trata e documenta as exceções declaradas e o 422 de validação. Dependências comuns ficam no router do módulo: as passadas em `app.include_router(..., dependencies=...)` não são tratadas.
+2. Declare `summary` e `description` em português, com os termos do [glossário](../GLOSSARY.md). O `operationId` é o nome da função da rota, que segue a regra de [idioma](#idioma).
+3. Declare `response_description` com o resultado da operação, como `"Usuário cadastrado."`, e um exemplo de sucesso em `responses` quando a resposta tiver corpo.
+4. Declare as exceções traduzidas para HTTP com `@handles_exception`, abaixo de `@router.<método>`; acima dele, o decorator não tem efeito. Declare no endpoint o que ele lança e na dependência o que ela lança: toda rota que usar a dependência trata e documenta a exceção. A descrição padrão é a mensagem pública da exceção; use `description=` quando a mensagem não bastar.
+5. Declare exemplos de entrada no schema de entrada (`json_schema_extra`) e descrições de campo nos objetos de domínio expostos, sem exemplos no domínio.
+
+```python
+@router.post(
+    "/register",
+    summary="Cadastrar usuário",
+    description="Cadastra um usuário a partir do nome e das credenciais.",
+    status_code=201,
+    response_description="Usuário cadastrado.",
+    responses={201: {"content": {"application/json": {"example": USUARIO_EXAMPLE}}}},
+)
+@handles_exception(EmailJaCadastrado, status_code=409)
+async def register(...) -> Usuario: ...
+```
+
+Tags novas são descritas em `TAGS`, no `router.py` do módulo, e incluídas em `TAGS`, em `app.py`.
+
+[`tests/http/test_openapi.py`](../tests/http/test_openapi.py) e [`tests/http/test_errors.py`](../tests/http/test_errors.py) falham se uma operação ficar sem resumo, descrição, tag única ou exemplo de sucesso, se restar uma descrição padrão em inglês do FastAPI, se uma tag usada não for descrita ou uma descrita não for usada, se uma rota não usar o `APIRouter` do projeto ou se uma exceção declarada não aparecer no schema. Só `/api/auth/me` e `/api/auth/refresh` declaram `security`.
+
+O prefixo global `/api` segue adiado: `/health` fica fora dele ([ADR 0002](adr/0002-autenticacao-exclusiva-por-cookies.md)).
+
+## Idioma
+
+- O código é escrito em inglês. O português fica reservado para termos de domínio do [glossário](../GLOSSARY.md), como `Usuario` e `cadastrar`, e para textos lidos pelo consumidor da API, como mensagens de erro e documentação OpenAPI ([ADR 0007](adr/0007-idioma-do-codigo.md)).
+- O nome de uma pasta ou arquivo segue o que ele nomeia: termo do glossário em português (`identidade/`, `senhas.py`); papel estrutural (`router`, `schemas`), mecanismo técnico (`tokens.py`) e módulo técnico (`health`) em inglês. Termo novo entra no glossário antes de virar pasta ou arquivo ([ADR 0015](adr/0015-idioma-dos-nomes-de-pastas-e-arquivos.md)).

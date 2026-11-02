@@ -14,7 +14,7 @@ from pydantic import (
 )
 
 from aegir_hotel.core.errors import InvalidInput
-from aegir_hotel.modules.identity.domain import (
+from aegir_hotel.modules.identidade.domain import (
     NOME_USUARIO_MAX_LENGTH,
     NOME_USUARIO_MIN_LENGTH,
     SENHA_MAX_LENGTH,

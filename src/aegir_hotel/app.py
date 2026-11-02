@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from aegir_hotel.core.database import get_engine
 from aegir_hotel.http.validation import register_validation_handler
 from aegir_hotel.modules.health import router as health
-from aegir_hotel.modules.identity import router as identity
+from aegir_hotel.modules.identidade import router as identidade
 
 DESCRIPTION = """
 API de reservas e atendimento do Aegir Hotel.
@@ -36,14 +36,15 @@ português. Erros de entrada (422) respondem `detail` como uma lista de erros co
 `loc`, `type` e `msg`.
 
 Para documentar novas rotas, siga o
-[guia de contribuição](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/blob/develop/CONTRIBUTING.md#documentação-da-api).
+[guia de arquitetura](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/blob/develop/docs/ARQUITETURA.md#http-e-openapi).
 """
 
-TAGS = [*identity.TAGS, *health.TAGS]
+TAGS = [*identidade.TAGS, *health.TAGS]
 
 
 def operation_id(route: APIRoute) -> str:
     """Use the endpoint function name as the operationId."""
+
     return route.name
 
 
@@ -71,5 +72,5 @@ def create_app() -> FastAPI:
     )
     register_validation_handler(app)
     app.include_router(health.router)
-    app.include_router(identity.router)
+    app.include_router(identidade.router)
     return app

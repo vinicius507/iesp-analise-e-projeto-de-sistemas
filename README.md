@@ -13,12 +13,13 @@ atendimento com apoio de IA e transferência para recepcionistas.
 - Pydantic e Pydantic Settings para validação e configuração.
 - PostgreSQL 18, SQLAlchemy 2, Psycopg 3 e Alembic para persistência e
   migrations em SQL puro.
-- `uv` para dependências; Ruff, pytest e Testcontainers para qualidade e
-  testes.
+- `uv` para dependências; Ruff, basedpyright, pytest e Testcontainers para
+  qualidade e testes.
 - Docker Compose para o banco de desenvolvimento.
 
 ## Por onde começar
 
 - [Contribuição e execução local](CONTRIBUTING.md).
-- [Documentação: requisitos, casos de uso e decisões](docs/README.md).
+- [Arquitetura: regras em vigor no código](docs/ARQUITETURA.md).
 - [Glossário do domínio](GLOSSARY.md).
+- [Documentação: requisitos, casos de uso e decisões](docs/README.md).

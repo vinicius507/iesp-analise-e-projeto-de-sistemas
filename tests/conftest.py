@@ -1,17 +1,32 @@
+import os
+import subprocess
+
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine as create_sync_engine
 from sqlalchemy import text
 from testcontainers.community.postgres import PostgresContainer
 
 from aegir_hotel.app import create_app
-from aegir_hotel.core.config import get_settings
+from aegir_hotel.core import tables
+from aegir_hotel.core.config import Settings, get_settings
 from aegir_hotel.core.database import create_engine, get_engine
+
+ORIGIN = "http://localhost:8000"
+JWT_SECRET = "test-only-secret-with-at-least-32-characters"
+
+
+def pytest_collection_modifyitems(items):
+    """Mark as integration every test that needs the database, even indirectly."""
+    for item in items:
+        if "database_url" in getattr(item, "fixturenames", ()):
+            item.add_marker(pytest.mark.integration)
 
 
 @pytest.fixture(autouse=True)
 def auth_environment(monkeypatch):
-    monkeypatch.setenv("JWT_SECRET", "test-only-secret-with-at-least-32-characters")
-    monkeypatch.setenv("AUTH_ORIGIN", "http://localhost:8000")
+    monkeypatch.setenv("JWT_SECRET", JWT_SECRET)
+    monkeypatch.setenv("AUTH_ORIGIN", ORIGIN)
     monkeypatch.setenv("AUTH_ALLOW_LOCAL_HTTP", "true")
 
 
@@ -63,3 +78,39 @@ def database_url():
         finally:
             engine.dispose()
         yield url
+
+
+@pytest.fixture(scope="session")
+def migrated_database(database_url):
+    subprocess.run(
+        ["uv", "run", "--locked", "alembic", "upgrade", "head"],
+        env={
+            **os.environ,
+            "DATABASE_URL": database_url,
+            "JWT_SECRET": JWT_SECRET,
+            "AUTH_ORIGIN": ORIGIN,
+            "AUTH_ALLOW_LOCAL_HTTP": "true",
+        },
+        check=True,
+    )
+    return database_url
+
+
+@pytest.fixture
+def settings(migrated_database):
+    return Settings(database_url=migrated_database, _env_file=None)
+
+
+@pytest.fixture
+def client(make_app, settings, migrated_database):
+    # Before, not after: rows inserted by data migrations must not reach the exact
+    # assertions of the first test of the session.
+    names = ", ".join(table.name for table in tables.Base.metadata.sorted_tables)
+    engine = create_sync_engine(migrated_database)
+    try:
+        with engine.begin() as connection:
+            connection.execute(text(f"TRUNCATE {names} RESTART IDENTITY CASCADE"))
+    finally:
+        engine.dispose()
+    with TestClient(make_app(settings), base_url=ORIGIN) as client:
+        yield client

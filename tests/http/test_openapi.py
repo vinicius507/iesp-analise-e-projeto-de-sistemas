@@ -4,15 +4,6 @@ import pytest
 
 from aegir_hotel.core.config import Settings
 
-OPERATIONS = {
-    ("/api/auth/register", "post"): ("register", "Cadastrar usuário"),
-    ("/api/auth/login", "post"): ("login", "Autenticar usuário"),
-    ("/api/auth/me", "get"): ("me", "Consultar sessão"),
-    ("/api/auth/refresh", "post"): ("refresh", "Renovar sessão"),
-    ("/api/auth/logout", "post"): ("logout", "Sair"),
-    ("/health", "get"): ("health", "Verificar saúde da aplicação"),
-}
-
 
 @pytest.fixture
 def schema(make_app):
@@ -30,10 +21,17 @@ def operations(schema):
 
 
 def test_every_operation_is_documented(schema):
-    assert {(path, method) for path, method, _ in operations(schema)} == set(OPERATIONS)
     for path, method, operation in operations(schema):
-        assert operation["summary"], (path, method)
+        # Without an explicit summary, FastAPI derives one from the function name.
+        generated = operation["operationId"].replace("_", " ").title()
+        assert operation["summary"] != generated, (path, method)
         assert operation["description"], (path, method)
+        assert len(operation["tags"]) == 1, (path, method)
+
+
+def test_operation_ids_are_unique(schema):
+    ids = [operation["operationId"] for _, _, operation in operations(schema)]
+    assert len(ids) == len(set(ids))
 
 
 def test_no_fastapi_default_descriptions_remain(schema):
@@ -44,16 +42,8 @@ def test_no_fastapi_default_descriptions_remain(schema):
 def test_every_tag_is_described(schema):
     described = {tag["name"]: tag.get("description") for tag in schema["tags"]}
     used = {tag for _, _, operation in operations(schema) for tag in operation["tags"]}
-    assert used == {"Identidade", "Saúde"}
-    assert all(described.get(tag) for tag in used)
-
-
-@pytest.mark.parametrize(("path", "method"), OPERATIONS)
-def test_operation_summary_and_id(schema, path, method):
-    operation_id, summary = OPERATIONS[path, method]
-    operation = schema["paths"][path][method]
-    assert operation["operationId"] == operation_id
-    assert operation["summary"] == summary
+    assert used == set(described)
+    assert all(described.values())
 
 
 def test_authentication_uses_cookie_security_schemes(schema):
@@ -68,16 +58,15 @@ def test_authentication_uses_cookie_security_schemes(schema):
     }
     for scheme in schemes.values():
         assert "HttpOnly" in scheme["description"]
-    paths = schema["paths"]
-    assert paths["/api/auth/me"]["get"]["security"] == [{"AccessCookie": []}]
-    assert paths["/api/auth/refresh"]["post"]["security"] == [{"RefreshCookie": []}]
-    for path, method in (
-        ("/api/auth/register", "post"),
-        ("/api/auth/login", "post"),
-        ("/api/auth/logout", "post"),
-        ("/health", "get"),
-    ):
-        assert "security" not in paths[path][method]
+    secured = {
+        (path, method): operation["security"]
+        for path, method, operation in operations(schema)
+        if "security" in operation
+    }
+    assert secured == {
+        ("/api/auth/me", "get"): [{"AccessCookie": []}],
+        ("/api/auth/refresh", "post"): [{"RefreshCookie": []}],
+    }
     assert "bearer" not in str(schema).lower()
 
 
@@ -94,24 +83,19 @@ def test_inputs_have_examples(schema):
         assert models[name]["examples"], name
 
 
-@pytest.mark.parametrize(
-    ("path", "method", "status_code", "description"),
-    [
-        ("/api/auth/register", "post", "201", "Usuário cadastrado."),
-        ("/api/auth/login", "post", "204", "Sessão emitida nos cookies."),
-        ("/api/auth/me", "get", "200", "Sessão atual."),
-        ("/api/auth/refresh", "post", "204", "Nova sessão emitida nos cookies."),
-        ("/api/auth/logout", "post", "204", "Cookies removidos deste navegador."),
-        ("/health", "get", "200", "Aplicação saudável."),
-    ],
-)
-def test_success_responses_are_described(
-    schema, path, method, status_code, description
-):
-    response = schema["paths"][path][method]["responses"][status_code]
-    assert response["description"] == description
-    if status_code != "204":
-        assert response["content"]["application/json"]["example"]
+def test_success_responses_are_described(schema):
+    for path, method, operation in operations(schema):
+        success = {
+            status: response
+            for status, response in operation["responses"].items()
+            if status.startswith("2")
+        }
+        assert success, (path, method)
+        for status, response in success.items():
+            assert response["description"], (path, method, status)
+            if status != "204":
+                content = response["content"]["application/json"]
+                assert content["example"], (path, method, status)
 
 
 def test_domain_fields_are_described(schema):

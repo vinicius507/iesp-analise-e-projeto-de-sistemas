@@ -6,7 +6,7 @@ from pydantic import BaseModel, ValidationError
 from aegir_hotel.core.config import Settings
 from aegir_hotel.core.errors import InvalidInput
 from aegir_hotel.http.routing import APIRouter
-from aegir_hotel.modules.identity.schema import AutenticacaoUsuario
+from aegir_hotel.modules.identidade.schemas import AutenticacaoUsuario
 
 
 @pytest.fixture

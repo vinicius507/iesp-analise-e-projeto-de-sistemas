@@ -9,8 +9,6 @@ from aegir_hotel.core.transactions import (
     UniqueConstraintViolationError,
 )
 
-pytestmark = pytest.mark.integration
-
 
 @pytest.mark.parametrize("failure", [None, "body", "commit", "other_constraint"])
 async def test_transaction_commits_or_rolls_back_and_allows_session_reuse(

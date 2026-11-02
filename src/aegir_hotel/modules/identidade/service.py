@@ -7,15 +7,15 @@ from aegir_hotel.core.transactions import (
     TransactionService,
     UniqueConstraintViolationError,
 )
-from aegir_hotel.modules.identity.domain import Usuario
-from aegir_hotel.modules.identity.errors import (
+from aegir_hotel.modules.identidade.domain import Usuario
+from aegir_hotel.modules.identidade.errors import (
     CredenciaisInvalidas,
     EmailJaCadastrado,
     NaoAutenticado,
 )
-from aegir_hotel.modules.identity.repository import UsuariosRepository
-from aegir_hotel.modules.identity.schema import AutenticacaoUsuario, CadastroUsuario
-from aegir_hotel.modules.identity.senhas import SenhaService
+from aegir_hotel.modules.identidade.repository import UsuariosRepository
+from aegir_hotel.modules.identidade.schemas import AutenticacaoUsuario, CadastroUsuario
+from aegir_hotel.modules.identidade.senhas import SenhaService
 
 
 class IdentidadeService:
@@ -46,7 +46,6 @@ class IdentidadeService:
 
     async def autenticar(self, data: AutenticacaoUsuario) -> Usuario:
         credenciais = await self._repository.buscar_credenciais(data.email.lower())
-
         senha_confere = await self._senhas.verificar(
             data.senha,
             credenciais.senha_hash if credenciais is not None else None,

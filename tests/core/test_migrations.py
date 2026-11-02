@@ -5,11 +5,9 @@ import pytest
 from alembic.config import Config
 from alembic.migration import MigrationContext
 from alembic.script import ScriptDirectory
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, make_url, text
 
 TABLES = Path("src/aegir_hotel/core/tables.py")
-
-pytestmark = pytest.mark.integration
 
 
 def alembic(*args):
@@ -21,10 +19,23 @@ def alembic(*args):
     )
 
 
+@pytest.fixture(scope="module")
+def migrations_database(database_url):
+    # Its own database: `downgrade base` must not affect the other tests.
+    engine = create_engine(database_url, isolation_level="AUTOCOMMIT")
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("CREATE DATABASE migrations"))
+    finally:
+        engine.dispose()
+    url = make_url(database_url).set(database="migrations")
+    return url.render_as_string(hide_password=False)
+
+
 @pytest.fixture
-def migration_heads(database_url, monkeypatch):
-    monkeypatch.setenv("DATABASE_URL", database_url)
-    engine = create_engine(database_url)
+def migration_heads(migrations_database, monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", migrations_database)
+    engine = create_engine(migrations_database)
 
     def read():
         with engine.connect() as connection:
@@ -47,8 +58,8 @@ def test_migrations_upgrade_downgrade_and_upgrade_again(migration_heads):
     assert migration_heads() == heads
 
 
-def test_offline_mode_renders_migration_sql(database_url, monkeypatch):
-    monkeypatch.setenv("DATABASE_URL", database_url)
+def test_offline_mode_renders_migration_sql(migrations_database, monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", migrations_database)
     sql = alembic("upgrade", "head", "--sql").stdout
     assert "CREATE TABLE usuarios" in sql
     assert "uq_usuarios_email_normalizado" in sql

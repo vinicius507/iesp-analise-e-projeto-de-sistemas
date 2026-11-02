@@ -4,7 +4,7 @@ from fastapi import Request, Response
 from fastapi.security import APIKeyCookie
 
 from aegir_hotel.core.config import AppSettings, Settings
-from aegir_hotel.modules.identity.tokens import (
+from aegir_hotel.modules.identidade.tokens import (
     ACCESS_SECONDS,
     REFRESH_SECONDS,
     AuthTokens,
@@ -14,7 +14,7 @@ COOKIE_PATH = "/api/auth"
 ACCESS_COOKIE = "access_token"
 REFRESH_COOKIE = "refresh_token"
 
-# Document the cookies only; AuthCookies reads them and errors stay with identity.
+# Document the cookies only; AuthCookies reads them and errors stay with identidade.
 ACCESS_COOKIE_SCHEME = APIKeyCookie(
     name=ACCESS_COOKIE,
     scheme_name="AccessCookie",
@@ -55,10 +55,12 @@ class AuthCookies:
         return self._request.cookies.get(REFRESH_COOKIE)
 
     def set(self, tokens: AuthTokens) -> None:
-        for name, token, duration in (
+        auth_tokens = (
             (ACCESS_COOKIE, tokens.access, ACCESS_SECONDS),
             (REFRESH_COOKIE, tokens.refresh, REFRESH_SECONDS),
-        ):
+        )
+
+        for name, token, duration in auth_tokens:
             self._response.set_cookie(
                 name,
                 token,
