@@ -19,4 +19,4 @@ class HealthRepository:
             async with asyncio.timeout(self._timeout):
                 _ = await self._session.execute(select(literal(1)))
         except (SQLAlchemyError, TimeoutError, OSError) as exc:
-            raise DatabaseUnavailableError("Database is unreachable.") from exc
+            raise DatabaseUnavailableError from exc
