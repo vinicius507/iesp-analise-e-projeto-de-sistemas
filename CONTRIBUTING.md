@@ -208,7 +208,7 @@ rotas. Ao criar uma rota:
 async def register(...) -> Usuario: ...
 ```
 
-`tests/test_openapi.py` e `tests/test_errors.py` falham se uma operação ficar
+`tests/http/test_openapi.py` e `tests/http/test_errors.py` falham se uma operação ficar
 sem resumo ou descrição, se restar uma descrição padrão em inglês do FastAPI, se
 uma tag não tiver descrição, se uma rota não usar o `APIRouter` do projeto ou se
 uma exceção declarada não aparecer no schema. Tags novas são descritas em

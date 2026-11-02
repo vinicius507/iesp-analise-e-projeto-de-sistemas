@@ -7,7 +7,6 @@ from aegir_hotel.core.config import Settings
 from aegir_hotel.core.database import create_engine, get_session
 
 
-@pytest.mark.integration
 @pytest.mark.parametrize("commit", [True, False])
 async def test_async_session_persists_only_with_explicit_commit(database_url, commit):
     settings = Settings(database_url=database_url, _env_file=None)

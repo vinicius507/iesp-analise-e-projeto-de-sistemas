@@ -1,4 +1,3 @@
-import subprocess
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
@@ -11,47 +10,7 @@ from sqlalchemy.exc import DataError, IntegrityError
 
 from aegir_hotel.core.config import Settings
 
-pytestmark = pytest.mark.integration
-ORIGIN = "http://localhost:8000"
 MISSING = object()
-
-
-@pytest.fixture(scope="module")
-def migrated_database(database_url):
-    import os
-
-    subprocess.run(
-        ["uv", "run", "--locked", "alembic", "upgrade", "head"],
-        env={
-            **os.environ,
-            "DATABASE_URL": database_url,
-            "JWT_SECRET": "test-only-secret-with-at-least-32-characters",
-            "AUTH_ORIGIN": ORIGIN,
-            "AUTH_ALLOW_LOCAL_HTTP": "true",
-        },
-        check=True,
-    )
-    return database_url
-
-
-@pytest.fixture
-def settings(migrated_database):
-    return Settings(database_url=migrated_database, _env_file=None)
-
-
-@pytest.fixture
-def client(make_app, settings):
-    with TestClient(make_app(settings), base_url=ORIGIN) as client:
-        yield client
-
-
-@pytest.fixture
-def cadastro():
-    return {
-        "nome": "  Ána  D'Ávila-Sá  ",
-        "email": f"Ana-{uuid4()}@example.com",
-        "senha": " Á🙂  b1  ",
-    }
 
 
 @pytest.mark.parametrize("route", ["register", "login"])
@@ -248,23 +207,6 @@ def test_email_normalized_on_autenticacao_and_conflict(client, cadastro):
     assert client.post("/api/auth/login", json=cadastro).status_code == 204
 
 
-def test_identidade_errors_have_public_message_without_personal_data():
-    from aegir_hotel.core.errors import DomainError
-    from aegir_hotel.modules.identidade.errors import (
-        CredenciaisInvalidas,
-        EmailJaCadastrado,
-        NaoAutenticado,
-    )
-
-    for error, message in (
-        (CredenciaisInvalidas(), "E-mail ou senha inválidos."),
-        (EmailJaCadastrado(), "E-mail já cadastrado."),
-        (NaoAutenticado(), "Autenticação inválida."),
-    ):
-        assert isinstance(error, DomainError)
-        assert str(error) == message
-
-
 def test_access_without_matching_usuario_uses_payload(client, settings):
     from aegir_hotel.modules.identidade.domain import Usuario
     from aegir_hotel.modules.identidade.tokens import TokensService
@@ -334,7 +276,7 @@ def test_other_modules_depend_on_sessao(make_app, settings, cadastro):
 
     app = make_app(settings)
     app.include_router(router)
-    with TestClient(app, base_url=ORIGIN) as client:
+    with TestClient(app, base_url=settings.auth_origin) as client:
         usuario = client.post("/api/auth/register", json=cadastro).json()
         client.post("/api/auth/login", json=cadastro)
         access = client.cookies["access_token"]
@@ -382,22 +324,6 @@ def test_invalid_tokens_kinds_and_bearer(client, cadastro):
         )
     schema = client.get("/openapi.json").json()
     assert "bearer" not in str(schema).lower()
-
-
-@pytest.fixture
-def clock(monkeypatch):
-    from aegir_hotel.modules.identidade import tokens
-
-    class Clock(datetime):
-        instant = datetime.now(UTC).replace(microsecond=0)
-
-        @classmethod
-        def now(cls, tz=None):
-            return cls.fromtimestamp(cls.instant.timestamp(), tz)
-
-    monkeypatch.setattr(tokens, "datetime", Clock)
-    monkeypatch.setattr(jwt.api_jwt, "datetime", Clock)
-    return Clock
 
 
 def test_expiration_and_sliding_refresh(client, cadastro, clock):
