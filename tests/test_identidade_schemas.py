@@ -6,14 +6,14 @@ from fastapi import FastAPI
 from pydantic import ValidationError
 
 from aegir_hotel.core.errors import InvalidInput
-from aegir_hotel.modules.identity.domain import (
+from aegir_hotel.modules.identidade.domain import (
     SENHA_MAX_LENGTH,
     SENHA_MIN_LENGTH,
     Sessao,
     Usuario,
     UsuarioComCredenciais,
 )
-from aegir_hotel.modules.identity.schema import AutenticacaoUsuario, CadastroUsuario
+from aegir_hotel.modules.identidade.schemas import AutenticacaoUsuario, CadastroUsuario
 
 
 @pytest.mark.parametrize("senha", ["", "a" * 7, "a" * 129])

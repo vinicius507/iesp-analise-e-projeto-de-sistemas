@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from aegir_hotel.core.database import DatabaseSession
 from aegir_hotel.core.tables import Usuarios
-from aegir_hotel.modules.identity.domain import Usuario, UsuarioComCredenciais
+from aegir_hotel.modules.identidade.domain import Usuario, UsuarioComCredenciais
 
 
 class UsuariosRepository:

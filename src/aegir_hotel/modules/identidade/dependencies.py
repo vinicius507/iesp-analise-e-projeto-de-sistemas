@@ -3,15 +3,15 @@ from typing import Annotated
 from fastapi import Depends, Security
 
 from aegir_hotel.http.errors import handles_exception
-from aegir_hotel.modules.identity.cookies import (
+from aegir_hotel.modules.identidade.cookies import (
     ACCESS_COOKIE_SCHEME,
     REFRESH_COOKIE_SCHEME,
     AuthCookies,
 )
-from aegir_hotel.modules.identity.domain import Sessao, Usuario
-from aegir_hotel.modules.identity.errors import NaoAutenticado
-from aegir_hotel.modules.identity.service import IdentidadeService
-from aegir_hotel.modules.identity.tokens import InvalidTokenError, TokensService
+from aegir_hotel.modules.identidade.domain import Sessao, Usuario
+from aegir_hotel.modules.identidade.errors import NaoAutenticado
+from aegir_hotel.modules.identidade.service import IdentidadeService
+from aegir_hotel.modules.identidade.tokens import InvalidTokenError, TokensService
 
 
 @handles_exception(NaoAutenticado, status_code=401)

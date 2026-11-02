@@ -207,7 +207,7 @@ def test_failed_autenticacao_does_not_distinguish_account_from_senha(client, cad
 def test_unknown_account_verifies_senha_without_authenticating(
     client, cadastro, result
 ):
-    from aegir_hotel.modules.identity.senhas import SenhaService
+    from aegir_hotel.modules.identidade.senhas import SenhaService
 
     verified = []
 
@@ -248,9 +248,9 @@ def test_email_normalized_on_autenticacao_and_conflict(client, cadastro):
     assert client.post("/api/auth/login", json=cadastro).status_code == 204
 
 
-def test_identity_errors_have_public_message_without_personal_data():
+def test_identidade_errors_have_public_message_without_personal_data():
     from aegir_hotel.core.errors import DomainError
-    from aegir_hotel.modules.identity.errors import (
+    from aegir_hotel.modules.identidade.errors import (
         CredenciaisInvalidas,
         EmailJaCadastrado,
         NaoAutenticado,
@@ -266,8 +266,8 @@ def test_identity_errors_have_public_message_without_personal_data():
 
 
 def test_access_without_matching_usuario_uses_payload(client, settings):
-    from aegir_hotel.modules.identity.domain import Usuario
-    from aegir_hotel.modules.identity.tokens import TokensService
+    from aegir_hotel.modules.identidade.domain import Usuario
+    from aegir_hotel.modules.identidade.tokens import TokensService
 
     now = datetime.now(UTC)
     usuario = Usuario(
@@ -321,8 +321,8 @@ def test_other_modules_depend_on_sessao(make_app, settings, cadastro):
     from fastapi import Depends
 
     from aegir_hotel.http.routing import APIRouter
-    from aegir_hotel.modules.identity.dependencies import get_session
-    from aegir_hotel.modules.identity.domain import Sessao
+    from aegir_hotel.modules.identidade.dependencies import get_session
+    from aegir_hotel.modules.identidade.domain import Sessao
 
     router = APIRouter(prefix="/api/reservas")
 
@@ -386,7 +386,7 @@ def test_invalid_tokens_kinds_and_bearer(client, cadastro):
 
 @pytest.fixture
 def clock(monkeypatch):
-    from aegir_hotel.modules.identity import tokens
+    from aegir_hotel.modules.identidade import tokens
 
     class Clock(datetime):
         instant = datetime.now(UTC).replace(microsecond=0)

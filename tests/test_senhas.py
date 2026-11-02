@@ -1,7 +1,7 @@
 from pwdlib import PasswordHash
 
-from aegir_hotel.modules.identity.domain import Senha
-from aegir_hotel.modules.identity.senhas import SenhaService
+from aegir_hotel.modules.identidade.domain import Senha
+from aegir_hotel.modules.identidade.senhas import SenhaService
 
 
 async def test_senha_service_argon2_preserves_text_and_verifies_dummy_hash():

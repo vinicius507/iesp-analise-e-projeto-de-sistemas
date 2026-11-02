@@ -1,5 +1,7 @@
 # Idioma do código: português restrito ao domínio e ao usuário
 
+> **Nota:** a lista de arquivos de módulo foi substituída pelo [ADR 0015](0015-idioma-dos-nomes-de-pastas-e-arquivos.md), que define o idioma dos nomes de pastas e arquivos. Os demais pontos continuam válidos.
+
 Escrevemos o código em inglês e reservamos o português para os termos de domínio e para os textos lidos pelo consumidor da API. A regra vale para `src/`, `tests/` e `migrations/`; documentação, ADRs, glossário, commits e issues permanecem em português.
 
 ## Regra

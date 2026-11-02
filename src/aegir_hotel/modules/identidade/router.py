@@ -5,13 +5,16 @@ from fastapi import Depends
 from aegir_hotel.http.dependencies import require_json
 from aegir_hotel.http.errors import handles_exception
 from aegir_hotel.http.routing import APIRouter
-from aegir_hotel.modules.identity.cookies import AuthCookies
-from aegir_hotel.modules.identity.dependencies import Authenticator, get_session
-from aegir_hotel.modules.identity.domain import Sessao, Usuario
-from aegir_hotel.modules.identity.errors import CredenciaisInvalidas, EmailJaCadastrado
-from aegir_hotel.modules.identity.schema import AutenticacaoUsuario, CadastroUsuario
-from aegir_hotel.modules.identity.service import IdentidadeService
-from aegir_hotel.modules.identity.tokens import TokensService
+from aegir_hotel.modules.identidade.cookies import AuthCookies
+from aegir_hotel.modules.identidade.dependencies import Authenticator, get_session
+from aegir_hotel.modules.identidade.domain import Sessao, Usuario
+from aegir_hotel.modules.identidade.errors import (
+    CredenciaisInvalidas,
+    EmailJaCadastrado,
+)
+from aegir_hotel.modules.identidade.schemas import AutenticacaoUsuario, CadastroUsuario
+from aegir_hotel.modules.identidade.service import IdentidadeService
+from aegir_hotel.modules.identidade.tokens import TokensService
 
 USUARIO_EXAMPLE = {
     "id": "0199a3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",

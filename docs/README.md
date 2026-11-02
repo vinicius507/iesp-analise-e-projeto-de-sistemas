@@ -17,7 +17,7 @@ Para preparar o ambiente e contribuir, consulte o [guia de contribuição](../CO
 - [ADR 0004 — Composição por dependências de classe](adr/0004-composicao-por-dependencias-de-classe.md)
 - [ADR 0005 — Fronteiras modulares e transações](adr/0005-fronteiras-modulares-e-transacoes.md)
 - [ADR 0006 — Fronteiras de domínio, segurança e HTTP](adr/0006-fronteiras-de-dominio-seguranca-e-http.md)
-- [ADR 0007 — Idioma do código](adr/0007-idioma-do-codigo.md)
+- [ADR 0007 — Idioma do código](adr/0007-idioma-do-codigo.md) (substituído em parte pelo 0015)
 - [ADR 0008 — Mecanismos de autenticação na identidade](adr/0008-mecanismos-de-autenticacao-na-identidade.md)
 - [ADR 0009 — Usuário autenticado no access token](adr/0009-usuario-autenticado-no-access-token.md)
 - [ADR 0010 — Objetos de domínio como saída HTTP](adr/0010-objetos-de-dominio-como-saida-http.md)
@@ -25,6 +25,7 @@ Para preparar o ambiente e contribuir, consulte o [guia de contribuição](../CO
 - [ADR 0012 — Tratamento de exceções declarado nos adaptadores](adr/0012-tratamento-de-excecoes-declarado-nos-adaptadores.md)
 - [ADR 0013 — Estado da aplicação no processo](adr/0013-estado-da-aplicacao-no-processo.md)
 - [ADR 0014 — Migrations em SQL puro e tabelas geradas](adr/0014-migrations-em-sql-e-tabelas-geradas.md)
+- [ADR 0015 — Idioma dos nomes de pastas e arquivos](adr/0015-idioma-dos-nomes-de-pastas-e-arquivos.md)
 
 Requisitos e casos de uso descrevem o produto planejado. ADRs registram decisões e consequências. Especificações e acompanhamento de tarefas ficam nas [issues](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/issues).
 

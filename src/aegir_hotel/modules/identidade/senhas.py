@@ -4,7 +4,7 @@ from typing import ClassVar
 from fastapi.concurrency import run_in_threadpool
 from pwdlib import PasswordHash
 
-from aegir_hotel.modules.identity.domain import Senha
+from aegir_hotel.modules.identidade.domain import Senha
 
 
 class SenhaService:
