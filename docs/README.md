@@ -11,7 +11,7 @@ Para preparar o ambiente e contribuir, consulte o [guia de contribuição](../CO
 
 - [Requisitos](01-REQUISITOS.md)
 - [Casos de uso](02-CASOS-DE-USO.md)
-- [Diagramas](diagramas/)
+- [Diagramas](diagramas/), incluindo o [modelo lógico](diagramas/03-modelo-logico.mmd)
 - [Glossário do domínio](../GLOSSARY.md)
 
 ## Decisões
@@ -34,7 +34,7 @@ ADR aceito não é editado, exceto pela nota de substituição: mudar uma decis�
 - [ADR 0014 — Migrations em SQL puro e tabelas geradas](adr/0014-migrations-em-sql-e-tabelas-geradas.md)
 - [ADR 0015 — Idioma dos nomes de pastas e arquivos](adr/0015-idioma-dos-nomes-de-pastas-e-arquivos.md)
 
-Requisitos e casos de uso descrevem o produto planejado. ADRs registram decisões e consequências. Especificações e acompanhamento de tarefas ficam nas [issues](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/issues).
+Requisitos, casos de uso e modelo lógico descrevem o produto planejado; o schema em vigor está nas [migrations](../migrations/versions/). ADRs registram decisões e consequências. Especificações e acompanhamento de tarefas ficam nas [issues](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/issues).
 
 ## Convenções para agentes
 
