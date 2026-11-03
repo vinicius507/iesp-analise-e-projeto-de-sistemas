@@ -1,0 +1,195 @@
+erDiagram
+    direction TB
+
+    subgraph CORE["Core"]
+        direction TB
+
+        usuarios {
+            uuid id PK
+            varchar nome
+            varchar email UK
+            text senha_hash
+            varchar perfil "enum?: cliente, recepcionista"
+            timestamptz criado_em
+            timestamptz atualizado_em
+        }
+
+        recuperacoes_senha {
+            uuid id PK
+            uuid usuario_id FK
+            text token_hash UK
+            timestamptz expira_em
+            timestamptz? utilizado_em
+        }
+
+        tipos_acomodacao {
+            uuid id PK
+            varchar nome
+            text descricao
+            int capacidade
+            numeric preco_diaria "BRL numeric 12-2"
+            timestamptz criado_em
+            timestamptz atualizado_em
+        }
+
+        amenidades_tipo {
+            uuid id PK
+            uuid tipo_acomodacao_id FK
+            varchar codigo "Único por tipo: UNIQUE (tipo_acomodacao_id, codigo)"
+            varchar nome
+            text descricao
+            timestamptz criado_em
+            timestamptz atualizado_em
+        }
+
+        fotos_acomodacao {
+            uuid id PK
+            uuid tipo_acomodacao_id FK
+            text url
+            int ordem "Unica por tipo"
+            timestamptz criado_em
+            timestamptz atualizado_em
+        }
+
+        acomodacoes {
+            uuid id PK
+            varchar numero UK
+            uuid tipo_acomodacao_id FK
+            timestamptz criado_em
+            timestamptz atualizado_em
+        }
+
+        reservas {
+            uuid id PK
+            uuid cliente_id FK "usuarios.id WHERE perfil = 'cliente'"
+            uuid acomodacao_id FK
+            date data_check_in
+            date data_check_out
+            numeric diaria_contratada "BRL numeric 12-2"
+            varchar status
+            timestamptz? check_in_realizado_em
+            timestamptz? check_out_realizado_em
+            timestamptz criado_em
+            timestamptz atualizado_em
+        }
+
+        pagamentos {
+            uuid id PK
+            uuid reserva_id FK, UK
+            varchar status
+            numeric valor "BRL numeric 12-2"
+            timestamptz? confirmado_em
+            timestamptz criado_em
+            timestamptz atualizado_em
+        }
+
+        cobrancas_pix {
+            uuid id PK
+            uuid pagamento_id FK
+            varchar txid UK
+            text codigo
+            varchar status
+            timestamptz? paga_em
+            varchar? end_to_end_id UK "Código único de identificação de cada transação Pix; disponível após liquidação"
+            timestamptz expira_em
+            timestamptz criado_em
+            timestamptz atualizado_em
+        }
+
+        eventos_auditoria {
+            uuid id PK
+            uuid? ator_usuario_id FK "Nulo para sistema"
+            varchar tipo_evento "enum: RESERVA, CONVERSA"
+            varchar acao
+            timestamptz ocorrido_em
+            uuid correlacao_id
+        }
+
+        eventos_auditoria_reserva {
+            uuid evento_auditoria_id PK, FK
+            uuid reserva_id FK
+        }
+    end
+
+    subgraph ESSENCIAL["Essencial — RF-015 a RF-019"]
+        direction TB
+
+        eventos_auditoria_conversa {
+            uuid evento_auditoria_id PK, FK
+            uuid conversa_id FK
+        }
+
+        conversas {
+            uuid id PK
+            uuid cliente_id FK "usuarios.id WHERE perfil = 'cliente'"
+            uuid? recepcionista_id FK "usuarios.id WHERE perfil = 'recepcionista'"
+            varchar status
+            timestamptz iniciada_em
+            timestamptz ultima_atividade_em
+            timestamptz? encerrada_em
+            timestamptz criado_em
+            timestamptz atualizado_em
+        }
+
+        mensagens {
+            uuid id PK
+            uuid conversa_id FK
+            uuid? autor_usuario_id FK "Nulo somente para IA"
+            varchar remetente
+            text conteudo
+            timestamptz enviada_em
+            timestamptz criado_em
+            timestamptz atualizado_em
+        }
+
+        documentos_conhecimento {
+            uuid id PK
+            varchar titulo
+            text url_fonte "Nao unica - permite novas coletas"
+            varchar categoria "ACOMODACOES AMENIDADES POLITICAS TURISMO SERVICOS"
+            boolean ativo "Disponivel para recuperacao"
+            timestamptz coletado_em
+            timestamptz criado_em
+            timestamptz atualizado_em
+        }
+
+        fragmentos_conhecimento {
+            uuid id PK
+            uuid documento_id FK
+            int ordem "Unica por documento"
+            text localizador "Pagina ou secao"
+            text conteudo
+            vector embedding "pgvector vector D - dimensao fixa a definir"
+            timestamptz criado_em
+            timestamptz atualizado_em
+        }
+
+        citacoes {
+            uuid mensagem_id PK, FK
+            uuid fragmento_id PK, FK
+            int ordem "Unica por mensagem"
+            timestamptz criado_em
+            timestamptz atualizado_em
+        }
+    end
+
+    usuarios ||--o{ recuperacoes_senha : solicita
+    usuarios ||--o{ reservas : solicita_como_cliente
+    tipos_acomodacao ||--o{ fotos_acomodacao : apresenta
+    tipos_acomodacao ||--o{ amenidades_tipo : oferece
+    tipos_acomodacao ||--o{ acomodacoes : descreve
+    acomodacoes ||--o{ reservas : recebe
+    reservas ||--o| pagamentos : possui
+    pagamentos ||--|{ cobrancas_pix : gera
+    usuarios ||--o{ conversas : participa_como_cliente
+    usuarios o|--o{ conversas : assume_como_recepcionista
+    conversas ||--o{ mensagens : contem
+    usuarios o|--o{ mensagens : envia
+    mensagens ||--o{ citacoes : apresenta
+    documentos_conhecimento ||--|{ fragmentos_conhecimento : contem
+    fragmentos_conhecimento ||--o{ citacoes : fundamenta
+    usuarios o|--o{ eventos_auditoria : executa
+    eventos_auditoria ||--o| eventos_auditoria_reserva : especializa
+    eventos_auditoria ||--o| eventos_auditoria_conversa : especializa
+    reservas ||--o{ eventos_auditoria_reserva : possui_evento
+    conversas ||--o{ eventos_auditoria_conversa : possui_evento
