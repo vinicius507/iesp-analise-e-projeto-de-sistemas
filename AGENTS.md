@@ -14,7 +14,8 @@ Gerencie dependências com `uv`: `uv sync --locked` e `uv run --locked <comando>
 ## Consulte conforme a tarefa
 
 - Executar o projeto: [guia de contribuição](CONTRIBUTING.md#setup-e-execução).
-- Alterar código ou arquitetura: [arquitetura](docs/ARQUITETURA.md) e
+- Adicionar uma feature: [receita](docs/ADICIONAR-FEATURE.md).
+- Alterar código existente ou arquitetura: [arquitetura](docs/ARQUITETURA.md) e
   [glossário](GLOSSARY.md); [ADRs](docs/adr/) quando precisar do porquê.
 - Consultar requisitos e casos de uso: [índice da documentação](docs/README.md).
 

@@ -20,6 +20,7 @@ atendimento com apoio de IA e transferência para recepcionistas.
 ## Por onde começar
 
 - [Contribuição e execução local](CONTRIBUTING.md).
+- [Receita para adicionar uma feature](docs/ADICIONAR-FEATURE.md).
 - [Arquitetura: regras em vigor no código](docs/ARQUITETURA.md).
 - [Glossário do domínio](GLOSSARY.md).
 - [Documentação: requisitos, casos de uso e decisões](docs/README.md).

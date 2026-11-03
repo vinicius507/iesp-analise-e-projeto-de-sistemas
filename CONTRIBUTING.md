@@ -126,12 +126,14 @@ fora do pre-commit, porque analisa o projeto inteiro a cada execução.
 
 1. Escolha uma issue e alinhe o escopo antes de começar.
 2. Crie uma branch para o trabalho.
-3. Faça as alterações e commits, mantendo documentação e testes pertinentes.
+3. Faça as alterações e commits, mantendo documentação e testes pertinentes. Para
+   adicionar uma feature, siga a [receita](docs/ADICIONAR-FEATURE.md).
 4. Se o PR cria ou muda um ADR ou uma regra de código, atualize o
    [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md).
 5. Execute `make check` e `make test` antes de abrir o PR. Informe limitações
    ou verificações que não conseguiu executar.
-6. Abra um PR com o resumo das mudanças e das verificações, vinculando a issue.
+6. Abra um PR com o resumo das mudanças e das verificações, vinculando a issue e
+   preenchendo o checklist do modelo.
 7. Solicite revisão e trate os comentários antes da integração.
 
 Para trabalhar em várias branches em paralelo, há o fluxo opcional de
