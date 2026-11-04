@@ -7,6 +7,7 @@ from pydantic import (
     ConfigDict,
     EmailStr,
     Field,
+    SecretStr,
     StringConstraints,
     ValidationError,
     ValidatorFunctionWrapHandler,
@@ -43,7 +44,7 @@ SENHA_COMPOSITION_RULES: tuple[tuple[str, Callable[[str], bool]], ...] = (
 
 
 def validate_senha_composition(senha: Senha) -> Senha:
-    """Require every character class of the cadastro policy."""
+    """Require every character class of the strong senha policy."""
     value = senha.get_secret_value()
     missing = [
         requirement
@@ -59,7 +60,7 @@ def validate_senha_composition(senha: Senha) -> Senha:
 
 
 # Length runs before composition because the validator follows Field.
-SenhaCadastro = Annotated[
+SenhaForte = Annotated[
     Senha,
     Field(
         min_length=SENHA_MIN_LENGTH,
@@ -92,7 +93,7 @@ EmailInput = Annotated[EmailStr, WrapValidator(validate_email)]
 class CadastroUsuario(BaseModel):
     nome: NomeUsuario
     email: EmailInput
-    senha: SenhaCadastro
+    senha: SenhaForte
 
     model_config: ClassVar[ConfigDict] = ConfigDict(
         json_schema_extra={
@@ -114,5 +115,29 @@ class AutenticacaoUsuario(BaseModel):
     model_config: ClassVar[ConfigDict] = ConfigDict(
         json_schema_extra={
             "examples": [{"email": "ana@example.com", "senha": "senha-de-exemplo"}]
+        }
+    )
+
+
+class SolicitacaoRecuperacaoSenha(BaseModel):
+    email: EmailInput
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        json_schema_extra={"examples": [{"email": "ana@example.com"}]}
+    )
+
+
+class RedefinicaoSenha(BaseModel):
+    token: SecretStr = Field(description="Token de recuperação recebido por e-mail.")
+    senha: SenhaForte
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "token": "token-recebido-por-e-mail",
+                    "senha": "Senha-de-exemplo1",
+                }
+            ]
         }
     )
