@@ -1,11 +1,26 @@
 import subprocess
+from datetime import UTC, date, datetime
+from decimal import Decimal
 from pathlib import Path
+from uuid import UUID, uuid4
 
 import pytest
 from alembic.config import Config
 from alembic.migration import MigrationContext
 from alembic.script import ScriptDirectory
-from sqlalchemy import create_engine, make_url, text
+from sqlalchemy import create_engine, insert, make_url, select, text, update
+from sqlalchemy.exc import DBAPIError, IntegrityError
+
+from aegir_hotel.core.tables import (
+    Acomodacoes,
+    CobrancasPix,
+    EventosAuditoria,
+    EventosAuditoriaReserva,
+    Pagamentos,
+    Reservas,
+    TiposAcomodacao,
+    Usuarios,
+)
 
 TABLES = Path("src/aegir_hotel/core/tables.py")
 
@@ -81,3 +96,256 @@ def test_generated_tables_match_migrated_schema(migration_heads, tmp_path):
         check=True,
     )
     assert output.read_bytes() == TABLES.read_bytes()
+
+
+@pytest.fixture
+def connection(migrated_database):
+    # Rolled back at the end: these tests leave no rows for the others.
+    engine = create_engine(migrated_database)
+    try:
+        with engine.connect() as connection:
+            yield connection
+            connection.rollback()
+    finally:
+        engine.dispose()
+
+
+def set_audit_context(connection, ator, correlacao_id=None):
+    connection.execute(
+        select(
+            text("set_config('app.ator', :ator, true)"),
+            text("set_config('app.correlacao_id', :correlacao, true)"),
+        ),
+        {"ator": str(ator), "correlacao": str(correlacao_id or uuid4())},
+    )
+
+
+def create_usuario(connection, email="cliente@example.com"):
+    return connection.scalars(
+        insert(Usuarios)
+        .values(nome="Cliente", email=email, senha_hash="hash")
+        .returning(Usuarios.id)
+    ).one()
+
+
+def create_acomodacao(connection):
+    tipo_id = connection.scalars(
+        insert(TiposAcomodacao)
+        .values(
+            nome="Suíte",
+            descricao="Suíte de casal.",
+            capacidade=2,
+            diaria_catalogo=Decimal("300.00"),
+        )
+        .returning(TiposAcomodacao.id)
+    ).one()
+    return connection.scalars(
+        insert(Acomodacoes)
+        .values(numero="101", tipo_acomodacao_id=tipo_id)
+        .returning(Acomodacoes.id)
+    ).one()
+
+
+def create_reserva(
+    connection,
+    cliente_id: UUID,
+    acomodacao_id: UUID,
+    check_in=date(2027, 1, 10),
+    check_out=date(2027, 1, 12),
+):
+    return connection.scalars(
+        insert(Reservas)
+        .values(
+            cliente_id=cliente_id,
+            acomodacao_id=acomodacao_id,
+            data_check_in=check_in,
+            data_check_out=check_out,
+            diaria_contratada=Decimal("300.00"),
+        )
+        .returning(Reservas.id)
+    ).one()
+
+
+def reserva_eventos(connection, reserva_id):
+    return connection.execute(
+        select(
+            EventosAuditoriaReserva.acao,
+            EventosAuditoria.ator_usuario_id,
+            EventosAuditoria.correlacao_id,
+        )
+        .join(
+            EventosAuditoriaReserva,
+            EventosAuditoriaReserva.evento_auditoria_id == EventosAuditoria.id,
+        )
+        .where(EventosAuditoriaReserva.reserva_id == reserva_id)
+        .order_by(EventosAuditoria.id)
+    ).all()
+
+
+@pytest.fixture
+def cliente_and_acomodacao(connection):
+    cliente_id = create_usuario(connection)
+    acomodacao_id = create_acomodacao(connection)
+    set_audit_context(connection, cliente_id)
+    return cliente_id, acomodacao_id
+
+
+def test_usuario_without_perfil_defaults_to_cliente(connection):
+    usuario_id = create_usuario(connection)
+
+    perfil = connection.scalars(
+        select(Usuarios.perfil).where(Usuarios.id == usuario_id)
+    ).one()
+
+    assert perfil == "CLIENTE"
+
+
+def test_generated_class_writes_status_enum(connection, cliente_and_acomodacao):
+    reserva_id = create_reserva(connection, *cliente_and_acomodacao)
+
+    connection.execute(
+        update(Reservas).where(Reservas.id == reserva_id).values(status="CONFIRMADA")
+    )
+
+    status = connection.scalars(
+        select(Reservas.status).where(Reservas.id == reserva_id)
+    ).one()
+    assert status == "CONFIRMADA"
+
+
+def test_overlapping_reserva_is_rejected(connection, cliente_and_acomodacao):
+    create_reserva(connection, *cliente_and_acomodacao)
+
+    with pytest.raises(IntegrityError, match="ex_reservas_periodo_acomodacao"):
+        create_reserva(
+            connection,
+            *cliente_and_acomodacao,
+            check_in=date(2027, 1, 11),
+            check_out=date(2027, 1, 13),
+        )
+
+
+def test_same_day_check_out_and_check_in_are_accepted(
+    connection, cliente_and_acomodacao
+):
+    create_reserva(connection, *cliente_and_acomodacao)
+
+    assert create_reserva(
+        connection,
+        *cliente_and_acomodacao,
+        check_in=date(2027, 1, 12),
+        check_out=date(2027, 1, 14),
+    )
+
+
+def test_cancelled_reserva_frees_the_period(connection, cliente_and_acomodacao):
+    reserva_id = create_reserva(connection, *cliente_and_acomodacao)
+    connection.execute(
+        update(Reservas).where(Reservas.id == reserva_id).values(status="CANCELADA")
+    )
+
+    assert create_reserva(connection, *cliente_and_acomodacao)
+
+
+def test_second_active_cobranca_is_rejected(connection, cliente_and_acomodacao):
+    reserva_id = create_reserva(connection, *cliente_and_acomodacao)
+    pagamento_id = connection.scalars(
+        insert(Pagamentos)
+        .values(reserva_id=reserva_id, valor=Decimal("600.00"))
+        .returning(Pagamentos.id)
+    ).one()
+    cobranca = {
+        "pagamento_id": pagamento_id,
+        "codigo": "pix",
+        "expira_em": datetime(2027, 1, 1, tzinfo=UTC),
+    }
+    connection.execute(insert(CobrancasPix).values(txid="txid-1", **cobranca))
+
+    with pytest.raises(IntegrityError, match="uq_cobrancas_pix_ativa_por_pagamento"):
+        connection.execute(insert(CobrancasPix).values(txid="txid-2", **cobranca))
+
+
+def test_reserva_creation_and_status_change_record_eventos(
+    connection, cliente_and_acomodacao
+):
+    cliente_id, acomodacao_id = cliente_and_acomodacao
+    correlacao_id = uuid4()
+    set_audit_context(connection, cliente_id, correlacao_id)
+    reserva_id = create_reserva(connection, cliente_id, acomodacao_id)
+
+    connection.execute(
+        update(Reservas).where(Reservas.id == reserva_id).values(status="CONFIRMADA")
+    )
+
+    assert [tuple(evento) for evento in reserva_eventos(connection, reserva_id)] == [
+        ("CRIADA", cliente_id, correlacao_id),
+        ("CONFIRMADA", cliente_id, correlacao_id),
+    ]
+
+
+def test_sistema_ator_is_stored_as_null(connection, cliente_and_acomodacao):
+    set_audit_context(connection, "sistema")
+
+    reserva_id = create_reserva(connection, *cliente_and_acomodacao)
+
+    [(acao, ator_usuario_id, _)] = reserva_eventos(connection, reserva_id)
+    assert (acao, ator_usuario_id) == ("CRIADA", None)
+
+
+def test_update_without_status_change_records_no_evento(
+    connection, cliente_and_acomodacao
+):
+    reserva_id = create_reserva(connection, *cliente_and_acomodacao)
+
+    connection.execute(
+        update(Reservas)
+        .where(Reservas.id == reserva_id)
+        .values(status="PENDENTE", diaria_contratada=Decimal("350.00"))
+    )
+
+    assert len(reserva_eventos(connection, reserva_id)) == 1
+
+
+def test_reserva_write_without_context_is_rejected(connection):
+    cliente_id = create_usuario(connection)
+    acomodacao_id = create_acomodacao(connection)
+
+    with pytest.raises(DBAPIError, match="app.ator and app.correlacao_id"):
+        create_reserva(connection, cliente_id, acomodacao_id)
+
+
+def test_context_does_not_cross_transactions_on_a_connection(connection):
+    cliente_id = create_usuario(connection)
+    acomodacao_id = create_acomodacao(connection)
+    connection.commit()
+    try:
+        set_audit_context(connection, cliente_id)
+        connection.commit()
+
+        with pytest.raises(DBAPIError, match="app.ator and app.correlacao_id"):
+            create_reserva(connection, cliente_id, acomodacao_id)
+    finally:
+        connection.rollback()
+        connection.execute(text("DELETE FROM acomodacoes"))
+        connection.execute(text("DELETE FROM tipos_acomodacao"))
+        connection.execute(text("DELETE FROM usuarios"))
+        connection.commit()
+
+
+def test_every_status_after_creation_has_an_acao():
+    status = set(Reservas.status.type.enums) - {"PENDENTE"}
+    acoes = set(EventosAuditoriaReserva.acao.type.enums) - {"CRIADA"}
+
+    assert status == acoes
+
+
+def test_returning_reserva_to_pendente_is_rejected(connection, cliente_and_acomodacao):
+    reserva_id = create_reserva(connection, *cliente_and_acomodacao)
+    connection.execute(
+        update(Reservas).where(Reservas.id == reserva_id).values(status="CONFIRMADA")
+    )
+
+    with pytest.raises(DBAPIError, match="acao_evento_reserva"):
+        connection.execute(
+            update(Reservas).where(Reservas.id == reserva_id).values(status="PENDENTE")
+        )

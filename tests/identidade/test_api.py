@@ -437,7 +437,8 @@ def test_persisted_hash_and_postgresql_constraints(client, cadastro, migrated_da
         with pytest.raises(IntegrityError), engine.begin() as connection:
             connection.execute(
                 text(
-                    "INSERT INTO usuarios SELECT :id, nome, upper(email), senha_hash, criado_em, atualizado_em FROM usuarios WHERE id = :original"
+                    "INSERT INTO usuarios (id, nome, email, senha_hash) "
+                    "SELECT :id, nome, upper(email), senha_hash FROM usuarios WHERE id = :original"
                 ),
                 {"id": uuid4(), "original": usuario["id"]},
             )
