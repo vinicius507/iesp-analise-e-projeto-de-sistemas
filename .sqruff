@@ -1,0 +1,5 @@
+[sqruff]
+dialect = postgres
+max_line_length = 100
+# Flags OLD and NEW, conventionally uppercase in trigger conditions.
+exclude_rules = CP02

@@ -5,11 +5,13 @@
 Este repositório usa contexto único:
 
 - `GLOSSARY.md` na raiz: vocabulário do domínio.
+- `docs/ARQUITETURA.md`: regras em vigor no código.
 - `docs/adr/`: registros de decisões arquiteturais.
 
 ## Antes de explorar o código
 
-Leia `GLOSSARY.md` e os ADRs relacionados à área em que vai trabalhar.
+Leia `GLOSSARY.md` e `docs/ARQUITETURA.md`. Consulte os ADRs quando precisar
+do porquê de uma regra.
 
 Se algum desses arquivos ou diretórios não existir, prossiga
 silenciosamente. Não sinalize sua ausência nem proponha criá-los
@@ -30,8 +32,3 @@ Nesse último caso, registre a lacuna para `domain-modeling`.
 Se uma proposta contrariar um ADR existente, explicite o conflito
 e a justificativa para reconsiderar a decisão. Não a substitua
 silenciosamente.
-
-## Idioma
-
-Escreva a documentação de domínio em português brasileiro.
-Preserve identificadores técnicos quando necessário.

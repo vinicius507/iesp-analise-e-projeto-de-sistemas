@@ -7,6 +7,27 @@ Vocabulário do domínio de reservas e atendimento do hotel, extraído dos requi
 **Usuário**:
 Pessoa cadastrada no sistema, com credenciais de acesso. Cada usuário tem um único perfil: Cliente ou Recepcionista.
 
+**Credenciais**:
+E-mail e senha que comprovam a identidade de um usuário.
+
+**Senha**:
+Segredo das credenciais de um usuário, conhecido apenas por ele.
+
+**Cadastro**:
+Criação de um usuário a partir de seu nome e de suas credenciais.
+_Evitar_: Registro.
+
+**Autenticação**:
+Comprovação da identidade de um usuário por meio de suas credenciais.
+_Evitar_: Login como termo de domínio.
+
+**Sessão**:
+Acesso de um usuário, comprovado por autenticação e válido por tempo limitado. Leva os dados do usuário como eram no momento da emissão; a renovação emite uma nova sessão com os dados atuais.
+_Evitar_: Usuário autenticado.
+
+**Recuperação de senha**:
+Redefinição da senha de um usuário que não consegue se autenticar.
+
 ## Reservas e estadia
 
 **Cliente**:
@@ -31,6 +52,12 @@ Preço por noite acordado na reserva, preservado mesmo quando a diária de catá
 **Amenidade**:
 Comodidade oferecida por um tipo de acomodação, como ar-condicionado ou acesso à internet.
 
+**Evento de auditoria**:
+Registro de uma ação realizada por um ator.
+
+**Ator**:
+Quem realizou a ação registrada em um evento de auditoria: um usuário ou o sistema. Uma ação só é do sistema quando nenhuma pessoa a realizou diretamente.
+
 ## Pagamento
 
 **Pagamento**:
@@ -43,7 +70,7 @@ _Evitar_: Pagamento como sinônimo de cobrança.
 ## Atendimento e conhecimento
 
 **Conversa**:
-Sessão de atendimento de um cliente, inicialmente conduzida pelo agente de IA e passível de transferência a um recepcionista.
+Atendimento de um cliente, inicialmente conduzido pelo agente de IA e passível de transferência a um recepcionista.
 
 **Mensagem**:
 Conteúdo enviado por um cliente, agente de IA ou recepcionista em uma conversa.
@@ -52,7 +79,7 @@ Conteúdo enviado por um cliente, agente de IA ou recepcionista em uma conversa.
 Origem identificável das informações sobre o hotel, suas políticas ou os arredores. Conceito proposto para dar sustentação às referências exigidas nas respostas.
 
 **Documento de conhecimento**:
-Conteúdo coletado de uma fonte em determinado instante e idioma, preservado como evidência do atendimento. Uma nova coleta pode substituir seu uso em novas respostas sem alterar o conteúdo anteriormente citado.
+Conteúdo coletado de uma fonte em determinado instante, preservado como evidência do atendimento. Uma nova coleta pode substituir seu uso em novas respostas sem alterar o conteúdo anteriormente citado.
 
 **Fragmento de conhecimento**:
 Trecho de um documento que pode fundamentar uma resposta do agente. Conceito proposto para identificar precisamente a evidência utilizada.

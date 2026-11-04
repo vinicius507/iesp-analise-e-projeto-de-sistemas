@@ -6,79 +6,81 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+from aegir_hotel.core.errors import InvalidInput
 
-class ErroValidacao(BaseModel):
+
+class ValidationErrorDetail(BaseModel):
     loc: list[str | int]
     type: str
     msg: str
 
 
-class RespostaValidacao(BaseModel):
-    detail: list[ErroValidacao]
+class ValidationErrorResponse(BaseModel):
+    detail: list[ValidationErrorDetail]
 
 
-class _ErroEntrada(TypedDict):
+class _InputError(TypedDict):
     loc: tuple[str | int, ...]
     type: str
+    msg: str
     ctx: NotRequired[Mapping[str, object]]
 
 
-MENSAGENS = {
+MESSAGES = {
     "missing": "Campo obrigatório.",
     "string_type": "Deve ser um texto.",
-    "email_invalid": "Endereço de e-mail inválido.",
     "json_invalid": "JSON inválido.",
     "model_attributes_type": "O corpo deve ser um objeto JSON.",
 }
-LIMITES = {
-    "string_too_short": ("min_length", "Deve conter pelo menos {limite} caracteres."),
-    "string_too_long": ("max_length", "Deve conter no máximo {limite} caracteres."),
-    "too_short": ("min_length", "Deve conter pelo menos {limite} caracteres."),
-    "too_long": ("max_length", "Deve conter no máximo {limite} caracteres."),
+LIMITS = {
+    "string_too_short": ("min_length", "Deve conter pelo menos {limit} caracteres."),
+    "string_too_long": ("max_length", "Deve conter no máximo {limit} caracteres."),
+    "too_short": ("min_length", "Deve conter pelo menos {limit} caracteres."),
+    "too_long": ("max_length", "Deve conter no máximo {limit} caracteres."),
 }
 FALLBACK = "Valor inválido."
 
 
-def _mensagem(erro: _ErroEntrada) -> str:
-    codigo = erro["type"]
+def _message(error: _InputError) -> str:
+    code = error["type"]
 
-    if codigo in MENSAGENS:
-        return MENSAGENS[codigo]
+    if code in MESSAGES:
+        return MESSAGES[code]
 
-    if codigo not in LIMITES:
+    if code not in LIMITS:
         return FALLBACK
 
-    contexto = erro.get("ctx", {})
+    context = error.get("ctx", {})
 
-    if codigo in {"too_short", "too_long"} and contexto.get("field_type") != "Value":
+    if code in {"too_short", "too_long"} and context.get("field_type") != "Value":
         return FALLBACK
 
-    parametro, modelo = LIMITES[codigo]
-    limite = contexto.get(parametro)
+    parameter, template = LIMITS[code]
+    limit = context.get(parameter)
 
-    if type(limite) is not int or limite < 0:
+    if type(limit) is not int or limit < 0:
         return FALLBACK
-    return modelo.format(limite=limite)
+    return template.format(limit=limit)
+
+
+def _detail(error: _InputError) -> ValidationErrorDetail:
+    loc = list(error["loc"])
+    failure = error.get("ctx", {}).get("error")
+
+    # Only the application's own failures keep their type and message; any
+    # other error, including PydanticCustomError, goes through the catalog.
+    if error["type"] == "value_error" and isinstance(failure, InvalidInput):
+        return ValidationErrorDetail(loc=loc, type=failure.code, msg=str(failure))
+    return ValidationErrorDetail(loc=loc, type=error["type"], msg=_message(error))
 
 
 def register_validation_handler(app: FastAPI) -> None:
-    async def handle_validation_error(
-        _request: Request,
-        exc: Exception,
-    ) -> JSONResponse:
+    async def handle(_: Request, exc: Exception) -> JSONResponse:
         if not isinstance(exc, RequestValidationError):
             raise exc
-        erros = cast(list[_ErroEntrada], exc.errors())
-        resposta = RespostaValidacao(
-            detail=[
-                ErroValidacao(
-                    loc=list(erro["loc"]),
-                    type=erro["type"],
-                    msg=_mensagem(erro),
-                )
-                for erro in erros
-            ]
-        )
-        return JSONResponse(resposta.model_dump(), status_code=422)
 
-    app.add_exception_handler(RequestValidationError, handle_validation_error)
+        errors = cast(list[_InputError], exc.errors())
+        response = ValidationErrorResponse(detail=[_detail(error) for error in errors])
+        return JSONResponse(response.model_dump(), status_code=422)
+
+    app.add_exception_handler(RequestValidationError, handle)

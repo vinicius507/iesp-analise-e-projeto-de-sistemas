@@ -1,10 +1,10 @@
 # Rastreador de issues: GitHub
 
-Issues e especificações deste projeto ficam no GitHub:
+Issues e especificações de trabalho ficam no GitHub:
 `vinicius507/iesp-analise-e-projeto-de-sistemas`.
 
-Use a CLI `gh` para operar o rastreador. Escreva títulos, descrições
-e comentários em português brasileiro.
+Use a CLI `gh` para operar o rastreador. Requisitos, casos de uso e decisões
+ficam em [docs/](../README.md).
 
 ## Convenções
 
@@ -20,7 +20,7 @@ e comentários em português brasileiro.
 - Remover label: `gh issue edit <numero> --remove-label "..."`.
 - Fechar: `gh issue close <numero> --comment "..."`.
 
-Use o mapeamento de `docs/agents/triage-labels.md`.
+Use o [mapeamento de labels](triage-labels.md).
 Dentro do clone, `gh` identifica o repositório pelo remote Git.
 
 ## Pull requests como entrada para triagem

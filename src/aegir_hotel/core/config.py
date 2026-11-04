@@ -1,7 +1,8 @@
-from typing import Annotated, ClassVar, Protocol, cast
+from functools import cache
+from typing import Annotated, ClassVar
 from urllib.parse import urlsplit
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends
 from pydantic import Field, PostgresDsn, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -16,6 +17,7 @@ class Settings(BaseSettings):
 
     database_url: PostgresDsn = Field(default=..., repr=False)
     health_timeout_seconds: float = Field(default=3.0, gt=0, le=30)
+    port: int = Field(default=8000, ge=1, le=65535)
 
     jwt_secret: SecretStr = Field(default=..., min_length=32, repr=False)
     auth_origin: str = Field(default=...)
@@ -25,7 +27,7 @@ class Settings(BaseSettings):
     @classmethod
     def validate_secret(cls, value: SecretStr) -> SecretStr:
         if len(value.get_secret_value().strip()) < 32:
-            raise ValueError("JWT_SECRET deve ter pelo menos 32 caracteres não vazios.")
+            raise ValueError("JWT_SECRET must have at least 32 non-blank characters.")
         return value
 
     @model_validator(mode="after")
@@ -40,32 +42,30 @@ class Settings(BaseSettings):
             or url.query
             or url.fragment
         ):
-            raise ValueError("AUTH_ORIGIN deve conter somente esquema, host e porta.")
-        # A leitura da porta também rejeita valores inválidos.
+            raise ValueError("AUTH_ORIGIN must contain only scheme, host and port.")
+
         _ = url.port
+
         if url.scheme == "http" and not (
             self.auth_allow_local_http
             and url.hostname in {"localhost", "127.0.0.1", "::1"}
         ):
-            raise ValueError("HTTP exige origem local e AUTH_ALLOW_LOCAL_HTTP=true.")
+            raise ValueError(
+                "HTTP requires a local origin and AUTH_ALLOW_LOCAL_HTTP=true."
+            )
         return self
 
     @field_validator("database_url")
     @classmethod
     def validate_driver(cls, value: PostgresDsn) -> PostgresDsn:
         if value.scheme != "postgresql+psycopg":
-            raise ValueError("DATABASE_URL deve usar postgresql+psycopg.")
+            raise ValueError("DATABASE_URL must use postgresql+psycopg.")
         return value
 
 
-class SettingsState(Protocol):
-    settings: Settings
-
-
-def get_settings(request: Request) -> Settings:
-    app = cast(FastAPI, request.scope["app"])
-    state = cast(SettingsState, cast(object, app.state))
-    return state.settings
+@cache
+def get_settings() -> Settings:
+    return Settings()
 
 
 AppSettings = Annotated[Settings, Depends(get_settings)]

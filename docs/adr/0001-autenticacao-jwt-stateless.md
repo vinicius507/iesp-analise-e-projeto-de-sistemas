@@ -8,5 +8,5 @@ Para o escopo acadêmico, adotamos access e refresh tokens JWT sem tabela de ses
 - Emitir novos tokens não invalida os anteriores: cada um permanece válido até seu próprio vencimento. Logout limpa cookies, mas não revoga cópias dos tokens.
 - Um refresh copiado pode gerar novos access e refresh tokens, inclusive depois do logout. Com prazo deslizante, essa cadeia pode continuar indefinidamente se cada refresh for usado antes de expirar. Aceitamos e documentamos essa limitação para a demonstração acadêmica, em vez de introduzir controle de sessões.
 - Não há detecção de reutilização, encerramento remoto ou garantia de consumo único do refresh. Múltiplos logins são independentes.
-- Cookies e CSRF não corrigem essas limitações. Se revogação ou detecção de reutilização se tornarem necessárias, esta decisão deve ser revista com estado no servidor.
-- A migração inicial contém somente usuários; perfis e idioma ficam adiados, não eliminados do modelo futuro.
+- Cookies não corrigem essas limitações. Se revogação ou detecção de reutilização se tornarem necessárias, esta decisão deve ser revista com estado no servidor.
+- A migração inicial contém somente usuários; perfis ficam adiados, não eliminados do modelo futuro.

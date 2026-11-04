@@ -1,24 +1,16 @@
 from collections.abc import AsyncGenerator
-from typing import Annotated, ClassVar, Protocol, cast
+from functools import cache
+from typing import Annotated
 
-from fastapi import Depends, FastAPI, Request
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-from sqlmodel import MetaData, SQLModel
-from sqlmodel.ext.asyncio.session import AsyncSession
+from fastapi import Depends
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
+from sqlalchemy.orm import DeclarativeBase
 
-from aegir_hotel.core.config import Settings
+from aegir_hotel.core.config import Settings, get_settings
 
 
-class Base(SQLModel):
-    metadata: ClassVar[MetaData] = MetaData(  # pyright: ignore[reportIncompatibleVariableOverride]
-        naming_convention={
-            "ix": "ix_%(table_name)s_%(column_0_name)s",
-            "uq": "uq_%(table_name)s_%(column_0_name)s",
-            "ck": "ck_%(table_name)s_%(constraint_name)s",
-            "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
-            "pk": "pk_%(table_name)s",
-        }
-    )
+class Base(DeclarativeBase):
+    """Base of the generated tables; the schema comes from the SQL migrations."""
 
 
 def create_engine(settings: Settings):
@@ -26,19 +18,21 @@ def create_engine(settings: Settings):
         settings.database_url.encoded_string(),
         pool_pre_ping=True,
         hide_parameters=True,
-        connect_args={"connect_timeout": 3},
+        connect_args={"connect_timeout": 3, "options": "-c timezone=UTC"},
     )
 
 
-class DatabaseState(Protocol):
-    session_factory: async_sessionmaker[AsyncSession]
+@cache
+def get_engine() -> AsyncEngine:
+    settings = get_settings()
+
+    return create_engine(settings)
 
 
-async def get_session(request: Request) -> AsyncGenerator[AsyncSession]:
-    app = cast(FastAPI, request.scope["app"])
-    state = cast(DatabaseState, cast(object, app.state))
-
-    async with state.session_factory() as session:
+async def get_session(
+    engine: Annotated[AsyncEngine, Depends(get_engine)],
+) -> AsyncGenerator[AsyncSession]:
+    async with AsyncSession(engine, expire_on_commit=False) as session:
         yield session
 
 

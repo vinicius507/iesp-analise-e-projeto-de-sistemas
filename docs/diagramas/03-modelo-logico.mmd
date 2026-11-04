@@ -4,18 +4,12 @@ erDiagram
     subgraph CORE["Core"]
         direction TB
 
-        idiomas {
-            varchar codigo PK "Padrão IETF BCP 47"
-            varchar nome_nativo
-        }
-
         usuarios {
             uuid id PK
             varchar nome
             varchar email UK
             text senha_hash
-            varchar perfil "enum?: cliente, recepcionista"
-            varchar idioma FK "idiomas.codigo"
+            perfil_usuario perfil "enum: CLIENTE, RECEPCIONISTA; padrão CLIENTE"
             timestamptz criado_em
             timestamptz atualizado_em
         }
@@ -30,17 +24,10 @@ erDiagram
 
         tipos_acomodacao {
             uuid id PK
-            int capacidade
-            numeric preco_diaria "BRL numeric 12-2"
-            timestamptz criado_em
-            timestamptz atualizado_em
-        }
-
-        tipos_acomodacao_traducoes {
-            uuid tipo_acomodacao_id PK, FK
-            varchar idioma PK, FK "idiomas.codigo"
             varchar nome
             text descricao
+            int capacidade
+            numeric diaria_catalogo "BRL numeric 12-2"
             timestamptz criado_em
             timestamptz atualizado_em
         }
@@ -49,13 +36,6 @@ erDiagram
             uuid id PK
             uuid tipo_acomodacao_id FK
             varchar codigo "Único por tipo: UNIQUE (tipo_acomodacao_id, codigo)"
-            timestamptz criado_em
-            timestamptz atualizado_em
-        }
-
-        amenidades_tipo_traducoes {
-            uuid amenidade_tipo_id PK, FK
-            varchar idioma PK, FK "idiomas.codigo"
             varchar nome
             text descricao
             timestamptz criado_em
@@ -81,12 +61,12 @@ erDiagram
 
         reservas {
             uuid id PK
-            uuid cliente_id FK "usuarios.id WHERE perfil = 'cliente'"
+            uuid cliente_id FK "usuarios.id; perfil CLIENTE validado no caso de uso"
             uuid acomodacao_id FK
             date data_check_in
             date data_check_out
             numeric diaria_contratada "BRL numeric 12-2"
-            varchar status
+            status_reserva status "enum: PENDENTE, CONFIRMADA, CANCELADA, CHECK_IN_REALIZADO, CHECK_OUT_REALIZADO"
             timestamptz? check_in_realizado_em
             timestamptz? check_out_realizado_em
             timestamptz criado_em
@@ -96,7 +76,7 @@ erDiagram
         pagamentos {
             uuid id PK
             uuid reserva_id FK, UK
-            varchar status
+            status_pagamento status "enum: AGUARDANDO, CONFIRMADO, CANCELADO"
             numeric valor "BRL numeric 12-2"
             timestamptz? confirmado_em
             timestamptz criado_em
@@ -108,7 +88,7 @@ erDiagram
             uuid pagamento_id FK
             varchar txid UK
             text codigo
-            varchar status
+            status_cobranca_pix status "enum: ATIVA, PAGA, EXPIRADA, CANCELADA; uma ATIVA por pagamento"
             timestamptz? paga_em
             varchar? end_to_end_id UK "Código único de identificação de cada transação Pix; disponível após liquidação"
             timestamptz expira_em
@@ -119,15 +99,14 @@ erDiagram
         eventos_auditoria {
             uuid id PK
             uuid? ator_usuario_id FK "Nulo para sistema"
-            varchar tipo_evento "enum: RESERVA, CONVERSA"
-            varchar acao
+            tipo_evento_auditoria tipo_evento "enum: RESERVA; CONVERSA entra com o agente"
             timestamptz ocorrido_em
-            uuid correlacao_id
         }
 
         eventos_auditoria_reserva {
             uuid evento_auditoria_id PK, FK
             uuid reserva_id FK
+            acao_evento_reserva acao "enum: CRIADA, CONFIRMADA, CANCELADA, CHECK_IN_REALIZADO, CHECK_OUT_REALIZADO"
         }
     end
 
@@ -137,14 +116,14 @@ erDiagram
         eventos_auditoria_conversa {
             uuid evento_auditoria_id PK, FK
             uuid conversa_id FK
+            varchar acao "Valores definidos com o agente"
         }
 
         conversas {
             uuid id PK
-            uuid cliente_id FK "usuarios.id WHERE perfil = 'cliente'"
-            uuid? recepcionista_id FK "usuarios.id WHERE perfil = 'recepcionista'"
+            uuid cliente_id FK "usuarios.id; perfil CLIENTE validado no caso de uso"
+            uuid? recepcionista_id FK "usuarios.id; perfil RECEPCIONISTA validado no caso de uso"
             varchar status
-            varchar idioma FK "idiomas.codigo"
             timestamptz iniciada_em
             timestamptz ultima_atividade_em
             timestamptz? encerrada_em
@@ -167,7 +146,6 @@ erDiagram
             uuid id PK
             varchar titulo
             text url_fonte "Nao unica - permite novas coletas"
-            varchar idioma FK "idiomas.codigo"
             varchar categoria "ACOMODACOES AMENIDADES POLITICAS TURISMO SERVICOS"
             boolean ativo "Disponivel para recuperacao"
             timestamptz coletado_em
@@ -195,15 +173,8 @@ erDiagram
         }
     end
 
-    idiomas ||--o{ usuarios : preferido_por
-    idiomas ||--o{ tipos_acomodacao_traducoes : localiza
-    idiomas ||--o{ amenidades_tipo_traducoes : localiza
-    idiomas ||--o{ conversas : utilizado_em
-    idiomas ||--o{ documentos_conhecimento : identifica_idioma
     usuarios ||--o{ recuperacoes_senha : solicita
     usuarios ||--o{ reservas : solicita_como_cliente
-    tipos_acomodacao ||--|{ tipos_acomodacao_traducoes : possui
-    amenidades_tipo ||--|{ amenidades_tipo_traducoes : possui
     tipos_acomodacao ||--o{ fotos_acomodacao : apresenta
     tipos_acomodacao ||--o{ amenidades_tipo : oferece
     tipos_acomodacao ||--o{ acomodacoes : descreve

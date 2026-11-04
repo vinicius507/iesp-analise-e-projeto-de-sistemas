@@ -1,0 +1,103 @@
+import pytest
+from fastapi import FastAPI
+from pydantic import ValidationError
+
+from aegir_hotel.core.errors import InvalidInput
+from aegir_hotel.modules.identidade.domain import (
+    SENHA_MAX_LENGTH,
+    SENHA_MIN_LENGTH,
+)
+from aegir_hotel.modules.identidade.schemas import AutenticacaoUsuario, CadastroUsuario
+
+
+@pytest.mark.parametrize("senha", ["", "a" * 7, "a" * 129])
+def test_cadastro_rejects_senha_out_of_bounds(senha):
+    with pytest.raises(ValidationError) as exc:
+        CadastroUsuario(nome="Ana", email="ana@example.com", senha=senha)
+    (error,) = exc.value.errors()
+    assert error["loc"] == ("senha",)
+    assert error["type"] in {"too_short", "too_long"}
+
+
+@pytest.mark.parametrize(
+    "senha,requirements",
+    [
+        ("abcdef1!", "uma letra maiúscula"),
+        ("ABCDEF1!", "uma letra minúscula"),
+        ("Abcdefg!", "um número"),
+        ("Abcdefg1", "um símbolo"),
+        ("abcdefgh", "uma letra maiúscula, um número e um símbolo"),
+        ("Ábcdefg 1", "um símbolo"),
+    ],
+)
+def test_cadastro_rejects_senha_fraca(senha, requirements):
+    with pytest.raises(ValidationError) as exc:
+        CadastroUsuario(nome="Ana", email="ana@example.com", senha=senha)
+    (error,) = exc.value.errors()
+    assert error["loc"] == ("senha",)
+    failure = error["ctx"]["error"]
+    assert isinstance(failure, InvalidInput)
+    assert failure.code == "senha_fraca"
+    assert str(failure) == f"A senha deve conter ao menos {requirements}."
+
+
+@pytest.mark.parametrize("senha", ["Abcdef1!", "Ab1!" * 32, "Ána🙂 ç1x", "ÁÉÍóú٣🙂x"])
+def test_cadastro_accepts_senha_forte(senha):
+    usuario = CadastroUsuario(nome="Ana", email="ana@example.com", senha=senha)
+    assert usuario.senha.get_secret_value() == senha
+    assert senha not in repr(usuario)
+
+
+@pytest.mark.parametrize("nome", ["", "  ", "ab", "a" * 126])
+def test_cadastro_rejects_invalid_nome(nome):
+    with pytest.raises(ValidationError):
+        CadastroUsuario(nome=nome, email="ana@example.com", senha="Abcdef1!")
+
+
+def test_cadastro_requires_nome():
+    with pytest.raises(ValidationError) as exc:
+        CadastroUsuario(email="ana@example.com", senha="Abcdef1!")
+    assert exc.value.errors()[0]["type"] == "missing"
+
+
+@pytest.mark.parametrize("nome", ["Ana", "a" * 125, "Ána  D'Ávila-Sá"])
+def test_cadastro_strips_only_nome_edges(nome):
+    usuario = CadastroUsuario(
+        nome=f" \t{nome}\n", email="ana@example.com", senha="Abcdef1!"
+    )
+    assert usuario.nome == nome
+
+
+@pytest.mark.parametrize("senha", ["", "oi", "a" * 129])
+def test_autenticacao_does_not_apply_cadastro_policy(senha):
+    login = AutenticacaoUsuario(email="ana@example.com", senha=senha)
+    assert login.senha.get_secret_value() == senha
+
+
+def test_openapi_documents_limits_and_secret():
+    app = FastAPI()
+
+    @app.post("/cadastro")
+    def cadastrar(data: CadastroUsuario):
+        return None
+
+    @app.post("/login")
+    def autenticar(data: AutenticacaoUsuario):
+        return None
+
+    schemas = app.openapi()["components"]["schemas"]
+    cadastro = schemas["CadastroUsuario"]["properties"]
+    senha = cadastro["senha"]
+    login = schemas["AutenticacaoUsuario"]["properties"]["senha"]
+    assert senha["minLength"] == SENHA_MIN_LENGTH
+    assert senha["maxLength"] == SENHA_MAX_LENGTH
+    for requirement in ("maiúscula", "minúscula", "número", "símbolo"):
+        assert requirement in senha["description"]
+    assert cadastro["nome"]["minLength"] == 3
+    assert cadastro["nome"]["maxLength"] == 125
+    assert "nome" in schemas["CadastroUsuario"]["required"]
+    assert "minLength" not in login
+    assert "maxLength" not in login
+    for field in (senha, login):
+        assert field["format"] == "password"
+        assert field["writeOnly"] is True

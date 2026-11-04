@@ -5,14 +5,10 @@ from sqlalchemy import pool
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from aegir_hotel.core.config import Settings
-from aegir_hotel.core.database import Base
-from aegir_hotel.modules.identity import models  # noqa: F401
-
-target_metadata = Base.metadata
 
 
 def run_migrations(connection):
-    context.configure(connection=connection, target_metadata=target_metadata)
+    context.configure(connection=connection)
     with context.begin_transaction():
         context.run_migrations()
 
@@ -31,7 +27,6 @@ async def run_online():
 if context.is_offline_mode():
     context.configure(
         url=str(Settings().database_url),
-        target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
     )
