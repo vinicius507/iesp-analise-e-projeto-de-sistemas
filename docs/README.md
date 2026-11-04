@@ -4,6 +4,7 @@ Para preparar o ambiente e contribuir, consulte o [guia de contribuição](../CO
 
 ## Arquitetura e operação
 
+- [Receita para adicionar uma feature](ADICIONAR-FEATURE.md)
 - [Arquitetura: regras em vigor no código](ARQUITETURA.md)
 - [Worktrees com worktrunk (opcional)](WORKTREES.md)
 
