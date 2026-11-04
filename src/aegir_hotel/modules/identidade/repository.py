@@ -40,10 +40,7 @@ class UsuariosRepository:
 
         if usuario is None:
             return None
-        return UsuarioComCredenciais(
-            usuario=Usuario.model_validate(usuario, from_attributes=True),
-            senha_hash=usuario.senha_hash,
-        )
+        return self._com_credenciais(usuario)
 
     async def buscar_por_email(self, email: str) -> Usuario | None:
         stmt = select(Usuarios).where(func.lower(Usuarios.email) == email)
@@ -53,12 +50,14 @@ class UsuariosRepository:
             return None
         return Usuario.model_validate(usuario, from_attributes=True)
 
-    async def identificar(self, usuario_id: UUID) -> Usuario | None:
+    async def buscar_credenciais_por_id(
+        self, usuario_id: UUID
+    ) -> UsuarioComCredenciais | None:
         usuario = await self._session.get(Usuarios, usuario_id)
 
         if usuario is None:
             return None
-        return Usuario.model_validate(usuario, from_attributes=True)
+        return self._com_credenciais(usuario)
 
     async def alterar_senha(self, usuario_id: UUID, senha_hash: str) -> None:
         _ = await self._session.execute(
@@ -69,6 +68,13 @@ class UsuariosRepository:
                 senha_alterada_em=func.now(),
                 atualizado_em=func.now(),
             )
+        )
+
+    def _com_credenciais(self, usuario: Usuarios) -> UsuarioComCredenciais:
+        return UsuarioComCredenciais(
+            usuario=Usuario.model_validate(usuario, from_attributes=True),
+            senha_hash=usuario.senha_hash,
+            senha_alterada_em=usuario.senha_alterada_em,
         )
 
 

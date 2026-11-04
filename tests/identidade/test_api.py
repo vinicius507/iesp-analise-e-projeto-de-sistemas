@@ -331,6 +331,8 @@ def test_invalid_tokens_kinds_and_bearer(client, cadastro):
 
 def test_expiration_and_sliding_refresh(client, cadastro, clock):
     client.post("/api/auth/register", json=cadastro)
+    # The floored clock could fall in the second before the cadastro.
+    clock.instant += timedelta(seconds=1)
     client.post("/api/auth/login", json=cadastro)
     old_cookies = dict(client.cookies)
     start = int(clock.instant.timestamp())
@@ -642,6 +644,62 @@ def test_redefinicao_updates_atualizado_em(client, cadastro, emails, execute_sql
     )
     assert atualizado_em > datetime.fromisoformat(usuario["atualizado_em"])
     assert senha_alterada_em == atualizado_em
+
+
+def set_senha_alterada_after_refresh_iat(client, execute_sql, usuario_id, offset):
+    claims = jwt.decode(
+        client.cookies["refresh_token"], options={"verify_signature": False}
+    )
+    execute_sql(
+        "UPDATE usuarios SET senha_alterada_em = "
+        "to_timestamp(:iat) + CAST(:offset AS interval) WHERE id = :id",
+        iat=claims["iat"],
+        offset=offset,
+        id=usuario_id,
+    )
+
+
+def test_refresh_issued_before_senha_change_is_rejected(client, cadastro, execute_sql):
+    usuario = client.post("/api/auth/register", json=cadastro).json()
+    client.post("/api/auth/login", json=cadastro)
+    set_senha_alterada_after_refresh_iat(client, execute_sql, usuario["id"], "1 second")
+    response = client.post("/api/auth/refresh")
+    assert response.status_code == 401
+    assert response.json() == {"detail": "Autenticação inválida."}
+
+
+def test_refresh_issued_in_the_same_second_of_senha_change_is_accepted(
+    client, cadastro, execute_sql
+):
+    usuario = client.post("/api/auth/register", json=cadastro).json()
+    client.post("/api/auth/login", json=cadastro)
+    set_senha_alterada_after_refresh_iat(
+        client, execute_sql, usuario["id"], "0.999 second"
+    )
+    assert client.post("/api/auth/refresh").status_code == 204
+
+
+def test_redefinicao_ends_copied_session_after_access_expires(
+    client, cadastro, emails, execute_sql
+):
+    usuario = client.post("/api/auth/register", json=cadastro).json()
+    client.post("/api/auth/login", json=cadastro)
+    token = solicitar_token(client, emails, cadastro["email"])
+    assert redefinir(client, token).status_code == 204
+    # Pins the change after the login, which may have been in the same second.
+    set_senha_alterada_after_refresh_iat(client, execute_sql, usuario["id"], "1 second")
+    # The access token needs no database and stays valid until it expires.
+    assert client.get("/api/auth/me").status_code == 200
+    assert client.post("/api/auth/refresh").status_code == 401
+
+
+def test_login_right_after_redefinicao_can_refresh(client, cadastro, emails):
+    client.post("/api/auth/register", json=cadastro)
+    token = solicitar_token(client, emails, cadastro["email"])
+    assert redefinir(client, token).status_code == 204
+    credenciais = {"email": cadastro["email"], "senha": NOVA_SENHA}
+    assert client.post("/api/auth/login", json=credenciais).status_code == 204
+    assert client.post("/api/auth/refresh").status_code == 204
 
 
 def test_delivery_failure_keeps_the_response_and_logs_no_personal_data(

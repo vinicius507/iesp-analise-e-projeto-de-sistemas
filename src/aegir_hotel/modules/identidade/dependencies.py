@@ -52,7 +52,7 @@ class Authenticator:
         """Validate the refresh token and load the current user data."""
 
         try:
-            usuario_id = self._tokens.validate_refresh(self._cookies.read_refresh())
+            token = self._tokens.validate_refresh(self._cookies.read_refresh())
         except InvalidTokenError as exc:
             raise NaoAutenticado from exc
-        return await self._service.identificar(usuario_id)
+        return await self._service.renovar(token.usuario_id, token.emitido_em)

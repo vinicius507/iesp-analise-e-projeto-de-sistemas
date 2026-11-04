@@ -33,7 +33,7 @@ O exemplo vigente da composição é o módulo [`health`](../src/aegir_hotel/mod
 
 ## Autenticação e sessão
 
-- Access token de 5 minutos e refresh de 7 dias, em JWTs sem estado no servidor. Cada renovação emite um novo par, e nenhum token é revogado: o logout só remove os cookies ([ADR 0001](adr/0001-autenticacao-jwt-stateless.md)).
+- Access token de 5 minutos e refresh de 7 dias, em JWTs sem estado no servidor. Cada renovação emite um novo par, e nenhum token é revogado: o logout só remove os cookies ([ADR 0001](adr/0001-autenticacao-jwt-stateless.md)). A exceção é a redefinição de senha: a renovação recusa o refresh emitido antes dela, comparando o `iat` com `senha_alterada_em` truncada em segundos, e o access token já emitido vale até expirar ([ADR 0018](adr/0018-redefinicao-de-senha-recusa-refresh-anterior.md)).
 - Os tokens trafegam só em cookies `HttpOnly`, na mesma origem, restritos a `Path=/api/auth`. Não há Bearer nem CORS permissivo ([ADR 0002](adr/0002-autenticacao-exclusiva-por-cookies.md)). Rotas protegidas fora de `/api/auth` só recebem o cookie depois que esse caminho for revisto.
 - O access token é a **Sessão**: carrega o `Usuario` e é lido sem consultar o banco. Rotas protegidas de qualquer módulo declaram `Annotated[Sessao, Depends(get_session)]` ([ADR 0011](adr/0011-sessao-no-access-token.md)).
 - Só a renovação consulta o banco. Por isso, dados alterados podem ficar defasados por até 5 minutos, e o payload só leva o que o próprio usuário pode ler ([ADR 0009](adr/0009-usuario-autenticado-no-access-token.md)).

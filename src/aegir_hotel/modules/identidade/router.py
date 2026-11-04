@@ -154,7 +154,8 @@ async def me(
     summary="Renovar sessão",
     description=(
         "Valida o cookie `refresh_token` e emite uma nova sessão nos cookies, "
-        "com os dados atuais do usuário. A resposta não tem corpo."
+        "com os dados atuais do usuário. A resposta não tem corpo. Um refresh "
+        "emitido antes da última redefinição de senha é recusado."
     ),
     status_code=204,
     response_description="Nova sessão emitida nos cookies.",

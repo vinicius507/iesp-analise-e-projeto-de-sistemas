@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
@@ -98,9 +99,13 @@ class IdentidadeService:
             await self._repository.alterar_senha(usuario_id, senha_hash)
             await self._recuperacoes.invalidar_abertas(usuario_id)
 
-    async def identificar(self, usuario_id: UUID) -> Usuario:
-        usuario = await self._repository.identificar(usuario_id)
+    async def renovar(self, usuario_id: UUID, emitido_em: datetime) -> Usuario:
+        credenciais = await self._repository.buscar_credenciais_por_id(usuario_id)
 
-        if usuario is None:
+        if credenciais is None:
             raise NaoAutenticado
-        return usuario
+
+        # The JWT iat has a precision of seconds.
+        if emitido_em < credenciais.senha_alterada_em.replace(microsecond=0):
+            raise NaoAutenticado
+        return credenciais.usuario
