@@ -1,9 +1,6 @@
 # Auditoria de reserva por trigger, com contexto obrigatório
 
-Criar uma reserva ou mudar seu status gera um evento de auditoria por trigger em `reservas`, na mesma transação da escrita. O registro não depende de cada caso de uso lembrar de gravá-lo, inclusive quando o status muda por um fluxo automático, como a confirmação de um pagamento. O trigger vê a linha alterada, mas não quem a alterou, então o caso de uso informa esse contexto com `set_config(nome, valor, true)`, que vale só para a transação:
-
-- `app.ator`: UUID do usuário, ou `sistema` para ações automáticas, que grava `ator_usuario_id` nulo.
-- `app.correlacao_id`: UUID que relaciona as ações de um mesmo fluxo.
+Criar uma reserva ou mudar seu status gera um evento de auditoria por trigger em `reservas`, na mesma transação da escrita. O registro não depende de cada caso de uso lembrar de gravá-lo, inclusive quando o status muda por um fluxo automático, como a confirmação de um pagamento. O trigger vê a linha alterada, mas não quem a alterou, então o caso de uso informa o ator com `TransactionService.begin(ator=...)`. Esse método grava `app.ator` com `set_config(nome, valor, true)`, que vale só para a transação: o UUID do usuário, ou `sistema` para ações automáticas, que grava `ator_usuario_id` nulo.
 
 ## Consequências
 
@@ -18,3 +15,5 @@ Criar uma reserva ou mudar seu status gera um evento de auditoria por trigger em
 ## Alternativas descartadas
 
 Gravar o evento no service da reserva dispensaria o `set_config` e deixaria a escrita visível no código, mas um caso de uso poderia omitir o registro sem que nada falhasse. Tornar o contexto opcional evitaria erros, mas um esquecimento registraria a ação de um recepcionista como ação do sistema.
+
+Um `correlacao_id` obrigatório relacionaria as ações de um mesmo fluxo, mas nenhum caso de uso o consome: cada ação altera uma única reserva, e `reserva_id` já reconstrói o histórico. Vale reconsiderá-lo se uma ação passar a alterar várias reservas ou se o agente de IA passar a alterá-las.

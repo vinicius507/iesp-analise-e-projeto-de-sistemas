@@ -54,7 +54,7 @@ Nos repositories, consulte as classes geradas com SQLAlchemy 2 e devolva objetos
 
 Todo `UPDATE` define `atualizado_em = func.now()`; não há trigger para esse campo.
 
-Criar uma reserva ou mudar seu status gera um evento de auditoria por trigger. Antes de escrever em `reservas`, o caso de uso informa `app.ator` e `app.correlacao_id` na transação; sem eles, a escrita falha ([ADR 0017](adr/0017-auditoria-de-reserva-por-trigger.md)).
+Criar uma reserva ou mudar seu status gera um evento de auditoria por trigger. Para escrever em `reservas`, o caso de uso abre a transação com `TransactionService.begin(ator=...)`; sem o ator, a escrita falha ([ADR 0017](adr/0017-auditoria-de-reserva-por-trigger.md)).
 
 O teste do ciclo da sessão citado no ADR 0003 está hoje em [`tests/core/test_database.py`](../tests/core/test_database.py).
 

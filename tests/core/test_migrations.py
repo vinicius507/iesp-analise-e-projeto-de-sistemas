@@ -2,7 +2,7 @@ import subprocess
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
-from uuid import UUID, uuid4
+from uuid import UUID
 
 import pytest
 from alembic.config import Config
@@ -110,13 +110,10 @@ def connection(migrated_database):
         engine.dispose()
 
 
-def set_audit_context(connection, ator, correlacao_id=None):
+def set_audit_context(connection, ator):
     connection.execute(
-        select(
-            text("set_config('app.ator', :ator, true)"),
-            text("set_config('app.correlacao_id', :correlacao, true)"),
-        ),
-        {"ator": str(ator), "correlacao": str(correlacao_id or uuid4())},
+        select(text("set_config('app.ator', :ator, true)")),
+        {"ator": str(ator)},
     )
 
 
@@ -171,7 +168,6 @@ def reserva_eventos(connection, reserva_id):
         select(
             EventosAuditoriaReserva.acao,
             EventosAuditoria.ator_usuario_id,
-            EventosAuditoria.correlacao_id,
         )
         .join(
             EventosAuditoriaReserva,
@@ -269,8 +265,6 @@ def test_reserva_creation_and_status_change_record_eventos(
     connection, cliente_and_acomodacao
 ):
     cliente_id, acomodacao_id = cliente_and_acomodacao
-    correlacao_id = uuid4()
-    set_audit_context(connection, cliente_id, correlacao_id)
     reserva_id = create_reserva(connection, cliente_id, acomodacao_id)
 
     connection.execute(
@@ -278,8 +272,8 @@ def test_reserva_creation_and_status_change_record_eventos(
     )
 
     assert [tuple(evento) for evento in reserva_eventos(connection, reserva_id)] == [
-        ("CRIADA", cliente_id, correlacao_id),
-        ("CONFIRMADA", cliente_id, correlacao_id),
+        ("CRIADA", cliente_id),
+        ("CONFIRMADA", cliente_id),
     ]
 
 
@@ -288,7 +282,7 @@ def test_sistema_ator_is_stored_as_null(connection, cliente_and_acomodacao):
 
     reserva_id = create_reserva(connection, *cliente_and_acomodacao)
 
-    [(acao, ator_usuario_id, _)] = reserva_eventos(connection, reserva_id)
+    [(acao, ator_usuario_id)] = reserva_eventos(connection, reserva_id)
     assert (acao, ator_usuario_id) == ("CRIADA", None)
 
 
@@ -310,7 +304,7 @@ def test_reserva_write_without_context_is_rejected(connection):
     cliente_id = create_usuario(connection)
     acomodacao_id = create_acomodacao(connection)
 
-    with pytest.raises(DBAPIError, match="app.ator and app.correlacao_id"):
+    with pytest.raises(DBAPIError, match="requires app.ator"):
         create_reserva(connection, cliente_id, acomodacao_id)
 
 
@@ -322,7 +316,7 @@ def test_context_does_not_cross_transactions_on_a_connection(connection):
         set_audit_context(connection, cliente_id)
         connection.commit()
 
-        with pytest.raises(DBAPIError, match="app.ator and app.correlacao_id"):
+        with pytest.raises(DBAPIError, match="requires app.ator"):
             create_reserva(connection, cliente_id, acomodacao_id)
     finally:
         connection.rollback()
