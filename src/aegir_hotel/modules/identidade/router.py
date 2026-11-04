@@ -11,8 +11,14 @@ from aegir_hotel.modules.identidade.domain import Sessao, Usuario
 from aegir_hotel.modules.identidade.errors import (
     CredenciaisInvalidas,
     EmailJaCadastrado,
+    TokenRecuperacaoInvalido,
 )
-from aegir_hotel.modules.identidade.schemas import AutenticacaoUsuario, CadastroUsuario
+from aegir_hotel.modules.identidade.schemas import (
+    AutenticacaoUsuario,
+    CadastroUsuario,
+    RedefinicaoSenha,
+    SolicitacaoRecuperacaoSenha,
+)
 from aegir_hotel.modules.identidade.service import IdentidadeService
 from aegir_hotel.modules.identidade.tokens import TokensService
 
@@ -83,6 +89,47 @@ async def login(
     auth_tokens = tokens.sign(usuario)
 
     cookies.set(auth_tokens)
+
+
+@router.post(
+    "/forgot-password",
+    summary="Solicitar recuperação de senha",
+    description=(
+        "Envia ao e-mail informado um link com um token de recuperação de uso "
+        "único, válido por 30 minutos. A resposta é a mesma com o e-mail "
+        "cadastrado ou não, e a entrega não é garantida: se a mensagem não "
+        "chegar, solicite novamente. Os links já enviados continuam válidos."
+    ),
+    status_code=204,
+    response_description="Solicitação recebida.",
+    dependencies=[Depends(require_json)],
+)
+async def forgot_password(
+    data: SolicitacaoRecuperacaoSenha,
+    service: Annotated[IdentidadeService, Depends()],
+) -> None:
+    await service.solicitar_recuperacao_senha(data.email)
+
+
+@router.post(
+    "/reset-password",
+    summary="Redefinir senha",
+    description=(
+        "Conclui a recuperação de senha: define a nova senha a partir do token "
+        "de recuperação e invalida os demais tokens abertos do usuário. Uma "
+        "entrada inválida não consome o token. A redefinição não autentica o "
+        "usuário."
+    ),
+    status_code=204,
+    response_description="Senha redefinida.",
+    dependencies=[Depends(require_json)],
+)
+@handles_exception(TokenRecuperacaoInvalido, status_code=400)
+async def reset_password(
+    data: RedefinicaoSenha,
+    service: Annotated[IdentidadeService, Depends()],
+) -> None:
+    await service.redefinir_senha(data)
 
 
 @router.get(

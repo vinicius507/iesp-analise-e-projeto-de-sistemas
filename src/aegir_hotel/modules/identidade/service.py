@@ -9,9 +9,23 @@ from aegir_hotel.modules.identidade.errors import (
     CredenciaisInvalidas,
     EmailJaCadastrado,
     NaoAutenticado,
+    TokenRecuperacaoInvalido,
 )
-from aegir_hotel.modules.identidade.repository import UsuariosRepository
-from aegir_hotel.modules.identidade.schemas import AutenticacaoUsuario, CadastroUsuario
+from aegir_hotel.modules.identidade.recuperacoes import (
+    VALIDADE_TOKEN,
+    EmailRecuperacaoSenha,
+    gerar_hash_token,
+    gerar_token,
+)
+from aegir_hotel.modules.identidade.repository import (
+    RecuperacoesSenhaRepository,
+    UsuariosRepository,
+)
+from aegir_hotel.modules.identidade.schemas import (
+    AutenticacaoUsuario,
+    CadastroUsuario,
+    RedefinicaoSenha,
+)
 from aegir_hotel.modules.identidade.senhas import SenhaService
 
 
@@ -21,10 +35,14 @@ class IdentidadeService:
         repository: Annotated[UsuariosRepository, Depends()],
         transactions: Annotated[TransactionService, Depends()],
         senhas: Annotated[SenhaService, Depends()],
+        recuperacoes: Annotated[RecuperacoesSenhaRepository, Depends()],
+        email_recuperacao: Annotated[EmailRecuperacaoSenha, Depends()],
     ) -> None:
         self._repository: UsuariosRepository = repository
         self._transactions: TransactionService = transactions
         self._senhas: SenhaService = senhas
+        self._recuperacoes: RecuperacoesSenhaRepository = recuperacoes
+        self._email_recuperacao: EmailRecuperacaoSenha = email_recuperacao
 
     async def cadastrar(self, data: CadastroUsuario) -> Usuario:
         senha_hash = await self._senhas.gerar_hash(data.senha)
@@ -50,6 +68,35 @@ class IdentidadeService:
         if credenciais is None or not senha_confere:
             raise CredenciaisInvalidas
         return credenciais.usuario
+
+    async def solicitar_recuperacao_senha(self, email: str) -> None:
+        token = gerar_token()
+
+        async with self._transactions.begin():
+            usuario = await self._repository.buscar_por_email(email.lower())
+
+            if usuario is not None:
+                await self._recuperacoes.criar(
+                    usuario_id=usuario.id,
+                    token_hash=gerar_hash_token(token),
+                    validade=VALIDADE_TOKEN,
+                )
+
+        if usuario is not None:
+            self._email_recuperacao.enviar(usuario, token)
+
+    async def redefinir_senha(self, data: RedefinicaoSenha) -> None:
+        senha_hash = await self._senhas.gerar_hash(data.senha)
+        token_hash = gerar_hash_token(data.token.get_secret_value())
+
+        async with self._transactions.begin():
+            usuario_id = await self._recuperacoes.consumir(token_hash)
+
+            if usuario_id is None:
+                raise TokenRecuperacaoInvalido
+
+            await self._repository.alterar_senha(usuario_id, senha_hash)
+            await self._recuperacoes.invalidar_abertas(usuario_id)
 
     async def identificar(self, usuario_id: UUID) -> Usuario:
         usuario = await self._repository.identificar(usuario_id)

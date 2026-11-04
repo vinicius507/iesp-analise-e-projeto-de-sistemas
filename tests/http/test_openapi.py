@@ -79,7 +79,12 @@ def test_info_uses_package_version_and_describes_the_api(schema):
 
 def test_inputs_have_examples(schema):
     models = schema["components"]["schemas"]
-    for name in ("CadastroUsuario", "AutenticacaoUsuario"):
+    for name in (
+        "CadastroUsuario",
+        "AutenticacaoUsuario",
+        "SolicitacaoRecuperacaoSenha",
+        "RedefinicaoSenha",
+    ):
         assert models[name]["examples"], name
 
 

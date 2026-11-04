@@ -29,6 +29,7 @@ CREATE TABLE usuarios (
     nome varchar(125) NOT NULL,
     email varchar NOT NULL,
     senha_hash text NOT NULL,
+    senha_alterada_em timestamptz NOT NULL DEFAULT now(),
     perfil perfil_usuario NOT NULL DEFAULT 'CLIENTE',
     criado_em timestamptz NOT NULL DEFAULT now(),
     atualizado_em timestamptz NOT NULL DEFAULT now(),

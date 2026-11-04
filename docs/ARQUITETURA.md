@@ -13,7 +13,7 @@ Todo módulo tem um `router.py` que exporta `router` e `TAGS`, e uma pasta `test
 
 `health` é um módulo técnico, em inglês, que segue a forma de módulo.
 
-Hash de senha e tokens são arquivos da identidade, não um pacote próprio ([ADR 0008](adr/0008-mecanismos-de-autenticacao-na-identidade.md)).
+Hash de senha, tokens e recuperações são arquivos da identidade, não um pacote próprio ([ADR 0008](adr/0008-mecanismos-de-autenticacao-na-identidade.md)).
 
 ## Composição, fronteiras e transações
 
@@ -56,7 +56,7 @@ Nos repositories, consulte as classes geradas com SQLAlchemy 2 e devolva objetos
 - projeções pequenas e agregações (`count`, `exists`): desempacote a tupla (`id, email = row`), pois `row.atributo` não é tipado;
 - projeção validada direto para o domínio só quando trazer a linha inteira for caro de verdade.
 
-Todo `UPDATE` define `atualizado_em = func.now()`; não há trigger para esse campo.
+Todo `UPDATE` em uma tabela com `atualizado_em` define `atualizado_em = func.now()`; não há trigger para esse campo. A regra não se aplica a tabelas sem essa coluna, como `recuperacoes_senha`.
 
 Criar uma reserva ou mudar seu status gera um evento de auditoria por trigger. Para escrever em `reservas`, o caso de uso abre a transação com `TransactionService.begin(ator=...)`; sem o ator, a escrita falha ([ADR 0017](adr/0017-auditoria-de-reserva-por-trigger.md)).
 

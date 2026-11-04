@@ -39,6 +39,9 @@ class Usuarios(Base):
     nome: Mapped[str] = mapped_column(String(125), nullable=False)
     email: Mapped[str] = mapped_column(String, nullable=False)
     senha_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    senha_alterada_em: Mapped[datetime.datetime] = mapped_column(
+        DateTime(True), nullable=False, server_default=text("now()")
+    )
     perfil: Mapped[str] = mapped_column(
         Enum("CLIENTE", "RECEPCIONISTA", name="perfil_usuario"),
         nullable=False,

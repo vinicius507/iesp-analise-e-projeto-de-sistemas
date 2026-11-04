@@ -34,9 +34,9 @@ O cliente faz login na plataforma.
 
 ### C-003: Recuperar Senha
 
-O cliente solicita a recuperação de senha, e o sistema envia um e-mail com instruções para redefinição.
+O usuário, seja qual for o perfil, solicita a recuperação de senha, e o sistema envia um e-mail com instruções para redefinição.
 
-**Ator(es):** Cliente, Serviço de E-mail
+**Ator(es):** Cliente, Recepcionista, Serviço de E-mail
 
 **Requisitos:** RF-007
 

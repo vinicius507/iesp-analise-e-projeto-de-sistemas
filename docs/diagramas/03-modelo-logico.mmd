@@ -9,6 +9,7 @@ erDiagram
             varchar nome
             varchar email UK
             text senha_hash
+            timestamptz senha_alterada_em
             perfil_usuario perfil "enum: CLIENTE, RECEPCIONISTA; padrão CLIENTE"
             timestamptz criado_em
             timestamptz atualizado_em
