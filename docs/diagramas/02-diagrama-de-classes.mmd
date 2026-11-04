@@ -34,7 +34,7 @@ classDiagram
     }
 
     class Acomodacao {
-        -numero: int
+        -numero: String
     }
 
     class Reserva {
@@ -99,6 +99,7 @@ classDiagram
         <<enumeration>>
         AGUARDANDO
         CONFIRMADO
+        CANCELADO
     }
 
     class StatusCobrancaPix {
@@ -106,6 +107,7 @@ classDiagram
         ATIVA
         PAGA
         EXPIRADA
+        CANCELADA
     }
 
     class StatusConversa {
