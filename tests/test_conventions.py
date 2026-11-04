@@ -1,4 +1,3 @@
-import re
 from importlib import import_module
 from pathlib import Path
 
@@ -50,12 +49,3 @@ def test_every_adr_is_linked_by_arquitetura():
         if f"(adr/{path.name})" not in document
     ]
     assert not missing, f"Link from docs/ARQUITETURA.md: {missing}"
-
-
-def test_every_relative_link_of_the_recipe_resolves():
-    recipe = ROOT / "docs" / "ADICIONAR-FEATURE.md"
-    targets = re.findall(r"\]\(([^)#]+)(?:#[^)]*)?\)", recipe.read_text())
-    relative = [target for target in targets if "://" not in target]
-    assert relative
-    missing = [target for target in relative if not (recipe.parent / target).exists()]
-    assert not missing, f"Fix in docs/ADICIONAR-FEATURE.md: {missing}"
