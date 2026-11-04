@@ -5,7 +5,7 @@ from typing import ClassVar
 
 from fastapi import BackgroundTasks
 
-from aegir_hotel.core.config import AppSettings, Settings
+from aegir_hotel.core.config import AppSettings
 
 logger = logging.getLogger(__name__)
 
@@ -14,7 +14,9 @@ class EmailService:
     _timeout_seconds: ClassVar[float] = 5.0
 
     def __init__(self, settings: AppSettings, tasks: BackgroundTasks) -> None:
-        self._settings: Settings = settings
+        self._from: str = settings.email_remetente
+        self._smtp_host: str = settings.smtp_host
+        self._smtp_port: int = settings.smtp_port
         self._tasks: BackgroundTasks = tasks
 
     def send(self, *, to: str, subject: str, body: str) -> None:
@@ -23,14 +25,14 @@ class EmailService:
     def _deliver(self, to: str, subject: str, body: str) -> None:
         try:
             message = EmailMessage()
-            message["From"] = self._settings.email_remetente
+            message["From"] = self._from
             message["To"] = to
             message["Subject"] = subject
             message.set_content(body)
 
             with smtplib.SMTP(
-                self._settings.smtp_host,
-                self._settings.smtp_port,
+                self._smtp_host,
+                self._smtp_port,
                 timeout=self._timeout_seconds,
             ) as smtp:
                 _ = smtp.send_message(message)
