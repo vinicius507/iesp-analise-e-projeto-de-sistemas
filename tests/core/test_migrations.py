@@ -13,10 +13,10 @@ from sqlalchemy.exc import DBAPIError, IntegrityError
 
 from aegir_hotel.core.tables import (
     Acomodacoes,
-    CobrancasPix,
+    Cobrancas,
     EventosAuditoria,
     EventosAuditoriaReserva,
-    Pagamentos,
+    PagamentosPix,
     Reservas,
     TiposAcomodacao,
     Usuarios,
@@ -243,22 +243,22 @@ def test_cancelled_reserva_frees_the_period(connection, cliente_and_acomodacao):
     assert create_reserva(connection, *cliente_and_acomodacao)
 
 
-def test_second_active_cobranca_is_rejected(connection, cliente_and_acomodacao):
+def test_second_pending_pagamento_is_rejected(connection, cliente_and_acomodacao):
     reserva_id = create_reserva(connection, *cliente_and_acomodacao)
-    pagamento_id = connection.scalars(
-        insert(Pagamentos)
+    cobranca_id = connection.scalars(
+        insert(Cobrancas)
         .values(reserva_id=reserva_id, valor=Decimal("600.00"))
-        .returning(Pagamentos.id)
+        .returning(Cobrancas.id)
     ).one()
-    cobranca = {
-        "pagamento_id": pagamento_id,
+    pagamento = {
+        "cobranca_id": cobranca_id,
         "codigo": "pix",
         "expira_em": datetime(2027, 1, 1, tzinfo=UTC),
     }
-    connection.execute(insert(CobrancasPix).values(txid="txid-1", **cobranca))
+    connection.execute(insert(PagamentosPix).values(txid="txid-1", **pagamento))
 
-    with pytest.raises(IntegrityError, match="uq_cobrancas_pix_ativa_por_pagamento"):
-        connection.execute(insert(CobrancasPix).values(txid="txid-2", **cobranca))
+    with pytest.raises(IntegrityError, match="uq_pagamentos_pix_pendente_por_cobranca"):
+        connection.execute(insert(PagamentosPix).values(txid="txid-2", **pagamento))
 
 
 def test_reserva_creation_and_status_change_record_eventos(

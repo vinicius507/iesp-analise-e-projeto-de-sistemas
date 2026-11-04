@@ -172,6 +172,28 @@ class Reservas(Base):
     )
 
 
+class Cobrancas(Base):
+    __tablename__ = "cobrancas"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, primary_key=True, server_default=text("uuidv7()")
+    )
+    reserva_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
+    status: Mapped[str] = mapped_column(
+        Enum("AGUARDANDO", "PAGA", "CANCELADA", name="status_cobranca"),
+        nullable=False,
+        server_default=text("'AGUARDANDO'::status_cobranca"),
+    )
+    valor: Mapped[decimal.Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    criado_em: Mapped[datetime.datetime] = mapped_column(
+        DateTime(True), nullable=False, server_default=text("now()")
+    )
+    atualizado_em: Mapped[datetime.datetime] = mapped_column(
+        DateTime(True), nullable=False, server_default=text("now()")
+    )
+    paga_em: Mapped[datetime.datetime | None] = mapped_column(DateTime(True))
+
+
 class EventosAuditoriaReserva(Base):
     __tablename__ = "eventos_auditoria_reserva"
 
@@ -190,41 +212,25 @@ class EventosAuditoriaReserva(Base):
     )
 
 
-class Pagamentos(Base):
-    __tablename__ = "pagamentos"
+class PagamentosPix(Base):
+    __tablename__ = "pagamentos_pix"
 
     id: Mapped[uuid.UUID] = mapped_column(
         Uuid, primary_key=True, server_default=text("uuidv7()")
     )
-    reserva_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
-    status: Mapped[str] = mapped_column(
-        Enum("AGUARDANDO", "CONFIRMADO", "CANCELADO", name="status_pagamento"),
-        nullable=False,
-        server_default=text("'AGUARDANDO'::status_pagamento"),
-    )
-    valor: Mapped[decimal.Decimal] = mapped_column(Numeric(12, 2), nullable=False)
-    criado_em: Mapped[datetime.datetime] = mapped_column(
-        DateTime(True), nullable=False, server_default=text("now()")
-    )
-    atualizado_em: Mapped[datetime.datetime] = mapped_column(
-        DateTime(True), nullable=False, server_default=text("now()")
-    )
-    confirmado_em: Mapped[datetime.datetime | None] = mapped_column(DateTime(True))
-
-
-class CobrancasPix(Base):
-    __tablename__ = "cobrancas_pix"
-
-    id: Mapped[uuid.UUID] = mapped_column(
-        Uuid, primary_key=True, server_default=text("uuidv7()")
-    )
-    pagamento_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
+    cobranca_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
     txid: Mapped[str] = mapped_column(String, nullable=False)
     codigo: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[str] = mapped_column(
-        Enum("ATIVA", "PAGA", "EXPIRADA", "CANCELADA", name="status_cobranca_pix"),
+        Enum(
+            "PENDENTE",
+            "CONFIRMADO",
+            "EXPIRADO",
+            "CANCELADO",
+            name="status_pagamento_pix",
+        ),
         nullable=False,
-        server_default=text("'ATIVA'::status_cobranca_pix"),
+        server_default=text("'PENDENTE'::status_pagamento_pix"),
     )
     expira_em: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False)
     criado_em: Mapped[datetime.datetime] = mapped_column(
@@ -233,5 +239,5 @@ class CobrancasPix(Base):
     atualizado_em: Mapped[datetime.datetime] = mapped_column(
         DateTime(True), nullable=False, server_default=text("now()")
     )
-    paga_em: Mapped[datetime.datetime | None] = mapped_column(DateTime(True))
+    confirmado_em: Mapped[datetime.datetime | None] = mapped_column(DateTime(True))
     end_to_end_id: Mapped[str | None] = mapped_column(String)

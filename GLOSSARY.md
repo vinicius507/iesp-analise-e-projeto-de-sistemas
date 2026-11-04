@@ -65,14 +65,18 @@ Registro de uma ação realizada por um ator.
 **Ator**:
 Quem realizou a ação registrada em um evento de auditoria: um usuário ou o sistema. Uma ação só é do sistema quando nenhuma pessoa a realizou diretamente.
 
-## Pagamento
+## Cobrança e pagamento
+
+**Cobrança**:
+Valor devido ao hotel por uma reserva. Cada reserva tem no máximo uma cobrança, que continua a mesma a cada nova tentativa de pagamento.
+_Evitar_: Pagamento como sinônimo de cobrança.
 
 **Pagamento**:
-Compromisso financeiro associado a uma reserva, atualmente realizado exclusivamente por PIX.
+Tentativa de quitar uma cobrança, atualmente realizada exclusivamente por PIX. Pode expirar ou ser cancelada sem que nenhum dinheiro tenha sido transferido.
 
-**Cobrança PIX**:
-Instrução de pagamento com código e validade, emitida para liquidar um pagamento. A reemissão de cobrança não constitui outro pagamento da reserva.
-_Evitar_: Pagamento como sinônimo de cobrança.
+**Pagamento PIX**:
+Pagamento feito por meio de um código PIX com validade.
+_Evitar_: Cobrança PIX.
 
 ## Atendimento e conhecimento
 

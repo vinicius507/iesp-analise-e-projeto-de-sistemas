@@ -50,23 +50,23 @@ classDiagram
         +realizarCheckOut()
     }
 
+    class Cobranca {
+        -status: StatusCobranca
+        -valor: decimal
+        -pagaEm: DateTime
+        +gerarPagamento()
+    }
+
     class Pagamento {
         <<interface>>
         -status: StatusPagamento
-        -valor: decimal
-        -dataHora: DateTime
         +confirmar()
     }
 
     class PagamentoPix {
-        +confirmar()
-        +gerarCobranca()
-    }
-
-    class CobrancaPix {
         -codigo: String
         -dataExpiracao: DateTime
-        -status: StatusCobrancaPix
+        +confirmar()
     }
 
     class Conversa {
@@ -95,19 +95,19 @@ classDiagram
         CHECK_OUT_REALIZADO
     }
 
-    class StatusPagamento {
+    class StatusCobranca {
         <<enumeration>>
         AGUARDANDO
-        CONFIRMADO
-        CANCELADO
+        PAGA
+        CANCELADA
     }
 
-    class StatusCobrancaPix {
+    class StatusPagamento {
         <<enumeration>>
-        ATIVA
-        PAGA
-        EXPIRADA
-        CANCELADA
+        PENDENTE
+        CONFIRMADO
+        EXPIRADO
+        CANCELADO
     }
 
     class StatusConversa {
@@ -136,15 +136,15 @@ classDiagram
     TipoAcomodacao "1" -- "0..*" Acomodacao : descreve
     Reserva "0..*" -- "1" Acomodacao : reserva
 
-    Reserva "1" -- "0..1" Pagamento : é paga por
+    Reserva "1" -- "0..1" Cobranca : gera
+    Cobranca "1" *-- "0..*" Pagamento : é quitada por
     Pagamento <|.. PagamentoPix
-    PagamentoPix "1" *-- "1..*" CobrancaPix : gera
 
     Conversa "1" *-- "0..*" Mensagem : contém
 
     Reserva ..> StatusReserva : usa
+    Cobranca ..> StatusCobranca : usa
     Pagamento ..> StatusPagamento : usa
-    CobrancaPix ..> StatusCobrancaPix : usa
     Conversa ..> StatusConversa : usa
     Mensagem ..> TipoRemetente : usa
 

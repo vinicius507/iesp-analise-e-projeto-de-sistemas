@@ -10,9 +10,9 @@ CREATE TYPE status_reserva AS ENUM (
     'CHECK_OUT_REALIZADO'
 );
 
-CREATE TYPE status_pagamento AS ENUM ('AGUARDANDO', 'CONFIRMADO', 'CANCELADO');
+CREATE TYPE status_cobranca AS ENUM ('AGUARDANDO', 'PAGA', 'CANCELADA');
 
-CREATE TYPE status_cobranca_pix AS ENUM ('ATIVA', 'PAGA', 'EXPIRADA', 'CANCELADA');
+CREATE TYPE status_pagamento_pix AS ENUM ('PENDENTE', 'CONFIRMADO', 'EXPIRADO', 'CANCELADO');
 
 CREATE TYPE tipo_evento_auditoria AS ENUM ('RESERVA');
 
@@ -150,51 +150,51 @@ CREATE INDEX ix_reservas_cliente_id ON reservas (cliente_id);
 
 CREATE INDEX ix_reservas_acomodacao_id ON reservas (acomodacao_id);
 
-CREATE TABLE pagamentos (
+CREATE TABLE cobrancas (
     id uuid NOT NULL DEFAULT uuidv7(),
     reserva_id uuid NOT NULL,
-    status status_pagamento NOT NULL DEFAULT 'AGUARDANDO',
+    status status_cobranca NOT NULL DEFAULT 'AGUARDANDO',
     valor numeric(12, 2) NOT NULL,
-    confirmado_em timestamptz,
+    paga_em timestamptz,
     criado_em timestamptz NOT NULL DEFAULT now(),
     atualizado_em timestamptz NOT NULL DEFAULT now(),
-    CONSTRAINT pk_pagamentos PRIMARY KEY (id),
-    CONSTRAINT uq_pagamentos_reserva_id UNIQUE (reserva_id),
-    CONSTRAINT fk_pagamentos_reserva
+    CONSTRAINT pk_cobrancas PRIMARY KEY (id),
+    CONSTRAINT uq_cobrancas_reserva_id UNIQUE (reserva_id),
+    CONSTRAINT fk_cobrancas_reserva
         FOREIGN KEY (reserva_id)
         REFERENCES reservas(id) ON DELETE RESTRICT,
-    CONSTRAINT ck_pagamentos_valor CHECK (valor > 0),
-    CONSTRAINT ck_pagamentos_confirmado CHECK (
-        status <> 'CONFIRMADO' OR confirmado_em IS NOT NULL
+    CONSTRAINT ck_cobrancas_valor CHECK (valor > 0),
+    CONSTRAINT ck_cobrancas_paga CHECK (
+        status <> 'PAGA' OR paga_em IS NOT NULL
     )
 );
 
-CREATE TABLE cobrancas_pix (
+CREATE TABLE pagamentos_pix (
     id uuid NOT NULL DEFAULT uuidv7(),
-    pagamento_id uuid NOT NULL,
+    cobranca_id uuid NOT NULL,
     txid varchar NOT NULL,
     codigo text NOT NULL,
-    status status_cobranca_pix NOT NULL DEFAULT 'ATIVA',
-    paga_em timestamptz,
+    status status_pagamento_pix NOT NULL DEFAULT 'PENDENTE',
+    confirmado_em timestamptz,
     end_to_end_id varchar,
     expira_em timestamptz NOT NULL,
     criado_em timestamptz NOT NULL DEFAULT now(),
     atualizado_em timestamptz NOT NULL DEFAULT now(),
-    CONSTRAINT pk_cobrancas_pix PRIMARY KEY (id),
-    CONSTRAINT uq_cobrancas_pix_txid UNIQUE (txid),
-    CONSTRAINT uq_cobrancas_pix_end_to_end_id UNIQUE (end_to_end_id),
-    CONSTRAINT fk_cobrancas_pix_pagamento
-        FOREIGN KEY (pagamento_id)
-        REFERENCES pagamentos(id) ON DELETE RESTRICT,
-    CONSTRAINT ck_cobrancas_pix_paga CHECK (
-        status <> 'PAGA' OR (paga_em IS NOT NULL AND end_to_end_id IS NOT NULL)
+    CONSTRAINT pk_pagamentos_pix PRIMARY KEY (id),
+    CONSTRAINT uq_pagamentos_pix_txid UNIQUE (txid),
+    CONSTRAINT uq_pagamentos_pix_end_to_end_id UNIQUE (end_to_end_id),
+    CONSTRAINT fk_pagamentos_pix_cobranca
+        FOREIGN KEY (cobranca_id)
+        REFERENCES cobrancas(id) ON DELETE RESTRICT,
+    CONSTRAINT ck_pagamentos_pix_confirmado CHECK (
+        status <> 'CONFIRMADO' OR (confirmado_em IS NOT NULL AND end_to_end_id IS NOT NULL)
     )
 );
 
-CREATE INDEX ix_cobrancas_pix_pagamento_id ON cobrancas_pix (pagamento_id);
+CREATE INDEX ix_pagamentos_pix_cobranca_id ON pagamentos_pix (cobranca_id);
 
-CREATE UNIQUE INDEX uq_cobrancas_pix_ativa_por_pagamento ON cobrancas_pix (pagamento_id)
-WHERE status = 'ATIVA';
+CREATE UNIQUE INDEX uq_pagamentos_pix_pendente_por_cobranca ON pagamentos_pix (cobranca_id)
+WHERE status = 'PENDENTE';
 
 CREATE TABLE eventos_auditoria (
     id uuid NOT NULL DEFAULT uuidv7(),
