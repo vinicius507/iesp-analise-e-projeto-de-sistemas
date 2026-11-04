@@ -22,7 +22,6 @@ class Email(NamedTuple):
 
 @pytest.fixture
 def emails(client):
-    """Capture what the app sends; the real service is tested against a closed port."""
     captured = []
 
     class CapturingEmailService:
@@ -35,7 +34,6 @@ def emails(client):
 
 @pytest.fixture
 def execute_sql(migrated_database):
-    """Adjust deadlines and instants, which the API does not expose, without mocks."""
     engine = create_engine(migrated_database)
 
     def execute(statement, **params):

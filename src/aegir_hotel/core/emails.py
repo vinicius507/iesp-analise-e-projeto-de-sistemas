@@ -11,8 +11,6 @@ logger = logging.getLogger(__name__)
 
 
 class EmailService:
-    """Send plain text e-mails after the response, without delivery guarantee."""
-
     _timeout_seconds: ClassVar[float] = 5.0
 
     def __init__(self, settings: AppSettings, tasks: BackgroundTasks) -> None:

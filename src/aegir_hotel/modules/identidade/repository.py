@@ -98,8 +98,6 @@ class RecuperacoesSenhaRepository:
         )
 
     async def consumir(self, token_hash: str) -> UUID | None:
-        """Use a single statement so that two requests cannot use the same token."""
-
         stmt = (
             update(RecuperacoesSenha)
             .where(

@@ -1,6 +1,6 @@
 # Autenticação com JWTs sem estado de sessões
 
-> Restringido em parte pelo [ADR 0018](0018-redefinicao-de-senha-recusa-refresh-anterior.md): a redefinição de senha faz o refresh anterior ser recusado. A decisão de não manter estado de sessões não muda.
+> **Nota:** a parte sobre um refresh copiado renovar a sessão indefinidamente foi restringida pelo [ADR 0018](0018-redefinicao-de-senha-recusa-refresh-anterior.md): a redefinição de senha faz o refresh anterior ser recusado. A decisão de não manter estado de sessões continua válida.
 
 Para o escopo acadêmico, adotamos access e refresh tokens JWT sem tabela de sessões, lista de revogação ou rotação de uso único. Preferimos a simplicidade operacional à revogação imediata oferecida por sessões persistidas. Decisão aceita na [especificação de autenticação (#1)](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/issues/1), ainda pendente de implementação.
 
