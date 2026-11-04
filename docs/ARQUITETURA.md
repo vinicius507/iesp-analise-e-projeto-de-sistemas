@@ -4,7 +4,7 @@ As regras em vigor no código, por assunto. Os [ADRs](README.md#decisões) dão 
 
 ## Pacotes
 
-- `core/`: configuração, banco, transações, tabelas geradas e `DomainError`. Não conhece módulos.
+- `core/`: configuração, banco, transações, tabelas geradas, envio de e-mail e `DomainError`. Não conhece módulos.
 - `http/`: mecanismos HTTP reutilizáveis, como o `APIRouter`, a declaração de exceções e a validação. Não conhece módulos.
 - `modules/`: fatias verticais, uma pasta por módulo, com seus adaptadores. A dependência vai de módulo para infraestrutura, nunca o contrário ([ADR 0006](adr/0006-fronteiras-de-dominio-seguranca-e-http.md)).
 - `app.py`: compõe a aplicação, incluindo os routers e as tags de cada módulo.
@@ -37,6 +37,10 @@ O exemplo vigente da composição é o módulo [`health`](../src/aegir_hotel/mod
 - Os tokens trafegam só em cookies `HttpOnly`, na mesma origem, restritos a `Path=/api/auth`. Não há Bearer nem CORS permissivo ([ADR 0002](adr/0002-autenticacao-exclusiva-por-cookies.md)). Rotas protegidas fora de `/api/auth` só recebem o cookie depois que esse caminho for revisto.
 - O access token é a **Sessão**: carrega o `Usuario` e é lido sem consultar o banco. Rotas protegidas de qualquer módulo declaram `Annotated[Sessao, Depends(get_session)]` ([ADR 0011](adr/0011-sessao-no-access-token.md)).
 - Só a renovação consulta o banco. Por isso, dados alterados podem ficar defasados por até 5 minutos, e o payload só leva o que o próprio usuário pode ler ([ADR 0009](adr/0009-usuario-autenticado-no-access-token.md)).
+
+## E-mail
+
+O `EmailService` de `core/emails.py` agenda o envio em `BackgroundTasks`, e o caso de uso só o chama depois do commit. A entrega não é garantida: a falha fica no log, só com o tipo da exceção, sem reenvio nem outbox. Não há autenticação nem TLS no SMTP atual, destinado ao Mailpit local ([ADR 0019](adr/0019-envio-de-email-sem-garantia-de-entrega.md)).
 
 ## Estado no processo
 

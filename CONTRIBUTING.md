@@ -6,7 +6,8 @@
 - Python 3.15, conforme `.python-version`.
 - `uv` (o CI usa 0.13.1).
 - Docker em execução e Docker Compose com suporte a `up --wait`.
-- Portas locais 5432 e 8000 disponíveis. O Compose fornece PostgreSQL 18.
+- Portas locais 5432, 8000, 1025 e 8025 disponíveis. O Compose fornece
+  PostgreSQL 18 e o Mailpit, que captura os e-mails enviados.
 
 > [!IMPORTANT]
 >
@@ -57,8 +58,14 @@
    `{"status":"ok"}`. Isso verifica acesso ao banco, não a versão do schema.
    Consulte a API em <http://localhost:8000/docs> (OpenAPI).
 
+   Os e-mails enviados pela API não saem da máquina: leia-os no Mailpit, em
+   <http://localhost:8025>. `SMTP_HOST`, `SMTP_PORT` e `EMAIL_REMETENTE` têm
+   valores padrão para ele. O envio não tem autenticação nem TLS, portanto não
+   o use em produção sem essa complementação
+   ([ADR 0019](docs/adr/0019-envio-de-email-sem-garantia-de-entrega.md)).
+
 Para encerrar, use `Ctrl+C` no terminal da API e `make db-down` para parar o
-banco, preservando seu volume.
+banco e o Mailpit, preservando o volume do banco.
 
 ## Migrations e tabelas
 
