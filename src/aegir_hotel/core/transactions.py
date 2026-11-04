@@ -26,11 +26,6 @@ class TransactionService:
         *,
         ator: UUID | Literal["sistema"] | None = None,
     ) -> AsyncGenerator[None]:
-        """
-        Commit on success; roll back on failure, including during commit.
-
-        Writing to reservas requires `ator`, read by the audit trigger (ADR 0017).
-        """
         try:
             async with self._session.begin():
                 if ator is not None:
