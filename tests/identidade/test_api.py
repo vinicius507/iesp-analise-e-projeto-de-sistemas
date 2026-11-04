@@ -617,6 +617,20 @@ def test_redefinicao_invalidates_other_open_tokens(client, cadastro, emails):
     assert response.json() == TOKEN_INVALIDO
 
 
+def test_invalidated_token_is_not_recorded_as_used(
+    client, cadastro, emails, execute_sql
+):
+    client.post("/api/auth/register", json=cadastro)
+    solicitar_token(client, emails, cadastro["email"])
+    token = solicitar_token(client, emails, cadastro["email"])
+    assert redefinir(client, token).status_code == 204
+    [(used, unused)] = execute_sql(
+        "SELECT count(utilizado_em), count(*) - count(utilizado_em) "
+        "FROM recuperacoes_senha"
+    )
+    assert (used, unused) == (1, 1)
+
+
 def test_redefinicao_keeps_tokens_of_other_usuarios(client, cadastro, emails):
     outro = {**cadastro, "email": f"outro-{uuid4()}@example.com"}
     client.post("/api/auth/register", json=cadastro)

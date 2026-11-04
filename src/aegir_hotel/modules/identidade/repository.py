@@ -116,6 +116,7 @@ class RecuperacoesSenhaRepository:
             .where(
                 RecuperacoesSenha.usuario_id == usuario_id,
                 RecuperacoesSenha.utilizado_em.is_(None),
+                RecuperacoesSenha.expira_em > func.now(),
             )
-            .values(utilizado_em=func.now())
+            .values(expira_em=func.now())
         )
