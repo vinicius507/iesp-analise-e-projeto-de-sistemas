@@ -200,7 +200,6 @@ CREATE TABLE eventos_auditoria (
     ator_usuario_id uuid,
     tipo_evento tipo_evento_auditoria NOT NULL,
     ocorrido_em timestamptz NOT NULL DEFAULT now(),
-    correlacao_id uuid NOT NULL,
     CONSTRAINT pk_eventos_auditoria PRIMARY KEY (id),
     CONSTRAINT fk_eventos_auditoria_ator_usuario
         FOREIGN KEY (ator_usuario_id)
@@ -208,8 +207,6 @@ CREATE TABLE eventos_auditoria (
 );
 
 CREATE INDEX ix_eventos_auditoria_ator_usuario_id ON eventos_auditoria (ator_usuario_id);
-
-CREATE INDEX ix_eventos_auditoria_correlacao_id ON eventos_auditoria (correlacao_id);
 
 CREATE TABLE eventos_auditoria_reserva (
     evento_auditoria_id uuid NOT NULL,
@@ -226,24 +223,22 @@ CREATE TABLE eventos_auditoria_reserva (
 
 CREATE INDEX ix_eventos_auditoria_reserva_reserva_id ON eventos_auditoria_reserva (reserva_id);
 
--- See ADR 0017: the use case sets app.ator and app.correlacao_id in the transaction.
+-- See ADR 0017: the use case sets app.ator in the transaction.
 CREATE FUNCTION registrar_evento_auditoria_reserva() RETURNS trigger
 LANGUAGE plpgsql AS $$
 DECLARE
     -- A parameter already used in the session reads back as an empty string, not NULL.
     ator text := NULLIF(current_setting('app.ator', true), '');
-    correlacao text := NULLIF(current_setting('app.correlacao_id', true), '');
     evento_id uuid;
 BEGIN
-    IF ator IS NULL OR correlacao IS NULL THEN
-        RAISE EXCEPTION 'Writing to reservas requires app.ator and app.correlacao_id in the transaction.';
+    IF ator IS NULL THEN
+        RAISE EXCEPTION 'Writing to reservas requires app.ator in the transaction.';
     END IF;
 
-    INSERT INTO eventos_auditoria (ator_usuario_id, tipo_evento, correlacao_id)
+    INSERT INTO eventos_auditoria (ator_usuario_id, tipo_evento)
     VALUES (
         CASE WHEN ator = 'sistema' THEN NULL ELSE ator::uuid END,
-        'RESERVA',
-        correlacao::uuid
+        'RESERVA'
     )
     RETURNING id INTO evento_id;
 

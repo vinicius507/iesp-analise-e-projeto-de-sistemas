@@ -98,7 +98,6 @@ class EventosAuditoria(Base):
     ocorrido_em: Mapped[datetime.datetime] = mapped_column(
         DateTime(True), nullable=False, server_default=text("now()")
     )
-    correlacao_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
     ator_usuario_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
 
 

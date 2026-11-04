@@ -53,7 +53,10 @@ Preço por noite acordado na reserva, preservado mesmo quando a diária de catá
 Comodidade oferecida por um tipo de acomodação, como ar-condicionado ou acesso à internet.
 
 **Evento de auditoria**:
-Registro de uma ação realizada por um usuário ou pelo sistema.
+Registro de uma ação realizada por um ator.
+
+**Ator**:
+Quem realizou a ação registrada em um evento de auditoria: um usuário ou o sistema. Uma ação só é do sistema quando nenhuma pessoa a realizou diretamente.
 
 ## Pagamento
 
