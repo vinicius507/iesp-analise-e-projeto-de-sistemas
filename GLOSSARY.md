@@ -25,6 +25,9 @@ _Evitar_: Login como termo de domínio.
 Acesso de um usuário, comprovado por autenticação e válido por tempo limitado. Leva os dados do usuário como eram no momento da emissão; a renovação emite uma nova sessão com os dados atuais.
 _Evitar_: Usuário autenticado.
 
+**Recuperação de senha**:
+Redefinição da senha de um usuário que não consegue se autenticar.
+
 ## Reservas e estadia
 
 **Cliente**:
@@ -48,6 +51,9 @@ Preço por noite acordado na reserva, preservado mesmo quando a diária de catá
 
 **Amenidade**:
 Comodidade oferecida por um tipo de acomodação, como ar-condicionado ou acesso à internet.
+
+**Evento de auditoria**:
+Registro de uma ação realizada por um usuário ou pelo sistema.
 
 ## Pagamento
 
