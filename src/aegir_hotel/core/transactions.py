@@ -22,7 +22,9 @@ class TransactionService:
 
     @asynccontextmanager
     async def begin(
-        self, *, ator: UUID | Literal["sistema"] | None = None
+        self,
+        *,
+        ator: UUID | Literal["sistema"] | None = None,
     ) -> AsyncGenerator[None]:
         """
         Commit on success; roll back on failure, including during commit.
