@@ -97,3 +97,7 @@ O prefixo global `/api` segue adiado: `/health` fica fora dele ([ADR 0002](adr/0
 
 - O código é escrito em inglês. O português fica reservado para termos de domínio do [glossário](../GLOSSARY.md), como `Usuario` e `cadastrar`, e para textos lidos pelo consumidor da API, como mensagens de erro e documentação OpenAPI ([ADR 0007](adr/0007-idioma-do-codigo.md)).
 - O nome de uma pasta ou arquivo segue o que ele nomeia: termo do glossário em português (`identidade/`, `senhas.py`); papel estrutural (`router`, `schemas`), mecanismo técnico (`tokens.py`) e módulo técnico (`health`) em inglês. Termo novo entra no glossário antes de virar pasta ou arquivo ([ADR 0015](adr/0015-idioma-dos-nomes-de-pastas-e-arquivos.md)).
+
+## Visibilidade
+
+- Use o prefixo `_` apenas em atributos e métodos internos de classes; o basedpyright acusa o acesso de fora da classe em `src/`. No nível de módulo, não use prefixo: as fronteiras vêm dos módulos e das camadas, não dos nomes.

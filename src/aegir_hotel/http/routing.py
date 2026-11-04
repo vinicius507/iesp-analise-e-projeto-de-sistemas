@@ -16,7 +16,7 @@ from aegir_hotel.http.errors import ErrorResponse, HandledException, declared_ex
 from aegir_hotel.http.validation import ValidationErrorResponse
 
 
-def _dependants(
+def collect_dependants(
     path: str,
     endpoint: Callable[..., Any],
     dependencies: Sequence[params.Depends] | None,
@@ -31,14 +31,14 @@ def _dependants(
     ]
 
 
-def _calls(dependant: Dependant) -> Iterator[Callable[..., Any]]:
+def collect_calls(dependant: Dependant) -> Iterator[Callable[..., Any]]:
     if dependant.call is not None:
         yield dependant.call
     for dependency in dependant.dependencies:
-        yield from _calls(dependency)
+        yield from collect_calls(dependency)
 
 
-def _declarations(calls: Sequence[Callable[..., Any]]) -> list[HandledException]:
+def collect_declarations(calls: Sequence[Callable[..., Any]]) -> list[HandledException]:
     return list(
         dict.fromkeys(
             declaration for call in calls for declaration in declared_exceptions(call)
@@ -46,18 +46,18 @@ def _declarations(calls: Sequence[Callable[..., Any]]) -> list[HandledException]
     )
 
 
-def _has_input(dependant: Dependant) -> bool:
+def has_input(dependant: Dependant) -> bool:
     return bool(
         dependant.path_params
         or dependant.query_params
         or dependant.header_params
         or dependant.cookie_params
         or dependant.body_params
-        or any(_has_input(dependency) for dependency in dependant.dependencies)
+        or any(has_input(dependency) for dependency in dependant.dependencies)
     )
 
 
-def _error_responses(
+def error_responses(
     declarations: Sequence[HandledException],
 ) -> dict[int | str, dict[str, Any]]:
     by_status: dict[int, list[HandledException]] = {}
@@ -83,13 +83,13 @@ def _error_responses(
     }
 
 
-def _responses(
+def build_responses(
     declarations: Sequence[HandledException],
     dependants: Sequence[Dependant],
     responses: dict[int | str, dict[str, Any]] | None,
 ) -> dict[int | str, dict[str, Any]]:
-    documented = _error_responses(declarations)
-    if any(_has_input(dependant) for dependant in dependants):
+    documented = error_responses(declarations)
+    if any(has_input(dependant) for dependant in dependants):
         documented[422] = {
             "model": ValidationErrorResponse,
             "description": "Entrada inválida.",
@@ -116,10 +116,10 @@ class DocumentedRoute(routing.APIRoute):
         responses: dict[int | str, dict[str, Any]] | None = None,
         **kwargs: Any,
     ) -> None:
-        dependants = _dependants(path, endpoint, dependencies)
-        calls = [call for dependant in dependants for call in _calls(dependant)]
+        dependants = collect_dependants(path, endpoint, dependencies)
+        calls = [call for dependant in dependants for call in collect_calls(dependant)]
 
-        declarations = _declarations(calls)
+        declarations = collect_declarations(calls)
         self._statuses: dict[type[Exception], int] = {
             d.exception: d.status_code for d in declarations
         }
@@ -128,7 +128,7 @@ class DocumentedRoute(routing.APIRoute):
             path,
             endpoint,
             dependencies=dependencies,
-            responses=_responses(declarations, dependants, responses),
+            responses=build_responses(declarations, dependants, responses),
             **kwargs,
         )
 

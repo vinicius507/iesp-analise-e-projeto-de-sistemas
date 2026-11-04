@@ -19,7 +19,7 @@ class ValidationErrorResponse(BaseModel):
     detail: list[ValidationErrorDetail]
 
 
-class _InputError(TypedDict):
+class InputError(TypedDict):
     loc: tuple[str | int, ...]
     type: str
     msg: str
@@ -41,7 +41,7 @@ LIMITS = {
 FALLBACK = "Valor inválido."
 
 
-def _message(error: _InputError) -> str:
+def message(error: InputError) -> str:
     code = error["type"]
 
     if code in MESSAGES:
@@ -63,7 +63,7 @@ def _message(error: _InputError) -> str:
     return template.format(limit=limit)
 
 
-def _detail(error: _InputError) -> ValidationErrorDetail:
+def detail(error: InputError) -> ValidationErrorDetail:
     loc = list(error["loc"])
     failure = error.get("ctx", {}).get("error")
 
@@ -71,7 +71,7 @@ def _detail(error: _InputError) -> ValidationErrorDetail:
     # other error, including PydanticCustomError, goes through the catalog.
     if error["type"] == "value_error" and isinstance(failure, InvalidInput):
         return ValidationErrorDetail(loc=loc, type=failure.code, msg=str(failure))
-    return ValidationErrorDetail(loc=loc, type=error["type"], msg=_message(error))
+    return ValidationErrorDetail(loc=loc, type=error["type"], msg=message(error))
 
 
 def register_validation_handler(app: FastAPI) -> None:
@@ -79,8 +79,8 @@ def register_validation_handler(app: FastAPI) -> None:
         if not isinstance(exc, RequestValidationError):
             raise exc
 
-        errors = cast(list[_InputError], exc.errors())
-        response = ValidationErrorResponse(detail=[_detail(error) for error in errors])
+        errors = cast(list[InputError], exc.errors())
+        response = ValidationErrorResponse(detail=[detail(error) for error in errors])
         return JSONResponse(response.model_dump(), status_code=422)
 
     app.add_exception_handler(RequestValidationError, handle)
