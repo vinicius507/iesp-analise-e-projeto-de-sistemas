@@ -64,6 +64,10 @@
    o use em produção sem essa complementação
    ([ADR 0019](docs/adr/0019-envio-de-email-sem-garantia-de-entrega.md)).
 
+   Como não há frontend no repositório, o link de recuperação de senha não abre
+   uma página: copie o token do e-mail e use-o em `/api/auth/reset-password`,
+   na documentação da API.
+
 Para encerrar, use `Ctrl+C` no terminal da API e `make db-down` para parar o
 banco e o Mailpit, preservando o volume do banco.
 

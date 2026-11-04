@@ -31,7 +31,7 @@ class EmailRecuperacaoSenha:
 
     def enviar(self, usuario: Usuario, token: str) -> None:
         link = f"{self._origin}/redefinir-senha#token={token}"
-        minutos = int(VALIDADE_TOKEN.total_seconds() // 60)
+        minutes = int(VALIDADE_TOKEN.total_seconds() // 60)
 
         self._emails.send(
             to=usuario.email,
@@ -41,7 +41,7 @@ class EmailRecuperacaoSenha:
                 "Recebemos um pedido de recuperação da senha da sua conta no "
                 "Aegir Hotel. Para escolher uma nova senha, acesse:\n\n"
                 f"{link}\n\n"
-                f"O link vale por {minutos} minutos e só pode ser usado uma vez.\n\n"
+                f"O link vale por {minutes} minutos e só pode ser usado uma vez.\n\n"
                 "Se você não pediu a recuperação, ignore esta mensagem: nada muda "
                 "na sua conta.\n"
             ),
