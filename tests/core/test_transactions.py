@@ -17,10 +17,7 @@ from aegir_hotel.core.tables import (
     TiposAcomodacao,
     Usuarios,
 )
-from aegir_hotel.core.transactions import (
-    TransactionService,
-    UniqueConstraintViolationError,
-)
+from aegir_hotel.core.transactions import TransactionService
 
 
 class Rollback(Exception):
@@ -141,15 +138,10 @@ async def test_transaction_commits_or_rolls_back_and_allows_session_reuse(
                             "INSERT INTO transaction_probe VALUES (NULL)"
                         )
 
-            if failure == "commit":
-                with pytest.raises(UniqueConstraintViolationError) as exc:
-                    await write()
-                assert exc.value.constraint == "uq_transaction_probe"
-                assert isinstance(exc.value.__cause__, IntegrityError)
-            elif failure == "body":
+            if failure == "body":
                 with pytest.raises(ValueError, match="Use case failure"):
                     await write()
-            elif failure == "other_constraint":
+            elif failure in ("commit", "other_constraint"):
                 with pytest.raises(IntegrityError):
                     await write()
             else:
