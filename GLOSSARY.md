@@ -26,7 +26,14 @@ Acesso de um usuário, comprovado por autenticação e válido por tempo limitad
 _Evitar_: Usuário autenticado.
 
 **Recuperação de senha**:
-Redefinição da senha de um usuário que não consegue se autenticar.
+Processo em que um usuário que não consegue se autenticar comprova o controle do seu e-mail para definir uma nova senha.
+_Evitar_: Password reset.
+
+**Redefinição de senha**:
+Etapa final da recuperação de senha, em que a nova senha substitui a anterior.
+
+**Token de recuperação**:
+Comprovante de uso único e prazo limitado, enviado ao e-mail do usuário, que autoriza a redefinição de senha.
 
 ## Reservas e estadia
 
