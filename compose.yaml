@@ -15,7 +15,6 @@ services:
       timeout: 3s
       retries: 10
 
-  # Captura e-mails em desenvolvimento; nada sai para a internet.
   mailpit:
     image: axllent/mailpit:v1
     ports:

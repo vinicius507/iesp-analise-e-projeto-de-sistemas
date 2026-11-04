@@ -105,7 +105,6 @@ class IdentidadeService:
         if credenciais is None:
             raise NaoAutenticado
 
-        # The JWT iat has a precision of seconds.
         if emitido_em < credenciais.senha_alterada_em.replace(microsecond=0):
             raise NaoAutenticado
         return credenciais.usuario

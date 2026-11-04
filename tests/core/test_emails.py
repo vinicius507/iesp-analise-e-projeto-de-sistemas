@@ -57,7 +57,6 @@ def test_unreachable_server_does_not_fail_the_response(sending_client, caplog):
 
 
 def test_refused_recipient_is_not_logged(sending_client, caplog, monkeypatch):
-    # The exception of this failure carries the addresses it refused.
     class RefusingSMTP:
         def __init__(self, *args, **kwargs):
             pass

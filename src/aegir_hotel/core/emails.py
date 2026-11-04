@@ -22,7 +22,6 @@ class EmailService:
     def send(self, *, to: str, subject: str, body: str) -> None:
         self._tasks.add_task(self._deliver, to, subject, body)
 
-    # A plain function: the background task runs it in the thread pool.
     def _deliver(self, to: str, subject: str, body: str) -> None:
         try:
             message = EmailMessage()
@@ -37,7 +36,5 @@ class EmailService:
                 timeout=self._timeout_seconds,
             ) as smtp:
                 _ = smtp.send_message(message)
-        # Nothing above this task can handle the failure. Only the type is logged
-        # because SMTP exceptions carry the recipients.
         except Exception as exc:
             logger.error("E-mail delivery failed: %s", type(exc).__name__)

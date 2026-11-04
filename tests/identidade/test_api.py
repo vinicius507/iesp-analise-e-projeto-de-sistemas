@@ -331,7 +331,6 @@ def test_invalid_tokens_kinds_and_bearer(client, cadastro):
 
 def test_expiration_and_sliding_refresh(client, cadastro, clock):
     client.post("/api/auth/register", json=cadastro)
-    # The floored clock could fall in the second before the cadastro.
     clock.instant += timedelta(seconds=1)
     client.post("/api/auth/login", json=cadastro)
     old_cookies = dict(client.cookies)
@@ -686,9 +685,7 @@ def test_redefinicao_ends_copied_session_after_access_expires(
     client.post("/api/auth/login", json=cadastro)
     token = solicitar_token(client, emails, cadastro["email"])
     assert redefinir(client, token).status_code == 204
-    # Pins the change after the login, which may have been in the same second.
     set_senha_alterada_after_refresh_iat(client, execute_sql, usuario["id"], "1 second")
-    # The access token needs no database and stays valid until it expires.
     assert client.get("/api/auth/me").status_code == 200
     assert client.post("/api/auth/refresh").status_code == 401
 

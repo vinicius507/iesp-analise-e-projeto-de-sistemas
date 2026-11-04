@@ -30,7 +30,6 @@ class EmailRecuperacaoSenha:
         self._origin: str = settings.auth_origin
 
     def enviar(self, usuario: Usuario, token: str) -> None:
-        # In the fragment, the token reaches neither server logs nor Referer.
         link = f"{self._origin}/redefinir-senha#token={token}"
         minutos = int(VALIDADE_TOKEN.total_seconds() // 60)
 
