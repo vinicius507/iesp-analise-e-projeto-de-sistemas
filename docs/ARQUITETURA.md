@@ -52,7 +52,9 @@ Nos repositories, consulte as classes geradas com SQLAlchemy 2 e devolva objetos
 - projeções pequenas e agregações (`count`, `exists`): desempacote a tupla (`id, email = row`), pois `row.atributo` não é tipado;
 - projeção validada direto para o domínio só quando trazer a linha inteira for caro de verdade.
 
-Todo `UPDATE` define `atualizado_em = func.now()`; não há trigger.
+Todo `UPDATE` define `atualizado_em = func.now()`; não há trigger para esse campo.
+
+Criar uma reserva ou mudar seu status gera um evento de auditoria por trigger. Antes de escrever em `reservas`, o caso de uso informa `app.ator` e `app.correlacao_id` na transação; sem eles, a escrita falha ([ADR 0017](adr/0017-auditoria-de-reserva-por-trigger.md)).
 
 O teste do ciclo da sessão citado no ADR 0003 está hoje em [`tests/core/test_database.py`](../tests/core/test_database.py).
 
