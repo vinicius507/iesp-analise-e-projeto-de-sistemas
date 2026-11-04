@@ -59,7 +59,9 @@ def render(database_url: str) -> str:
         metadata = MetaData()
         metadata.reflect(engine, only=lambda name, _: name not in EXCLUDED_TABLES)
         generator = TablesGenerator(
-            metadata, engine, ["noindexes", "noconstraints", "nocomments"]
+            metadata,
+            engine,
+            ["noindexes", "noconstraints", "nocomments", "nonativeenums", "nojoined"],
         )
         return HEADER + generator.generate()
     finally:
