@@ -3,10 +3,7 @@ from uuid import UUID
 
 from fastapi import Depends
 
-from aegir_hotel.core.transactions import (
-    TransactionService,
-    UniqueConstraintViolationError,
-)
+from aegir_hotel.core.transactions import TransactionService
 from aegir_hotel.modules.identidade.domain import Usuario
 from aegir_hotel.modules.identidade.errors import (
     CredenciaisInvalidas,
@@ -32,17 +29,16 @@ class IdentidadeService:
     async def cadastrar(self, data: CadastroUsuario) -> Usuario:
         senha_hash = await self._senhas.gerar_hash(data.senha)
 
-        try:
-            async with self._transactions.begin():
-                return await self._repository.criar(
-                    nome=data.nome,
-                    email=data.email.lower(),
-                    senha_hash=senha_hash,
-                )
-        except UniqueConstraintViolationError as exc:
-            if exc.constraint == "uq_usuarios_email_normalizado":
-                raise EmailJaCadastrado from exc
-            raise
+        async with self._transactions.begin():
+            usuario = await self._repository.criar(
+                nome=data.nome,
+                email=data.email.lower(),
+                senha_hash=senha_hash,
+            )
+
+        if usuario is None:
+            raise EmailJaCadastrado
+        return usuario
 
     async def autenticar(self, data: AutenticacaoUsuario) -> Usuario:
         credenciais = await self._repository.buscar_credenciais(data.email.lower())

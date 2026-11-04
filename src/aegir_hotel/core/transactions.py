@@ -4,16 +4,9 @@ from typing import Literal
 from uuid import UUID
 
 from sqlalchemy import func, select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aegir_hotel.core.database import DatabaseSession
-
-
-class UniqueConstraintViolationError(Exception):
-    def __init__(self, constraint: str | None) -> None:
-        super().__init__("Unique constraint violated in persistence.")
-        self.constraint: str | None = constraint
 
 
 class TransactionService:
@@ -26,22 +19,9 @@ class TransactionService:
         *,
         ator: UUID | Literal["sistema"] | None = None,
     ) -> AsyncGenerator[None]:
-        try:
-            async with self._session.begin():
-                if ator is not None:
-                    _ = await self._session.execute(
-                        select(func.set_config("app.ator", str(ator), True))
-                    )
-                yield
-        except IntegrityError as exc:
-            if getattr(exc.orig, "sqlstate", None) == "23505":
-                constraint = getattr(
-                    getattr(exc.orig, "diag", None),
-                    "constraint_name",
-                    None,
+        async with self._session.begin():
+            if ator is not None:
+                _ = await self._session.execute(
+                    select(func.set_config("app.ator", str(ator), True))
                 )
-
-                raise UniqueConstraintViolationError(
-                    constraint if isinstance(constraint, str) else None
-                ) from exc
-            raise
+            yield

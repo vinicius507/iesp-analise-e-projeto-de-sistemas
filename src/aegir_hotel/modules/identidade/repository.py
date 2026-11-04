@@ -1,7 +1,8 @@
 from uuid import UUID
 
 from pydantic import EmailStr
-from sqlalchemy import func, insert, select
+from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aegir_hotel.core.database import DatabaseSession
@@ -19,14 +20,17 @@ class UsuariosRepository:
         nome: str,
         email: EmailStr,
         senha_hash: str,
-    ) -> Usuario:
+    ) -> Usuario | None:
         stmt = (
             insert(Usuarios)
             .values(nome=nome, email=email, senha_hash=senha_hash)
+            .on_conflict_do_nothing(index_elements=[func.lower(Usuarios.email)])
             .returning(Usuarios)
         )
-        usuario = (await self._session.scalars(stmt)).one()
+        usuario = (await self._session.scalars(stmt)).one_or_none()
 
+        if usuario is None:
+            return None
         return Usuario.model_validate(usuario, from_attributes=True)
 
     async def buscar_credenciais(self, email: str) -> UsuarioComCredenciais | None:
