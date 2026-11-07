@@ -1,18 +1,23 @@
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import Depends, Security
 
 from aegir_hotel.http.dependencies import require_json
 from aegir_hotel.http.errors import handles_exception
 from aegir_hotel.http.routing import APIRouter
-from aegir_hotel.modules.identidade.cookies import AuthCookies
-from aegir_hotel.modules.identidade.dependencies import Authenticator, get_session
+from aegir_hotel.modules.identidade.cookies import (
+    REFRESH_COOKIE_SCHEME,
+    AuthCookiesService,
+)
+from aegir_hotel.modules.identidade.dependencies import SessaoAtual
 from aegir_hotel.modules.identidade.domain import Sessao, Usuario
 from aegir_hotel.modules.identidade.errors import (
     CredenciaisInvalidas,
     EmailJaCadastrado,
+    NaoAutenticado,
     TokenRecuperacaoInvalido,
 )
+from aegir_hotel.modules.identidade.recuperacoes import RecuperacaoSenhaService
 from aegir_hotel.modules.identidade.schemas import (
     AutenticacaoUsuario,
     CadastroUsuario,
@@ -20,7 +25,6 @@ from aegir_hotel.modules.identidade.schemas import (
     SolicitacaoRecuperacaoSenha,
 )
 from aegir_hotel.modules.identidade.service import IdentidadeService
-from aegir_hotel.modules.identidade.tokens import TokensService
 
 USUARIO_EXAMPLE = {
     "id": "0199a3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
@@ -82,13 +86,11 @@ async def register(
 async def login(
     data: AutenticacaoUsuario,
     service: Annotated[IdentidadeService, Depends()],
-    tokens: Annotated[TokensService, Depends()],
-    cookies: Annotated[AuthCookies, Depends()],
+    cookies: Annotated[AuthCookiesService, Depends()],
 ) -> None:
-    usuario = await service.autenticar(data)
-    auth_tokens = tokens.sign(usuario)
+    tokens = await service.autenticar(data)
 
-    cookies.set(auth_tokens)
+    cookies.set(tokens)
 
 
 @router.post(
@@ -106,9 +108,9 @@ async def login(
 )
 async def forgot_password(
     data: SolicitacaoRecuperacaoSenha,
-    service: Annotated[IdentidadeService, Depends()],
+    service: Annotated[RecuperacaoSenhaService, Depends()],
 ) -> None:
-    await service.solicitar_recuperacao_senha(data.email)
+    await service.solicitar(data.email)
 
 
 @router.post(
@@ -127,9 +129,9 @@ async def forgot_password(
 @handles_exception(TokenRecuperacaoInvalido, status_code=400)
 async def reset_password(
     data: RedefinicaoSenha,
-    service: Annotated[IdentidadeService, Depends()],
+    service: Annotated[RecuperacaoSenhaService, Depends()],
 ) -> None:
-    await service.redefinir_senha(data)
+    await service.redefinir(data)
 
 
 @router.get(
@@ -143,9 +145,7 @@ async def reset_password(
     response_description="Sessão atual.",
     responses={200: {"content": {"application/json": {"example": SESSAO_EXAMPLE}}}},
 )
-async def me(
-    sessao: Annotated[Sessao, Depends(get_session)],
-) -> Sessao:
+async def me(sessao: SessaoAtual) -> Sessao:
     return sessao
 
 
@@ -159,16 +159,17 @@ async def me(
     ),
     status_code=204,
     response_description="Nova sessão emitida nos cookies.",
+    dependencies=[Security(REFRESH_COOKIE_SCHEME)],
 )
+@handles_exception(NaoAutenticado, status_code=401)
 async def refresh(
-    authenticator: Annotated[Authenticator, Depends()],
-    tokens: Annotated[TokensService, Depends()],
-    cookies: Annotated[AuthCookies, Depends()],
+    service: Annotated[IdentidadeService, Depends()],
+    cookies: Annotated[AuthCookiesService, Depends()],
 ) -> None:
-    usuario = await authenticator.refresh()
-    auth_tokens = tokens.sign(usuario)
+    refresh_token = cookies.read_refresh()
+    tokens = await service.renovar(refresh_token)
 
-    cookies.set(auth_tokens)
+    cookies.set(tokens)
 
 
 @router.post(
@@ -181,5 +182,5 @@ async def refresh(
     status_code=204,
     response_description="Cookies removidos deste navegador.",
 )
-async def logout(cookies: Annotated[AuthCookies, Depends()]) -> None:
+async def logout(cookies: Annotated[AuthCookiesService, Depends()]) -> None:
     cookies.delete()

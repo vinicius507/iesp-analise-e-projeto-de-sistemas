@@ -18,6 +18,18 @@ Hash de senha, tokens e recuperações são arquivos da identidade, não um paco
 ## Composição, fronteiras e transações
 
 - A árvore `Route → Service → Repository → DatabaseSession` é composta por dependências de classe: cada camada declara as suas com `Depends` no construtor. Não há contêiner de injeção nem interfaces abstratas ([ADR 0004](adr/0004-composicao-por-dependencias-de-classe.md)).
+- Classes injetáveis com comportamento levam o sufixo `Service`, e as de persistência, `Repository`. O sufixo indica o papel, não a camada: `TokensService` e `AuthCookiesService` são mecanismos, e `IdentidadeService` reúne casos de uso.
+- O `service.py` tem o `<Módulo>Service`, com os casos de uso centrais do módulo. Um processo com nome próprio no glossário pode ter seu `<Termo>Service` no arquivo do termo, junto com seus mecanismos, como o `RecuperacaoSenhaService` em `recuperacoes.py`.
+- Em identidade, o router é o adaptador HTTP: lê e grava cookies com o `AuthCookiesService` e traduz exceções. Os casos de uso emitem e validam tokens com o `TokensService` e não conhecem `Request` nem `Response`:
+
+  ```
+  router ─┬─ AuthCookiesService
+          ├─ IdentidadeService ──────── TokensService, SenhaService, UsuariosRepository, TransactionService
+          └─ RecuperacaoSenhaService ── SenhaService, UsuariosRepository, RecuperacoesSenhaRepository,
+                                        TransactionService, EmailRecuperacaoSenhaService
+  get_sessao_atual ── AuthCookiesService, TokensService   (sem banco)
+  ```
+- A forma dos contratos entre módulos continua aberta ([ADR 0005](adr/0005-fronteiras-modulares-e-transacoes.md)). Hoje identidade expõe apenas `Sessao` e `SessaoAtual`; o `service.py` é candidato a superfície pública quando surgir o primeiro consumidor.
 - Cada módulo é dono das alterações dos seus dados. Repositories são internos e só escrevem nas tabelas do próprio módulo, mesmo com o arquivo de tabelas compartilhado. Integrações usam contratos explícitos e preferem referências por ID ([ADR 0005](adr/0005-fronteiras-modulares-e-transacoes.md)).
 - O caso de uso coordenador delimita a transação, com o `TransactionService` de `core/transactions.py`. A dependência de sessão não faz commit automático, e repositories podem fazer `flush`, mas não commit.
 
@@ -35,7 +47,7 @@ O exemplo vigente da composição é o módulo [`health`](../src/aegir_hotel/mod
 
 - Access token de 5 minutos e refresh de 7 dias, em JWTs sem estado no servidor. Cada renovação emite um novo par, e nenhum token é revogado: o logout só remove os cookies ([ADR 0001](adr/0001-autenticacao-jwt-stateless.md)). A exceção é a redefinição de senha: a renovação recusa o refresh emitido antes dela, comparando o `iat` com `senha_alterada_em` truncada em segundos, e o access token já emitido vale até expirar ([ADR 0018](adr/0018-redefinicao-de-senha-recusa-refresh-anterior.md)).
 - Os tokens trafegam só em cookies `HttpOnly`, na mesma origem, restritos a `Path=/api/auth`. Não há Bearer nem CORS permissivo ([ADR 0002](adr/0002-autenticacao-exclusiva-por-cookies.md)). Rotas protegidas fora de `/api/auth` só recebem o cookie depois que esse caminho for revisto.
-- O access token é a **Sessão**: carrega o `Usuario` e é lido sem consultar o banco. Rotas protegidas de qualquer módulo declaram `Annotated[Sessao, Depends(get_session)]` ([ADR 0011](adr/0011-sessao-no-access-token.md)).
+- O access token é a **Sessão**: carrega o `Usuario` e é lido sem consultar o banco. Rotas protegidas de qualquer módulo declaram `sessao: SessaoAtual`, de `identidade/dependencies.py` ([ADR 0011](adr/0011-sessao-no-access-token.md)).
 - Só a renovação consulta o banco. Por isso, dados alterados podem ficar defasados por até 5 minutos, e o payload só leva o que o próprio usuário pode ler ([ADR 0009](adr/0009-usuario-autenticado-no-access-token.md)).
 
 ## E-mail

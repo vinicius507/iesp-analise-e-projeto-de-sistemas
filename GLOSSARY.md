@@ -25,6 +25,10 @@ _Evitar_: Login como termo de domínio.
 Acesso de um usuário, comprovado por autenticação e válido por tempo limitado. Leva os dados do usuário como eram no momento da emissão; a renovação emite uma nova sessão com os dados atuais.
 _Evitar_: Usuário autenticado.
 
+**Renovação**:
+Emissão de uma nova sessão com os dados atuais do usuário, sem nova autenticação. É recusada quando a senha foi redefinida depois da autenticação que originou a sessão.
+_Evitar_: Refresh como termo de domínio.
+
 **Recuperação de senha**:
 Processo em que um usuário que não consegue se autenticar comprova o controle do seu e-mail para definir uma nova senha.
 _Evitar_: Password reset.

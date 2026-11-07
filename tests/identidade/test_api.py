@@ -261,20 +261,13 @@ def test_refresh_reflects_current_usuario(client, cadastro, migrated_database):
 
 
 def test_other_modules_depend_on_sessao(make_app, settings, cadastro):
-    from typing import Annotated
-
-    from fastapi import Depends
-
     from aegir_hotel.http.routing import APIRouter
-    from aegir_hotel.modules.identidade.dependencies import get_session
-    from aegir_hotel.modules.identidade.domain import Sessao
+    from aegir_hotel.modules.identidade.dependencies import SessaoAtual
 
     router = APIRouter(prefix="/api/reservas")
 
     @router.get("/minhas")
-    async def minhas(
-        sessao: Annotated[Sessao, Depends(get_session)],
-    ) -> dict[str, str]:
+    async def minhas(sessao: SessaoAtual) -> dict[str, str]:
         return {"usuario_id": str(sessao.usuario.id)}
 
     app = make_app(settings)

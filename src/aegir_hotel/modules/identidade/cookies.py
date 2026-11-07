@@ -14,7 +14,7 @@ COOKIE_PATH = "/api/auth"
 ACCESS_COOKIE = "access_token"
 REFRESH_COOKIE = "refresh_token"
 
-# Document the cookies only; AuthCookies reads them and errors stay with identidade.
+# Document the cookies only; AuthCookiesService reads them and errors stay with identidade.
 ACCESS_COOKIE_SCHEME = APIKeyCookie(
     name=ACCESS_COOKIE,
     scheme_name="AccessCookie",
@@ -37,7 +37,7 @@ REFRESH_COOKIE_SCHEME = APIKeyCookie(
 )
 
 
-class AuthCookies:
+class AuthCookiesService:
     def __init__(
         self,
         request: Request,
