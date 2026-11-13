@@ -78,7 +78,7 @@ O teste do ciclo da sessão citado no ADR 0003 está hoje em [`tests/core/test_d
 
 Respostas usam o objeto de domínio diretamente quando o contrato coincide com ele; um schema de resposta só existe quando o contrato diverge. Entradas ficam em schemas próprios, e as regras de validação de valores definidos pelo usuário ficam só neles. Campos sensíveis nunca entram em objetos de domínio expostos ([ADR 0010](adr/0010-objetos-de-dominio-como-saida-http.md)).
 
-A documentação OpenAPI, publicada em `/docs` e `/redoc`, é gerada das próprias rotas. Ao criar uma rota:
+A documentação OpenAPI, publicada em `/api/docs` e `/api/redoc`, é gerada das próprias rotas. Ao criar uma rota:
 
 1. Use o `APIRouter` de `aegir_hotel.http.routing`, não o do FastAPI. Ele trata e documenta as exceções declaradas e o 422 de validação. Dependências comuns ficam no router do módulo: as passadas em `app.include_router(..., dependencies=...)` não são tratadas.
 2. Declare `summary` e `description` em português, com os termos do [glossário](../GLOSSARY.md). O `operationId` é o nome da função da rota, que segue a regra de [idioma](#idioma).
@@ -103,7 +103,7 @@ Tags novas são descritas em `TAGS`, no `router.py` do módulo, e incluídas em 
 
 [`tests/http/test_openapi.py`](../tests/http/test_openapi.py) e [`tests/http/test_errors.py`](../tests/http/test_errors.py) falham se uma operação ficar sem resumo, descrição, tag única ou exemplo de sucesso, se restar uma descrição padrão em inglês do FastAPI, se uma tag usada não for descrita ou uma descrita não for usada, se uma rota não usar o `APIRouter` do projeto ou se uma exceção declarada não aparecer no schema. Só `/api/auth/me` e `/api/auth/refresh` declaram `security`.
 
-O prefixo global `/api` segue adiado: `/health` fica fora dele ([ADR 0002](adr/0002-autenticacao-exclusiva-por-cookies.md)).
+Todas as rotas, inclusive health e a documentação, ficam sob o prefixo global `/api` (`API_PREFIX`, em `http/routing.py`). O `app.py` aplica o prefixo ao incluir cada router; o `router.py` do módulo declara só o próprio caminho, como `/auth`.
 
 ## Idioma
 

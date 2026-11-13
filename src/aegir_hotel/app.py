@@ -7,6 +7,7 @@ from fastapi.routing import APIRoute
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from aegir_hotel.core.database import get_engine
+from aegir_hotel.http.routing import API_PREFIX
 from aegir_hotel.http.validation import register_validation_handler
 from aegir_hotel.modules.health import router as health
 from aegir_hotel.modules.identidade import router as identidade
@@ -69,8 +70,11 @@ def create_app() -> FastAPI:
         openapi_tags=TAGS,
         generate_unique_id_function=operation_id,
         lifespan=lifespan,
+        docs_url=f"{API_PREFIX}/docs",
+        redoc_url=f"{API_PREFIX}/redoc",
+        openapi_url=f"{API_PREFIX}/openapi.json",
     )
     register_validation_handler(app)
-    app.include_router(health.router)
-    app.include_router(identidade.router)
+    app.include_router(health.router, prefix=API_PREFIX)
+    app.include_router(identidade.router, prefix=API_PREFIX)
     return app

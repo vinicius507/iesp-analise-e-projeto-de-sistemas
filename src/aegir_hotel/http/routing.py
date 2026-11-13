@@ -15,6 +15,9 @@ from starlette.routing import compile_path
 from aegir_hotel.http.errors import ErrorResponse, HandledException, declared_exceptions
 from aegir_hotel.http.validation import ValidationErrorResponse
 
+# Every route, including health and the docs, lives under this prefix.
+API_PREFIX = "/api"
+
 
 def collect_dependants(
     path: str,

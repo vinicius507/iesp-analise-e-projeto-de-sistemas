@@ -77,7 +77,7 @@ branch criada para a issue.
 11. **`app.py`** **(só em módulo novo).** Inclua o router e as `TAGS` do módulo
     em [`app.py`](../src/aegir_hotel/app.py).
     ```sh
-    # Confira: a rota aparece em http://localhost:8000/docs.
+    # Confira: a rota aparece em http://localhost:8000/api/docs.
     make dev
     ```
 

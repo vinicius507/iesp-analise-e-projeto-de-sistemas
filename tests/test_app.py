@@ -13,7 +13,7 @@ def test_startup_with_invalid_environment_fails_before_requests(monkeypatch):
     # The environment wins over `.env`, and the driver validation rejects this URL.
     monkeypatch.setenv("DATABASE_URL", "postgresql://user@localhost/db")
     with pytest.raises(ValidationError), TestClient(create_app()) as client:
-        client.get("/health")
+        client.get("/api/health")
 
 
 def test_lifespan_disposes_overridden_engine_without_reading_environment(

@@ -114,7 +114,7 @@ def test_app_routes_follow_exception_conventions(make_app):
 
 
 def responses(client, path, method="get"):
-    return client.get("/openapi.json").json()["paths"][path][method]["responses"]
+    return client.get("/api/openapi.json").json()["paths"][path][method]["responses"]
 
 
 @pytest.mark.parametrize("route", ["first", "second"])
@@ -175,7 +175,7 @@ def test_exceptions_with_same_status_are_distinct_examples(client):
 
 
 def test_validation_is_documented_only_with_input(client):
-    schema = client.get("/openapi.json").json()
+    schema = client.get("/api/openapi.json").json()
     validation = schema["paths"]["/probe/query"]["get"]["responses"]["422"]
     assert validation["description"] == "Entrada inválida."
     assert validation["content"]["application/json"]["schema"] == {

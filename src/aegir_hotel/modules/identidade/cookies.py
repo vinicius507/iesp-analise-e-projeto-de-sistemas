@@ -4,13 +4,14 @@ from fastapi import Request, Response
 from fastapi.security import APIKeyCookie
 
 from aegir_hotel.core.config import AppSettings, Settings
+from aegir_hotel.http.routing import API_PREFIX
 from aegir_hotel.modules.identidade.tokens import (
     ACCESS_SECONDS,
     REFRESH_SECONDS,
     AuthTokens,
 )
 
-COOKIE_PATH = "/api/auth"
+COOKIE_PATH = f"{API_PREFIX}/auth"
 ACCESS_COOKIE = "access_token"
 REFRESH_COOKIE = "refresh_token"
 

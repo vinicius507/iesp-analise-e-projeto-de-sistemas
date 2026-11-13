@@ -318,7 +318,7 @@ def test_invalid_tokens_kinds_and_bearer(client, cadastro):
             ).status_code
             == 401
         )
-    schema = client.get("/openapi.json").json()
+    schema = client.get("/api/openapi.json").json()
     assert "bearer" not in str(schema).lower()
 
 
@@ -454,7 +454,7 @@ def test_cadastro_without_automatic_autenticacao(client, cadastro):
     assert not response.headers.get_list("set-cookie")
     assert client.get("/api/auth/me").status_code == 401
     assert client.post("/api/auth/register", json=cadastro).status_code == 409
-    assert client.get("/health").json() == {"status": "ok"}
+    assert client.get("/api/health").json() == {"status": "ok"}
 
 
 NOVA_SENHA = "Nova-senha-forte1"
