@@ -8,12 +8,12 @@ deps = "uv sync --locked"
 copy = "wt step copy-ignored --require-include"
 
 [[pre-start]]
-env = "uv run --locked python scripts/worktree_env.py --port {{ branch | hash_port }} --db-port {{ ('db-' ~ branch) | hash_port }} --db-name {{ branch | sanitize_db }}"
+env = "uv run --locked python scripts/worktree_env.py --port {{ branch | hash_port }} --db-port {{ ('db-' ~ branch) | hash_port }} --smtp-port {{ ('smtp-' ~ branch) | hash_port }} --mail-ui-port {{ ('mail-ui-' ~ branch) | hash_port }} --db-name {{ branch | sanitize_db }}"
 
 # Roda dentro da worktree, enquanto compose.yaml e .env ainda existem.
 # Tolera Docker parado para não bloquear a remoção.
 [pre-remove]
-db = "docker compose down -v --remove-orphans || true"
+db = "docker compose --profile '*' down -v --remove-orphans || true"
 
 [list]
 url = "http://localhost:{{ branch | hash_port }}"

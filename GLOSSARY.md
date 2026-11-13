@@ -25,8 +25,19 @@ _Evitar_: Login como termo de domínio.
 Acesso de um usuário, comprovado por autenticação e válido por tempo limitado. Leva os dados do usuário como eram no momento da emissão; a renovação emite uma nova sessão com os dados atuais.
 _Evitar_: Usuário autenticado.
 
+**Renovação**:
+Emissão de uma nova sessão com os dados atuais do usuário, sem nova autenticação. É recusada quando a senha foi redefinida depois da autenticação que originou a sessão.
+_Evitar_: Refresh como termo de domínio.
+
 **Recuperação de senha**:
-Redefinição da senha de um usuário que não consegue se autenticar.
+Processo em que um usuário que não consegue se autenticar comprova o controle do seu e-mail para definir uma nova senha.
+_Evitar_: Password reset.
+
+**Redefinição de senha**:
+Etapa final da recuperação de senha, em que a nova senha substitui a anterior.
+
+**Token de recuperação**:
+Comprovante de uso único e prazo limitado, enviado ao e-mail do usuário, que autoriza a redefinição de senha.
 
 ## Reservas e estadia
 
@@ -58,14 +69,18 @@ Registro de uma ação realizada por um ator.
 **Ator**:
 Quem realizou a ação registrada em um evento de auditoria: um usuário ou o sistema. Uma ação só é do sistema quando nenhuma pessoa a realizou diretamente.
 
-## Pagamento
+## Cobrança e pagamento
+
+**Cobrança**:
+Valor devido ao hotel por uma reserva. Cada reserva tem no máximo uma cobrança, que continua a mesma a cada nova tentativa de pagamento.
+_Evitar_: Pagamento como sinônimo de cobrança.
 
 **Pagamento**:
-Compromisso financeiro associado a uma reserva, atualmente realizado exclusivamente por PIX.
+Tentativa de quitar uma cobrança, atualmente realizada exclusivamente por PIX. Pode expirar ou ser cancelada sem que nenhum dinheiro tenha sido transferido.
 
-**Cobrança PIX**:
-Instrução de pagamento com código e validade, emitida para liquidar um pagamento. A reemissão de cobrança não constitui outro pagamento da reserva.
-_Evitar_: Pagamento como sinônimo de cobrança.
+**Pagamento PIX**:
+Pagamento feito por meio de um código PIX com validade.
+_Evitar_: Cobrança PIX.
 
 ## Atendimento e conhecimento
 

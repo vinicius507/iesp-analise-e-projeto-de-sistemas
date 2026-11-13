@@ -79,8 +79,15 @@ def test_info_uses_package_version_and_describes_the_api(schema):
 
 def test_inputs_have_examples(schema):
     models = schema["components"]["schemas"]
-    for name in ("CadastroUsuario", "AutenticacaoUsuario"):
-        assert models[name]["examples"], name
+    inputs = [
+        media["schema"]["$ref"].rsplit("/", 1)[-1]
+        for _, _, operation in operations(schema)
+        if "requestBody" in operation
+        for media in operation["requestBody"]["content"].values()
+    ]
+    assert inputs
+    for name in inputs:
+        assert models[name].get("examples"), name
 
 
 def test_success_responses_are_described(schema):

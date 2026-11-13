@@ -4,7 +4,7 @@ from typing import cast
 
 from pydantic import BaseModel
 
-_DECLARATIONS = "__handled_exceptions__"
+DECLARATIONS = "__handled_exceptions__"
 
 
 class ErrorResponse(BaseModel):
@@ -39,7 +39,7 @@ def handles_exception[T: Callable[..., object]](
     )
 
     def decorator(target: T) -> T:
-        setattr(target, _DECLARATIONS, (declaration, *declared_exceptions(target)))
+        setattr(target, DECLARATIONS, (declaration, *declared_exceptions(target)))
         return target
 
     return decorator
@@ -50,4 +50,4 @@ def declared_exceptions(target: object) -> tuple[HandledException, ...]:
 
     namespace: Mapping[str, object] = getattr(target, "__dict__", {})
 
-    return cast(tuple[HandledException, ...], namespace.get(_DECLARATIONS, ()))
+    return cast(tuple[HandledException, ...], namespace.get(DECLARATIONS, ()))

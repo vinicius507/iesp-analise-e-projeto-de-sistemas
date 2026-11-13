@@ -2,9 +2,9 @@ DROP TABLE eventos_auditoria_reserva;
 
 DROP TABLE eventos_auditoria;
 
-DROP TABLE cobrancas_pix;
+DROP TABLE pagamentos_pix;
 
-DROP TABLE pagamentos;
+DROP TABLE cobrancas;
 
 DROP TABLE reservas;
 
@@ -26,9 +26,9 @@ DROP TYPE acao_evento_reserva;
 
 DROP TYPE tipo_evento_auditoria;
 
-DROP TYPE status_cobranca_pix;
+DROP TYPE status_pagamento_pix;
 
-DROP TYPE status_pagamento;
+DROP TYPE status_cobranca;
 
 DROP TYPE status_reserva;
 

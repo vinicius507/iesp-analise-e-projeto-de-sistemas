@@ -9,6 +9,7 @@ erDiagram
             varchar nome
             varchar email UK
             text senha_hash
+            timestamptz senha_alterada_em
             perfil_usuario perfil "enum: CLIENTE, RECEPCIONISTA; padrão CLIENTE"
             timestamptz criado_em
             timestamptz atualizado_em
@@ -73,23 +74,23 @@ erDiagram
             timestamptz atualizado_em
         }
 
-        pagamentos {
+        cobrancas {
             uuid id PK
             uuid reserva_id FK, UK
-            status_pagamento status "enum: AGUARDANDO, CONFIRMADO, CANCELADO"
+            status_cobranca status "enum: AGUARDANDO, PAGA, CANCELADA"
             numeric valor "BRL numeric 12-2"
-            timestamptz? confirmado_em
+            timestamptz? paga_em
             timestamptz criado_em
             timestamptz atualizado_em
         }
 
-        cobrancas_pix {
+        pagamentos_pix {
             uuid id PK
-            uuid pagamento_id FK
+            uuid cobranca_id FK
             varchar txid UK
             text codigo
-            status_cobranca_pix status "enum: ATIVA, PAGA, EXPIRADA, CANCELADA; uma ATIVA por pagamento"
-            timestamptz? paga_em
+            status_pagamento_pix status "enum: PENDENTE, CONFIRMADO, EXPIRADO, CANCELADO; um PENDENTE por cobrança"
+            timestamptz? confirmado_em
             varchar? end_to_end_id UK "Código único de identificação de cada transação Pix; disponível após liquidação"
             timestamptz expira_em
             timestamptz criado_em
@@ -179,8 +180,8 @@ erDiagram
     tipos_acomodacao ||--o{ amenidades_tipo : oferece
     tipos_acomodacao ||--o{ acomodacoes : descreve
     acomodacoes ||--o{ reservas : recebe
-    reservas ||--o| pagamentos : possui
-    pagamentos ||--|{ cobrancas_pix : gera
+    reservas ||--o| cobrancas : gera
+    cobrancas ||--o{ pagamentos_pix : quitada_por
     usuarios ||--o{ conversas : participa_como_cliente
     usuarios o|--o{ conversas : assume_como_recepcionista
     conversas ||--o{ mensagens : contem

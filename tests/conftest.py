@@ -87,9 +87,6 @@ def migrated_database(database_url):
         env={
             **os.environ,
             "DATABASE_URL": database_url,
-            "JWT_SECRET": JWT_SECRET,
-            "AUTH_ORIGIN": ORIGIN,
-            "AUTH_ALLOW_LOCAL_HTTP": "true",
         },
         check=True,
     )

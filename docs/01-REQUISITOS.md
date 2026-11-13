@@ -40,7 +40,7 @@ O cliente deve poder se autenticar no sistema.
 
 ### RF-007: Recuperação de Senha
 
-O cliente deve poder recuperar sua senha via e-mail.
+Qualquer usuário, seja qual for o perfil, deve poder recuperar sua senha via e-mail.
 
 ### RF-008: Confirmação de Reserva
 

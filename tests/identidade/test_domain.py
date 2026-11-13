@@ -20,7 +20,9 @@ def test_domain_objects_are_immutable_and_hide_senha_hash():
         criado_em=now,
         atualizado_em=now,
     )
-    credenciais = UsuarioComCredenciais(usuario=usuario, senha_hash="secret-hash")
+    credenciais = UsuarioComCredenciais(
+        usuario=usuario, senha_hash="secret-hash", senha_alterada_em=now
+    )
     sessao = Sessao(
         usuario=usuario, emitida_em=now, expira_em=now + timedelta(minutes=5)
     )

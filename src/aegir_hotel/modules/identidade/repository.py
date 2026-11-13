@@ -1,12 +1,13 @@
+from datetime import timedelta
 from uuid import UUID
 
 from pydantic import EmailStr
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aegir_hotel.core.database import DatabaseSession
-from aegir_hotel.core.tables import Usuarios
+from aegir_hotel.core.tables import RecuperacoesSenha, Usuarios
 from aegir_hotel.modules.identidade.domain import Usuario, UsuarioComCredenciais
 
 
@@ -39,14 +40,83 @@ class UsuariosRepository:
 
         if usuario is None:
             return None
-        return UsuarioComCredenciais(
-            usuario=Usuario.model_validate(usuario, from_attributes=True),
-            senha_hash=usuario.senha_hash,
-        )
+        return self._com_credenciais(usuario)
 
-    async def identificar(self, usuario_id: UUID) -> Usuario | None:
-        usuario = await self._session.get(Usuarios, usuario_id)
+    async def buscar_por_email(self, email: str) -> Usuario | None:
+        stmt = select(Usuarios).where(func.lower(Usuarios.email) == email)
+        usuario = (await self._session.scalars(stmt)).one_or_none()
 
         if usuario is None:
             return None
         return Usuario.model_validate(usuario, from_attributes=True)
+
+    async def buscar_credenciais_por_id(
+        self, usuario_id: UUID
+    ) -> UsuarioComCredenciais | None:
+        usuario = await self._session.get(Usuarios, usuario_id)
+
+        if usuario is None:
+            return None
+        return self._com_credenciais(usuario)
+
+    async def alterar_senha(self, usuario_id: UUID, senha_hash: str) -> None:
+        _ = await self._session.execute(
+            update(Usuarios)
+            .where(Usuarios.id == usuario_id)
+            .values(
+                senha_hash=senha_hash,
+                senha_alterada_em=func.now(),
+                atualizado_em=func.now(),
+            )
+        )
+
+    def _com_credenciais(self, usuario: Usuarios) -> UsuarioComCredenciais:
+        return UsuarioComCredenciais(
+            usuario=Usuario.model_validate(usuario, from_attributes=True),
+            senha_hash=usuario.senha_hash,
+            senha_alterada_em=usuario.senha_alterada_em,
+        )
+
+
+class RecuperacoesSenhaRepository:
+    def __init__(self, session: DatabaseSession) -> None:
+        self._session: AsyncSession = session
+
+    async def criar(
+        self,
+        *,
+        usuario_id: UUID,
+        token_hash: str,
+        validade: timedelta,
+    ) -> None:
+        _ = await self._session.execute(
+            insert(RecuperacoesSenha).values(
+                usuario_id=usuario_id,
+                token_hash=token_hash,
+                expira_em=func.now() + validade,
+            )
+        )
+
+    async def consumir(self, token_hash: str) -> UUID | None:
+        stmt = (
+            update(RecuperacoesSenha)
+            .where(
+                RecuperacoesSenha.token_hash == token_hash,
+                RecuperacoesSenha.utilizado_em.is_(None),
+                RecuperacoesSenha.expira_em > func.now(),
+            )
+            .values(utilizado_em=func.now())
+            .returning(RecuperacoesSenha.usuario_id)
+        )
+        return (await self._session.scalars(stmt)).one_or_none()
+
+    async def invalidar_abertas(self, usuario_id: UUID) -> None:
+        _ = await self._session.execute(
+            update(RecuperacoesSenha)
+            .where(
+                RecuperacoesSenha.usuario_id == usuario_id,
+                RecuperacoesSenha.utilizado_em.is_(None),
+                RecuperacoesSenha.expira_em > func.now(),
+            )
+            .values(expira_em=func.now())
+        )

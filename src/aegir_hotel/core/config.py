@@ -3,7 +3,14 @@ from typing import Annotated, ClassVar
 from urllib.parse import urlsplit
 
 from fastapi import Depends
-from pydantic import Field, PostgresDsn, SecretStr, field_validator, model_validator
+from pydantic import (
+    EmailStr,
+    Field,
+    PostgresDsn,
+    SecretStr,
+    field_validator,
+    model_validator,
+)
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -22,6 +29,10 @@ class Settings(BaseSettings):
     jwt_secret: SecretStr = Field(default=..., min_length=32, repr=False)
     auth_origin: str = Field(default=...)
     auth_allow_local_http: bool = False
+
+    smtp_host: str = "localhost"
+    smtp_port: int = Field(default=1025, ge=1, le=65535)
+    email_remetente: EmailStr = "nao-responda@example.com"
 
     @field_validator("jwt_secret")
     @classmethod

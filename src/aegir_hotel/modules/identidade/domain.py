@@ -27,6 +27,7 @@ class Usuario(BaseModel):
 class UsuarioComCredenciais(BaseModel):
     usuario: Usuario
     senha_hash: str = Field(repr=False)
+    senha_alterada_em: datetime
 
     model_config: ClassVar[ConfigDict] = ConfigDict(frozen=True)
 

@@ -13,7 +13,7 @@ branch criada para a issue.
 | Arquivo | Papel | Quando criar | Exemplo |
 | --- | --- | --- | --- |
 | `router.py` | Rotas HTTP, `router` e `TAGS` | Sempre | [Health](../src/aegir_hotel/modules/health/router.py) |
-| `service.py` | Caso de uso | Sempre que houver regra ou orquestração | [Identidade](../src/aegir_hotel/modules/identidade/service.py) |
+| `service.py` | Casos de uso centrais | Sempre que houver regra ou orquestração | [Identidade](../src/aegir_hotel/modules/identidade/service.py) |
 | `repository.py` | Acesso ao banco | Quando o módulo lê ou grava dados | [Identidade](../src/aegir_hotel/modules/identidade/repository.py) |
 | `domain.py` | Objetos de domínio | Quando há dados do domínio | [Identidade](../src/aegir_hotel/modules/identidade/domain.py) |
 | `errors.py` | Exceções de domínio | Quando algo pode falhar por regra | [Identidade](../src/aegir_hotel/modules/identidade/errors.py) |
@@ -63,7 +63,10 @@ branch criada para a issue.
    ex.: `UsuariosRepository`. Ex.: [repository.py](../src/aegir_hotel/modules/identidade/repository.py).
    Regra: [ARQUITETURA](ARQUITETURA.md#persistência).
 
-9. **`service.py`.** O caso de uso, em `<Módulo>Service`, ex.: `IdentidadeService`.
+9. **`service.py`.** Os casos de uso centrais do módulo, em `<Módulo>Service`,
+   ex.: `IdentidadeService`. Um processo com nome próprio no glossário pode ter
+   seu `<Termo>Service` no arquivo do termo, junto com seus mecanismos, ex.:
+   `RecuperacaoSenhaService` em [recuperacoes.py](../src/aegir_hotel/modules/identidade/recuperacoes.py).
    Ex.: [service.py](../src/aegir_hotel/modules/identidade/service.py).
    Regra: [ARQUITETURA](ARQUITETURA.md#composição-fronteiras-e-transações).
 

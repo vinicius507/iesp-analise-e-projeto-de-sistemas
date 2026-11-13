@@ -25,6 +25,11 @@ class AuthTokens(NamedTuple):
     refresh: str
 
 
+class RefreshToken(NamedTuple):
+    usuario_id: UUID
+    emitido_em: datetime
+
+
 class TokensService:
     def __init__(self, settings: AppSettings) -> None:
         self._secret: str = settings.jwt_secret.get_secret_value()
@@ -83,8 +88,16 @@ class TokensService:
         except ValidationError as exc:
             raise InvalidTokenError from exc
 
-    def validate_refresh(self, token: str | None) -> UUID:
-        return self._user_id(self._decode(token, "refresh"))
+    def validate_refresh(self, token: str | None) -> RefreshToken:
+        claims = self._decode(token, "refresh")
+        issued_at = claims["iat"]
+
+        if not isinstance(issued_at, int):
+            raise InvalidTokenError
+        return RefreshToken(
+            usuario_id=self._user_id(claims),
+            emitido_em=datetime.fromtimestamp(issued_at, UTC),
+        )
 
     def _decode(
         self,

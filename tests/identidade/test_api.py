@@ -1,3 +1,4 @@
+import socket
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
@@ -13,7 +14,9 @@ from aegir_hotel.core.config import Settings
 MISSING = object()
 
 
-@pytest.mark.parametrize("route", ["register", "login"])
+@pytest.mark.parametrize(
+    "route", ["register", "login", "forgot-password", "reset-password"]
+)
 def test_body_requires_json(client, cadastro, route):
     assert client.post(f"/api/auth/{route}", data=cadastro).status_code == 415
 
@@ -258,20 +261,13 @@ def test_refresh_reflects_current_usuario(client, cadastro, migrated_database):
 
 
 def test_other_modules_depend_on_sessao(make_app, settings, cadastro):
-    from typing import Annotated
-
-    from fastapi import Depends
-
     from aegir_hotel.http.routing import APIRouter
-    from aegir_hotel.modules.identidade.dependencies import get_session
-    from aegir_hotel.modules.identidade.domain import Sessao
+    from aegir_hotel.modules.identidade.dependencies import SessaoAtual
 
     router = APIRouter(prefix="/api/reservas")
 
     @router.get("/minhas")
-    async def minhas(
-        sessao: Annotated[Sessao, Depends(get_session)],
-    ) -> dict[str, str]:
+    async def minhas(sessao: SessaoAtual) -> dict[str, str]:
         return {"usuario_id": str(sessao.usuario.id)}
 
     app = make_app(settings)
@@ -328,6 +324,7 @@ def test_invalid_tokens_kinds_and_bearer(client, cadastro):
 
 def test_expiration_and_sliding_refresh(client, cadastro, clock):
     client.post("/api/auth/register", json=cadastro)
+    clock.instant += timedelta(minutes=1)
     client.post("/api/auth/login", json=cadastro)
     old_cookies = dict(client.cookies)
     start = int(clock.instant.timestamp())
@@ -458,3 +455,270 @@ def test_cadastro_without_automatic_autenticacao(client, cadastro):
     assert client.get("/api/auth/me").status_code == 401
     assert client.post("/api/auth/register", json=cadastro).status_code == 409
     assert client.get("/health").json() == {"status": "ok"}
+
+
+NOVA_SENHA = "Nova-senha-forte1"
+TOKEN_INVALIDO = {"detail": "Token de recuperação inválido ou expirado."}
+
+
+def solicitar_token(client, emails, email):
+    response = client.post("/api/auth/forgot-password", json={"email": email})
+    assert response.status_code == 204
+    return emails[-1].token
+
+
+def redefinir(client, token, senha=NOVA_SENHA):
+    return client.post(
+        "/api/auth/reset-password", json={"token": token, "senha": senha}
+    )
+
+
+def test_recuperacao_de_senha_flow(client, cadastro, emails):
+    client.post("/api/auth/register", json=cadastro)
+
+    response = client.post(
+        "/api/auth/forgot-password", json={"email": cadastro["email"]}
+    )
+    assert response.status_code == 204
+    assert response.content == b""
+    assert not response.headers.get_list("set-cookie")
+
+    response = redefinir(client, emails[-1].token)
+    assert response.status_code == 204
+    assert response.content == b""
+    assert not response.headers.get_list("set-cookie")
+    assert client.get("/api/auth/me").status_code == 401
+
+    credenciais = {"email": cadastro["email"], "senha": NOVA_SENHA}
+    assert client.post("/api/auth/login", json=credenciais).status_code == 204
+    client.cookies.clear()
+    assert client.post("/api/auth/login", json=cadastro).status_code == 401
+
+
+def test_solicitacao_without_cadastro_responds_the_same_and_sends_nothing(
+    client, emails
+):
+    response = client.post(
+        "/api/auth/forgot-password", json={"email": "sem-cadastro@example.com"}
+    )
+    assert response.status_code == 204
+    assert response.content == b""
+    assert emails == []
+
+
+def test_solicitacao_rejects_malformed_email(client, emails):
+    response = client.post("/api/auth/forgot-password", json={"email": "not-an-email"})
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["type"] == "email_invalid"
+    assert emails == []
+
+
+def test_solicitacao_ignores_email_case(client, cadastro, emails):
+    usuario = client.post("/api/auth/register", json=cadastro).json()
+    solicitar_token(client, emails, cadastro["email"].upper())
+    assert emails[-1].to == usuario["email"]
+
+
+def test_email_has_nome_link_validade_and_how_to_ignore(client, cadastro, emails):
+    usuario = client.post("/api/auth/register", json=cadastro).json()
+    token = solicitar_token(client, emails, cadastro["email"])
+    email = emails[-1]
+    assert email.to == usuario["email"]
+    assert "Recuperação de senha" in email.subject
+    assert usuario["nome"] in email.body
+    assert f"http://localhost:8000/redefinir-senha#token={token}" in email.body
+    assert "30 minutos" in email.body
+    assert "ignore esta mensagem" in email.body
+
+
+def test_token_lasts_30_minutes(client, cadastro, emails, execute_sql):
+    client.post("/api/auth/register", json=cadastro)
+    solicitar_token(client, emails, cadastro["email"])
+    [(duration,)] = execute_sql("SELECT expira_em - now() FROM recuperacoes_senha")
+    assert timedelta(minutes=29) < duration <= timedelta(minutes=30)
+
+
+def test_unknown_token_is_rejected(client):
+    response = redefinir(client, "token-desconhecido")
+    assert response.status_code == 400
+    assert response.json() == TOKEN_INVALIDO
+
+
+def test_expired_token_is_rejected(client, cadastro, emails, execute_sql):
+    client.post("/api/auth/register", json=cadastro)
+    token = solicitar_token(client, emails, cadastro["email"])
+    execute_sql("UPDATE recuperacoes_senha SET expira_em = now() - interval '1 second'")
+    response = redefinir(client, token)
+    assert response.status_code == 400
+    assert response.json() == TOKEN_INVALIDO
+    assert client.post("/api/auth/login", json=cadastro).status_code == 204
+
+
+def test_token_works_only_once(client, cadastro, emails):
+    client.post("/api/auth/register", json=cadastro)
+    token = solicitar_token(client, emails, cadastro["email"])
+    assert redefinir(client, token).status_code == 204
+    response = redefinir(client, token, "Outra-senha-forte2")
+    assert response.status_code == 400
+    assert response.json() == TOKEN_INVALIDO
+    credenciais = {"email": cadastro["email"], "senha": NOVA_SENHA}
+    assert client.post("/api/auth/login", json=credenciais).status_code == 204
+
+
+@pytest.mark.parametrize(
+    "senha", ["abcdefg1", "Aa1!", "Ab1!" * 33], ids=["weak", "short", "long"]
+)
+def test_invalid_senha_does_not_consume_token(client, cadastro, emails, senha):
+    client.post("/api/auth/register", json=cadastro)
+    token = solicitar_token(client, emails, cadastro["email"])
+    response = redefinir(client, token, senha)
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", "senha"]
+    assert redefinir(client, token).status_code == 204
+
+
+@pytest.mark.parametrize(
+    "body", [{}, {"token": "t"}, {"token": 1, "senha": NOVA_SENHA}]
+)
+def test_redefinicao_rejects_invalid_input(client, body):
+    assert client.post("/api/auth/reset-password", json=body).status_code == 422
+
+
+def test_redefinicao_accepts_the_current_senha(client, cadastro, emails):
+    cadastro["senha"] = NOVA_SENHA
+    client.post("/api/auth/register", json=cadastro)
+    token = solicitar_token(client, emails, cadastro["email"])
+    assert redefinir(client, token, NOVA_SENHA).status_code == 204
+    assert client.post("/api/auth/login", json=cadastro).status_code == 204
+
+
+def test_new_solicitacao_keeps_earlier_tokens_valid(client, cadastro, emails):
+    client.post("/api/auth/register", json=cadastro)
+    first = solicitar_token(client, emails, cadastro["email"])
+    second = solicitar_token(client, emails, cadastro["email"])
+    assert first != second
+    assert redefinir(client, first).status_code == 204
+
+
+def test_redefinicao_invalidates_other_open_tokens(client, cadastro, emails):
+    client.post("/api/auth/register", json=cadastro)
+    first = solicitar_token(client, emails, cadastro["email"])
+    second = solicitar_token(client, emails, cadastro["email"])
+    assert redefinir(client, second).status_code == 204
+    response = redefinir(client, first, "Outra-senha-forte2")
+    assert response.status_code == 400
+    assert response.json() == TOKEN_INVALIDO
+
+
+def test_invalidated_token_is_not_recorded_as_used(
+    client, cadastro, emails, execute_sql
+):
+    client.post("/api/auth/register", json=cadastro)
+    solicitar_token(client, emails, cadastro["email"])
+    token = solicitar_token(client, emails, cadastro["email"])
+    assert redefinir(client, token).status_code == 204
+    [(used, unused)] = execute_sql(
+        "SELECT count(utilizado_em), count(*) - count(utilizado_em) "
+        "FROM recuperacoes_senha"
+    )
+    assert (used, unused) == (1, 1)
+
+
+def test_redefinicao_keeps_tokens_of_other_usuarios(client, cadastro, emails):
+    outro = {**cadastro, "email": f"outro-{uuid4()}@example.com"}
+    client.post("/api/auth/register", json=cadastro)
+    client.post("/api/auth/register", json=outro)
+    token = solicitar_token(client, emails, cadastro["email"])
+    token_outro = solicitar_token(client, emails, outro["email"])
+    assert redefinir(client, token).status_code == 204
+    assert redefinir(client, token_outro).status_code == 204
+    assert client.post("/api/auth/login", json=cadastro).status_code == 401
+
+
+def test_redefinicao_updates_atualizado_em(client, cadastro, emails, execute_sql):
+    usuario = client.post("/api/auth/register", json=cadastro).json()
+    token = solicitar_token(client, emails, cadastro["email"])
+    assert redefinir(client, token).status_code == 204
+    [(atualizado_em, senha_alterada_em)] = execute_sql(
+        "SELECT atualizado_em, senha_alterada_em FROM usuarios WHERE id = :id",
+        id=usuario["id"],
+    )
+    assert atualizado_em > datetime.fromisoformat(usuario["atualizado_em"])
+    assert senha_alterada_em == atualizado_em
+
+
+def set_senha_alterada_after_refresh_iat(client, execute_sql, usuario_id, offset):
+    claims = jwt.decode(
+        client.cookies["refresh_token"], options={"verify_signature": False}
+    )
+    execute_sql(
+        "UPDATE usuarios SET senha_alterada_em = "
+        "to_timestamp(:iat) + CAST(:offset AS interval) WHERE id = :id",
+        iat=claims["iat"],
+        offset=offset,
+        id=usuario_id,
+    )
+
+
+def test_refresh_issued_before_senha_change_is_rejected(client, cadastro, execute_sql):
+    usuario = client.post("/api/auth/register", json=cadastro).json()
+    client.post("/api/auth/login", json=cadastro)
+    set_senha_alterada_after_refresh_iat(client, execute_sql, usuario["id"], "1 second")
+    response = client.post("/api/auth/refresh")
+    assert response.status_code == 401
+    assert response.json() == {"detail": "Autenticação inválida."}
+
+
+def test_refresh_issued_in_the_same_second_of_senha_change_is_accepted(
+    client, cadastro, execute_sql
+):
+    usuario = client.post("/api/auth/register", json=cadastro).json()
+    client.post("/api/auth/login", json=cadastro)
+    set_senha_alterada_after_refresh_iat(
+        client, execute_sql, usuario["id"], "0.999 second"
+    )
+    assert client.post("/api/auth/refresh").status_code == 204
+
+
+def test_redefinicao_rejects_old_refresh_but_keeps_issued_access(
+    client, cadastro, emails, execute_sql
+):
+    usuario = client.post("/api/auth/register", json=cadastro).json()
+    client.post("/api/auth/login", json=cadastro)
+    token = solicitar_token(client, emails, cadastro["email"])
+    assert redefinir(client, token).status_code == 204
+    set_senha_alterada_after_refresh_iat(client, execute_sql, usuario["id"], "1 second")
+    assert client.get("/api/auth/me").status_code == 200
+    assert client.post("/api/auth/refresh").status_code == 401
+
+
+def test_login_right_after_redefinicao_can_refresh(client, cadastro, emails):
+    client.post("/api/auth/register", json=cadastro)
+    token = solicitar_token(client, emails, cadastro["email"])
+    assert redefinir(client, token).status_code == 204
+    credenciais = {"email": cadastro["email"], "senha": NOVA_SENHA}
+    assert client.post("/api/auth/login", json=credenciais).status_code == 204
+    assert client.post("/api/auth/refresh").status_code == 204
+
+
+def test_delivery_failure_keeps_the_response_and_logs_no_personal_data(
+    make_app, migrated_database, cadastro, caplog
+):
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        closed_port = sock.getsockname()[1]
+    settings = Settings(
+        database_url=migrated_database,
+        smtp_host="127.0.0.1",
+        smtp_port=closed_port,
+        _env_file=None,
+    )
+    with TestClient(make_app(settings), base_url=settings.auth_origin) as client:
+        client.post("/api/auth/register", json=cadastro)
+        response = client.post(
+            "/api/auth/forgot-password", json={"email": cadastro["email"]}
+        )
+    assert response.status_code == 204
+    assert "E-mail delivery failed" in caplog.text
+    assert cadastro["email"].lower() not in caplog.text.lower()
+    assert "redefinir-senha" not in caplog.text

@@ -1,0 +1,11 @@
+# Lista de permissão: o contexto de build só recebe o necessário para a imagem.
+# Assim, .env, .venv, .git e testes nunca entram na imagem.
+*
+!src/
+!migrations/
+!alembic.ini
+!pyproject.toml
+!uv.lock
+!README.md
+!.python-version
+**/__pycache__
