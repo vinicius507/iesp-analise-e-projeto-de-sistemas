@@ -26,7 +26,8 @@ acrescente `SMTP_PORT` e `MAILPIT_UI_PORT` para usar mais de uma dessas
 worktrees ao mesmo tempo.
 
 Remova worktrees com `wt remove` ou `wt step prune`: antes da remoção, o hook
-executa `docker compose down -v`, apagando containers e volume da worktree.
+executa `docker compose --profile '*' down -v`, apagando containers, inclusive
+os da API em container, e volume da worktree.
 Worktrees apagadas de outra forma (`git worktree remove`, `rm -rf`) deixam
 recursos Docker órfãos. Liste-os com `wt docker-gc` e remova-os com
 `wt docker-gc --apply`.

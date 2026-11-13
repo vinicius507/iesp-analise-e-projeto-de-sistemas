@@ -11,11 +11,11 @@ db-up:
 	docker compose up -d --wait
 
 db-down:
-	docker compose down
+	docker compose --profile '*' down
 
 db-reset:
 	docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"'
-	uv run --locked alembic upgrade head
+	uv run --locked --env-file .env alembic upgrade head
 
 VERSIONS := migrations/versions
 
@@ -24,20 +24,20 @@ migration:
 	@test -n "$(message)" || (echo 'Informe message="descrição".' >&2; exit 1)
 	@rev=$$(ls $(VERSIONS) | awk -F_ -v name="$(name)" \
 		'/^[0-9]{4}_/ { n = $$1 + 0 } END { printf "%04d_%s", n + 1, name }'); \
-	uv run --locked alembic revision --rev-id "$$rev" -m "$(message)" && \
+	uv run --locked --env-file .env alembic revision --rev-id "$$rev" -m "$(message)" && \
 	uv run --locked ruff format --quiet "$(VERSIONS)/$$rev.py" && \
 	touch "$(VERSIONS)/$$rev.up.sql" "$(VERSIONS)/$$rev.down.sql"
 
 migrate:
-	uv run --locked alembic upgrade head
+	uv run --locked --env-file .env alembic upgrade head
 
 downgrade:
 	@test -n "$(revision)" || (echo 'Informe revision="destino".' >&2; exit 1)
-	uv run --locked alembic downgrade "$(revision)"
+	uv run --locked --env-file .env alembic downgrade "$(revision)"
 
 migration-status:
-	uv run --locked alembic current
-	uv run --locked alembic heads
+	uv run --locked --env-file .env alembic current
+	uv run --locked --env-file .env alembic heads
 
 schema:
 	uv run --locked python scripts/generate_tables.py
