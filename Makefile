@@ -11,7 +11,7 @@ db-up:
 	docker compose up -d --wait
 
 db-down:
-	docker compose --profile '*' down
+	docker compose down
 
 db-reset:
 	docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"'

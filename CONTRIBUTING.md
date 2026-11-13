@@ -78,20 +78,17 @@ sem shell nem gerenciador de pacotes, executada pelo usuário `nonroot`. O
 Python é o standalone gerenciado pelo `uv`, pois as imagens distroless de
 Python não oferecem a versão 3.15. A imagem não tem dependências de
 desenvolvimento nem segredos e é configurada somente por variáveis de ambiente.
-No Compose, a API e as migrations ficam no profile `app`. Com o `.env`
-preenchido e sem `make dev` ocupando a porta, suba tudo com:
-
-```sh
-docker compose --profile app up -d --build --wait
-```
+O `compose.yaml` é só para desenvolvimento (banco e Mailpit). O deploy de
+produção, feito pelo Dokploy, usa o `compose.deploy.yaml`, independente do
+primeiro: `postgres`, `migrator` e `api`, sem portas publicadas (o Dokploy
+roteia o domínio para a porta 8000 da `api`) e sem valores padrão. O
+Dokploy precisa fornecer `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`,
+`JWT_SECRET`, `AUTH_ORIGIN` (HTTPS), `SMTP_HOST`, `SMTP_PORT` e
+`EMAIL_REMETENTE`.
 
 O serviço `migrator` executa `alembic upgrade head` uma vez e encerra. A
 `api` só inicia depois que ele termina com sucesso, e as migrations nunca
-rodam no startup da aplicação. Os serviços usam os endereços da rede do Compose
-(`postgres` e `mailpit`), não os do `.env`; o `.env` só fornece
-`JWT_SECRET`, `PORT` e as credenciais do banco. A origem continua sendo
-`http://localhost:${PORT}`, portanto só para demonstração local. `make
-db-up` não sobe a API, e `make db-down` encerra todos os serviços.
+rodam no startup da aplicação.
 
 Fora do Compose, aplique as migrations com um container próprio, por exemplo
 `docker run --rm --env-file <arquivo> <imagem> alembic upgrade head`, antes
