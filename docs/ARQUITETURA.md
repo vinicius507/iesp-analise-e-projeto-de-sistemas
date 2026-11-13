@@ -103,7 +103,7 @@ Tags novas são descritas em `TAGS`, no `router.py` do módulo, e incluídas em 
 
 [`tests/http/test_openapi.py`](../tests/http/test_openapi.py) e [`tests/http/test_errors.py`](../tests/http/test_errors.py) falham se uma operação ficar sem resumo, descrição, tag única ou exemplo de sucesso, se restar uma descrição padrão em inglês do FastAPI, se uma tag usada não for descrita ou uma descrita não for usada, se uma rota não usar o `APIRouter` do projeto ou se uma exceção declarada não aparecer no schema. Só `/api/auth/me` e `/api/auth/refresh` declaram `security`.
 
-Todas as rotas, inclusive health e a documentação, ficam sob o prefixo global `/api` (`API_PREFIX`, em `http/routing.py`). O `app.py` aplica o prefixo ao incluir cada router; o `router.py` do módulo declara só o próprio caminho, como `/auth`.
+Todas as rotas, inclusive health e a documentação, ficam sob o prefixo global `/api` (`API_PREFIX`, em `http/routing.py`). O `app.py` aplica o prefixo ao incluir cada router; o `router.py` do módulo declara só o próprio caminho, como `/auth` ([ADR 0020](adr/0020-prefixo-global-api.md)).
 
 ## Idioma
 
