@@ -71,6 +71,32 @@
 Para encerrar, use `Ctrl+C` no terminal da API e `make db-down` para parar o
 banco e o Mailpit, preservando o volume do banco.
 
+### API em container
+
+O `Dockerfile` empacota a API numa imagem distroless (`cc-debian13:nonroot`),
+sem shell nem gerenciador de pacotes, executada pelo usuário `nonroot`. O
+Python é o standalone gerenciado pelo `uv`, pois as imagens distroless de
+Python não oferecem a versão 3.15. A imagem não tem dependências de
+desenvolvimento nem segredos e é configurada somente por variáveis de ambiente.
+No Compose, a API e as migrations ficam no profile `app`. Com o `.env`
+preenchido e sem `make dev` ocupando a porta, suba tudo com:
+
+```sh
+docker compose --profile app up -d --build --wait
+```
+
+O serviço `migrator` executa `alembic upgrade head` uma vez e encerra. A
+`api` só inicia depois que ele termina com sucesso, e as migrations nunca
+rodam no startup da aplicação. Os serviços usam os endereços da rede do Compose
+(`postgres` e `mailpit`), não os do `.env`; o `.env` só fornece
+`JWT_SECRET`, `PORT` e as credenciais do banco. A origem continua sendo
+`http://localhost:${PORT}`, portanto só para demonstração local. `make
+db-up` não sobe a API, e `make db-down` encerra todos os serviços.
+
+Fora do Compose, aplique as migrations com um container próprio, por exemplo
+`docker run --rm --env-file <arquivo> <imagem> alembic upgrade head`, antes
+de iniciar a API.
+
 ## Migrations e tabelas
 
 O schema é definido somente pelas migrations, escritas em SQL e versionadas

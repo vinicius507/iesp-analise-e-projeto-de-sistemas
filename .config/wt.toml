@@ -13,7 +13,7 @@ env = "uv run --locked python scripts/worktree_env.py --port {{ branch | hash_po
 # Roda dentro da worktree, enquanto compose.yaml e .env ainda existem.
 # Tolera Docker parado para não bloquear a remoção.
 [pre-remove]
-db = "docker compose down -v --remove-orphans || true"
+db = "docker compose --profile '*' down -v --remove-orphans || true"
 
 [list]
 url = "http://localhost:{{ branch | hash_port }}"

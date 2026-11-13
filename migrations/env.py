@@ -1,10 +1,15 @@
 import asyncio
+import os
+import sys
 
 from alembic import context
 from sqlalchemy import pool
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from aegir_hotel.core.config import Settings
+DATABASE_URL = os.environ.get("DATABASE_URL")
+
+if not DATABASE_URL:
+    sys.exit("DATABASE_URL não definida.")
 
 
 def run_migrations(connection):
@@ -15,7 +20,7 @@ def run_migrations(connection):
 
 async def run_online():
     engine = create_async_engine(
-        str(Settings().database_url), poolclass=pool.NullPool, hide_parameters=True
+        DATABASE_URL, poolclass=pool.NullPool, hide_parameters=True
     )
     try:
         async with engine.connect() as connection:
@@ -26,7 +31,7 @@ async def run_online():
 
 if context.is_offline_mode():
     context.configure(
-        url=str(Settings().database_url),
+        url=DATABASE_URL,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
     )
