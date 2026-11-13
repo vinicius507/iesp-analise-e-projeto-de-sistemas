@@ -54,9 +54,9 @@
 
    Migrations são explícitas: iniciar a API não as aplica automaticamente.
 
-4. Abra <http://localhost:8000/health>: a resposta esperada é HTTP 200 com
+4. Abra <http://localhost:8000/api/health>: a resposta esperada é HTTP 200 com
    `{"status":"ok"}`. Isso verifica acesso ao banco, não a versão do schema.
-   Consulte a API em <http://localhost:8000/docs> (OpenAPI).
+   Consulte a API em <http://localhost:8000/api/docs> (OpenAPI).
 
    Os e-mails enviados pela API não saem da máquina: leia-os no Mailpit, em
    <http://localhost:8025>. `SMTP_HOST`, `SMTP_PORT` e `EMAIL_REMETENTE` têm

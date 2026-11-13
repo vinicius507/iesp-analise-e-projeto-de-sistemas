@@ -41,8 +41,8 @@ services:
     environment:
       DATABASE_URL: *database-url
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env}
-      AUTH_ORIGIN: http://localhost:${PORT:-8000}
-      AUTH_ALLOW_LOCAL_HTTP: "true"
+      AUTH_ORIGIN: ${AUTH_ORIGIN:-http://localhost:${PORT:-8000}}
+      AUTH_ALLOW_LOCAL_HTTP: ${AUTH_ALLOW_LOCAL_HTTP:-true}
       SMTP_HOST: mailpit
       SMTP_PORT: "1025"
       EMAIL_REMETENTE: ${EMAIL_REMETENTE:-nao-responda@example.com}
@@ -58,7 +58,7 @@ services:
         - CMD
         - python
         - -c
-        - import urllib.request; urllib.request.urlopen('http://localhost:8000/health')
+        - import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')
       interval: 5s
       timeout: 3s
       retries: 10

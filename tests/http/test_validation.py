@@ -236,7 +236,7 @@ def test_internal_failures_do_not_become_input_validation(client, kind):
 
 
 def test_openapi_documents_422_response_and_preserves_constraints(client):
-    schema = client.get("/openapi.json").json()
+    schema = client.get("/api/openapi.json").json()
     models = schema["components"]["schemas"]
     for route in ("register", "login"):
         error_response = schema["paths"][f"/api/auth/{route}"]["post"]["responses"][
@@ -254,7 +254,7 @@ def test_openapi_documents_422_response_and_preserves_constraints(client):
             {"type": "integer"},
         ]
     for route, method in (
-        ("/health", "get"),
+        ("/api/health", "get"),
         ("/api/auth/me", "get"),
         ("/api/auth/refresh", "post"),
         ("/api/auth/logout", "post"),

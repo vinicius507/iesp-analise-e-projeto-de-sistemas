@@ -46,7 +46,7 @@ TAGS = [
     },
 ]
 
-router = APIRouter(prefix="/api/auth", tags=[tag["name"] for tag in TAGS])
+router = APIRouter(prefix="/auth", tags=[tag["name"] for tag in TAGS])
 
 
 @router.post(
