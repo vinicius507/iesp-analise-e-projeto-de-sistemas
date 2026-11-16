@@ -1,6 +1,6 @@
 # Sessão no access token
 
-> **Nota:** `get_session` passou a se chamar `get_sessao_atual`, e as rotas declaram o alias `SessaoAtual`, de `identidade/dependencies.py`. A decisão continua válida.
+> **Nota:** `get_session` passou a se chamar `get_sessao_atual`, e as rotas declaram o alias `SessaoAtual`, de `identidade/dependencies.py`. O `Usuario` da sessão passou a levar o perfil, e as rotas restritas a um perfil usam `SessaoCliente` ou `SessaoRecepcionista` ([ADR 0021](0021-perfil-na-sessao.md)). A decisão continua válida.
 
 Substitui em parte o [ADR 0009](0009-usuario-autenticado-no-access-token.md). O access token é a **Sessão** do [glossário](../../GLOSSARY.md): carrega o `Usuario` completo (id em `sub`, mais nome, e-mail e datas de criação e atualização), e seus `iat` e `exp` são a emissão e a expiração da sessão. Continuamos *stateless* ([ADR 0001](0001-autenticacao-jwt-stateless.md)): o servidor não guarda sessões. O antigo `UsuarioAutenticado` era um terceiro formato parcial do usuário. A sessão separa quem é o usuário de por quanto tempo esse acesso vale, e reutiliza o mesmo `Usuario` do restante do módulo.
 
