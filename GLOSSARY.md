@@ -7,6 +7,10 @@ Vocabulário do domínio de reservas e atendimento do hotel, extraído dos requi
 **Usuário**:
 Pessoa cadastrada no sistema, com credenciais de acesso. Cada usuário tem um único perfil: Cliente ou Recepcionista.
 
+**Perfil**:
+Papel de um usuário no hotel, que determina as ações que ele pode realizar: Cliente ou Recepcionista. Um perfil não acumula as ações de outro.
+_Evitar_: Role, Papel, Tipo de usuário.
+
 **Credenciais**:
 E-mail e senha que comprovam a identidade de um usuário.
 
