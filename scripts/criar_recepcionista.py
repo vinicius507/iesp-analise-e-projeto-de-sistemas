@@ -27,26 +27,6 @@ def database_url() -> str:
     if value:
         return value
 
-    env_file = Path(".env")
-    if env_file.is_file():
-        for raw_line in env_file.read_text(encoding="utf-8").splitlines():
-            line = raw_line.strip()
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-
-            key, env_value = line.split("=", 1)
-            if key.strip() != "DATABASE_URL":
-                continue
-
-            env_value = env_value.strip()
-            if (
-                len(env_value) >= 2
-                and env_value[0] == env_value[-1]
-                and env_value[0] in {'"', "'"}
-            ):
-                env_value = env_value[1:-1]
-            if env_value:
-                return env_value
 
     raise RuntimeError("DATABASE_URL não configurada no ambiente nem no arquivo .env.")
 
