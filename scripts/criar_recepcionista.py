@@ -3,7 +3,6 @@ import asyncio
 import getpass
 import os
 import sys
-from pathlib import Path
 
 from pydantic import ValidationError
 from sqlalchemy import func
@@ -26,7 +25,6 @@ def database_url() -> str:
     value = os.environ.get("DATABASE_URL")
     if value:
         return value
-
 
     raise RuntimeError("DATABASE_URL não configurada no ambiente nem no arquivo .env.")
 
