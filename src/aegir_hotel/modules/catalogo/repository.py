@@ -41,8 +41,8 @@ class TiposAcomodacaoRepository:
         return [
             TipoAcomodacao(
                 id=tipo.id,
-                codigo=tipo.codigo,
                 nome=tipo.nome,
+                codigo=tipo.codigo,
                 descricao=tipo.descricao,
                 capacidade=tipo.capacidade,
                 diaria_catalogo=tipo.diaria_catalogo,

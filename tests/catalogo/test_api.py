@@ -19,12 +19,12 @@ def database(client, migrated_database):
         engine.dispose()
 
 
-def create_tipo(connection, *, codigo, nome, diaria):
+def create_tipo(connection, *, nome, codigo, diaria):
     return connection.scalars(
         insert(TiposAcomodacao)
         .values(
-            codigo=codigo,
             nome=nome,
+            codigo=codigo,
             descricao=f"{nome} de teste.",
             capacidade=2,
             diaria_catalogo=Decimal(diaria),
@@ -41,9 +41,9 @@ def test_without_tipos_returns_empty_list(client):
 
 
 def test_tipos_come_by_diaria_then_by_nome(client, database):
-    create_tipo(database, codigo="farol", nome="Suíte Farol", diaria="900.00")
-    create_tipo(database, codigo="mar", nome="Quarto Mar", diaria="450.00")
-    create_tipo(database, codigo="brisa", nome="Quarto Brisa", diaria="900.00")
+    create_tipo(database, nome="Suíte Farol", codigo="farol", diaria="900.00")
+    create_tipo(database, nome="Quarto Mar", codigo="mar", diaria="450.00")
+    create_tipo(database, nome="Quarto Brisa", codigo="brisa", diaria="900.00")
     database.commit()
 
     response = client.get(ROUTE)
@@ -53,14 +53,14 @@ def test_tipos_come_by_diaria_then_by_nome(client, database):
 
 
 def test_amenidades_with_same_nome_come_by_codigo(client, database):
-    tipo_id = create_tipo(database, codigo="duna", nome="Suíte Duna", diaria="1280")
+    tipo_id = create_tipo(database, nome="Suíte Duna", codigo="duna", diaria="1280")
     database.execute(
         insert(AmenidadesTipo),
         [
             {
                 "tipo_acomodacao_id": tipo_id,
-                "codigo": codigo,
                 "nome": "Internet",
+                "codigo": codigo,
                 "descricao": "Acesso à internet.",
             }
             for codigo in ("wifi", "cabo")
@@ -75,7 +75,7 @@ def test_amenidades_with_same_nome_come_by_codigo(client, database):
 
 
 def test_without_session_returns_tipo_with_fotos_and_amenidades(client, database):
-    tipo_id = create_tipo(database, codigo="duna", nome="Suíte Duna", diaria="1280")
+    tipo_id = create_tipo(database, nome="Suíte Duna", codigo="duna", diaria="1280")
     database.execute(
         insert(FotosAcomodacao),
         [
@@ -89,14 +89,14 @@ def test_without_session_returns_tipo_with_fotos_and_amenidades(client, database
         [
             {
                 "tipo_acomodacao_id": tipo_id,
-                "codigo": "wifi",
                 "nome": "Wi-Fi",
+                "codigo": "wifi",
                 "descricao": "Internet sem fio.",
             },
             {
                 "tipo_acomodacao_id": tipo_id,
-                "codigo": "ar-condicionado",
                 "nome": "Ar-condicionado",
+                "codigo": "ar-condicionado",
                 "descricao": "Ar-condicionado individual.",
             },
         ],
@@ -109,8 +109,8 @@ def test_without_session_returns_tipo_with_fotos_and_amenidades(client, database
     assert response.json() == [
         {
             "id": str(tipo_id),
-            "codigo": "duna",
             "nome": "Suíte Duna",
+            "codigo": "duna",
             "descricao": "Suíte Duna de teste.",
             "capacidade": 2,
             "diaria_catalogo": "1280.00",
@@ -121,11 +121,11 @@ def test_without_session_returns_tipo_with_fotos_and_amenidades(client, database
             ],
             "amenidades": [
                 {
-                    "codigo": "ar-condicionado",
                     "nome": "Ar-condicionado",
+                    "codigo": "ar-condicionado",
                     "descricao": "Ar-condicionado individual.",
                 },
-                {"codigo": "wifi", "nome": "Wi-Fi", "descricao": "Internet sem fio."},
+                {"nome": "Wi-Fi", "codigo": "wifi", "descricao": "Internet sem fio."},
             ],
         }
     ]

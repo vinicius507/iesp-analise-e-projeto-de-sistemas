@@ -8,16 +8,16 @@ from aegir_hotel.modules.catalogo.repository import TiposAcomodacaoRepository
 
 TIPO_ACOMODACAO_EXAMPLE = {
     "id": "0199a3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
-    "codigo": "duna",
     "nome": "Suíte Duna",
+    "codigo": "duna",
     "descricao": "Suíte de casal com varanda voltada para as dunas.",
     "capacidade": 2,
     "diaria_catalogo": "1280.00",
     "fotos": [{"url": "/photos/suite-dune.webp", "ordem": 0}],
     "amenidades": [
         {
-            "codigo": "ar-condicionado",
             "nome": "Ar-condicionado",
+            "codigo": "ar-condicionado",
             "descricao": "Ar-condicionado com controle individual.",
         }
     ],

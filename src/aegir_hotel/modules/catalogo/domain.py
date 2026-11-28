@@ -13,8 +13,8 @@ class FotoAcomodacao(BaseModel):
 
 
 class Amenidade(BaseModel):
-    codigo: str = Field(description="Identificador estável da amenidade.")
     nome: str = Field(description="Nome da amenidade.")
+    codigo: str = Field(description="Identificador estável da amenidade.")
     descricao: str = Field(description="Descrição da amenidade.")
 
     model_config: ClassVar[ConfigDict] = ConfigDict(frozen=True)
@@ -22,13 +22,13 @@ class Amenidade(BaseModel):
 
 class TipoAcomodacao(BaseModel):
     id: UUID = Field(description="Identificador do tipo de acomodação.")
+    nome: str = Field(description="Nome do tipo de acomodação.")
     codigo: str = Field(
         description=(
             "Código do tipo de acomodação: identificador estável, em minúsculas, "
             "números e hífen, que não muda depois de criado."
         )
     )
-    nome: str = Field(description="Nome do tipo de acomodação.")
     descricao: str = Field(description="Descrição do tipo de acomodação.")
     capacidade: int = Field(description="Número máximo de hóspedes.")
     diaria_catalogo: Decimal = Field(
