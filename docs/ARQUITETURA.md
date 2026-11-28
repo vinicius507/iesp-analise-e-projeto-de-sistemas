@@ -67,7 +67,8 @@ Nos repositories, consulte as classes geradas com SQLAlchemy 2 e devolva objetos
 
 - padrão: `select(Tabela)` + `scalars()` e `Dominio.model_validate(obj, from_attributes=True)`;
 - projeções pequenas e agregações (`count`, `exists`): desempacote a tupla (`id, email = row`), pois `row.atributo` não é tipado;
-- projeção validada direto para o domínio só quando trazer a linha inteira for caro de verdade.
+- projeção validada direto para o domínio só quando trazer a linha inteira for caro de verdade;
+- objeto com coleções de filhos: uma query só, com cada coleção agregada e ordenada no PostgreSQL por `jsonb_agg` numa subquery correlacionada, e a linha validada direto para o domínio, como em `catalogo/repository.py`. O `jsonb` não preserva `numeric`, `uuid` nem `timestamptz`: dinheiro e instantes ficam fora das coleções agregadas, e um teste com filhos confere o payload completo, pois as chaves do JSON não são checadas pelo tipo.
 
 Todo `UPDATE` em uma tabela com `atualizado_em` define `atualizado_em = func.now()`; não há trigger para esse campo. A regra não se aplica a tabelas sem essa coluna, como `recuperacoes_senha`.
 
