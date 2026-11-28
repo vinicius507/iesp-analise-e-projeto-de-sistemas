@@ -52,6 +52,28 @@ def test_tipos_come_by_diaria_then_by_nome(client, database):
     assert [tipo["codigo"] for tipo in response.json()] == ["mar", "brisa", "farol"]
 
 
+def test_amenidades_with_same_nome_come_by_codigo(client, database):
+    tipo_id = create_tipo(database, codigo="duna", nome="Suíte Duna", diaria="1280")
+    database.execute(
+        insert(AmenidadesTipo),
+        [
+            {
+                "tipo_acomodacao_id": tipo_id,
+                "codigo": codigo,
+                "nome": "Internet",
+                "descricao": "Acesso à internet.",
+            }
+            for codigo in ("wifi", "cabo")
+        ],
+    )
+    database.commit()
+
+    response = client.get(ROUTE)
+
+    amenidades = response.json()[0]["amenidades"]
+    assert [amenidade["codigo"] for amenidade in amenidades] == ["cabo", "wifi"]
+
+
 def test_without_session_returns_tipo_with_fotos_and_amenidades(client, database):
     tipo_id = create_tipo(database, codigo="duna", nome="Suíte Duna", diaria="1280")
     database.execute(

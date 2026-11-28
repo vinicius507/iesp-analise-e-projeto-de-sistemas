@@ -60,6 +60,9 @@ Identificador estável de um tipo de acomodação, em letras minúsculas, númer
 **Catálogo**:
 Vitrine pública dos tipos de acomodação oferecidos pelo hotel, com descrição, capacidade, diária de catálogo, fotos e amenidades. Não exige sessão nem contém dados pessoais.
 
+**Foto de acomodação**:
+Imagem de um tipo de acomodação, com uma ordem de apresentação única no tipo.
+
 **Acomodação**:
 Unidade física do hotel, identificada por um número e pertencente a um tipo de acomodação.
 _Evitar_: Tipo de acomodação como sinônimo de unidade física.
