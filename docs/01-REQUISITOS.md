@@ -70,36 +70,12 @@ O recepcionista deve poder realizar o check-in dos hóspedes.
 
 O recepcionista deve poder realizar o check-out dos hóspedes.
 
-### RF-015: Consulta de Acomodações via Agente IA
+### RF-020: Expiração de Reserva Pendente
 
-O agente de IA deve poder informar o cliente sobre as acomodações e amenidades
-do hotel.
-
-### RF-016: Consulta de Políticas via Agente IA
-
-O agente de IA deve poder informar o cliente sobre as políticas do hotel.
-
-### RF-017: Guia Turístico via Agente IA
-
-O agente de IA deve ser capaz de compartilhar com o cliente informações sobre
-atrações turísticas e serviços essenciais próximos ao hotel.
-
-### RF-018: Citação de Fontes
-
-O agente de IA deve fornecer referências para as fontes utilizadas em suas
-respostas.
-
-### RF-019: Escalonamento Humano
-
-O agente de IA deve poder escalar o atendimento para um atendente humano.
+O sistema deve cancelar automaticamente a reserva com status pendente 72 horas
+após sua criação, liberando a acomodação.
 
 ## Requisitos Não Funcionais
-
-### RNF-001: Tempo de Resposta do Agente
-
-**Tipo:** Desempenho
-
-O agente de IA deve responder ao cliente em no máximo 5 segundos.
 
 ### RNF-002: Dados Reais
 
@@ -119,13 +95,6 @@ menor privilégio.
 **Tipo:** Disponibilidade
 
 O sistema deve estar disponível 99,9% do tempo em um período de 365 dias.
-
-### RNF-005: Fallback de Provedor
-
-**Tipo:** Confiabilidade
-
-O sistema deve ter mecanismo de fallback caso o provedor de IA fique
-indisponível.
 
 ### RNF-006: Escalabilidade
 
@@ -151,13 +120,6 @@ A interface deve ser mobile first.
 
 O sistema deve estar em conformidade com a LGPD.
 
-### RNF-010: Expiração de Sessão do Chat
-
-**Tipo:** Segurança
-
-As sessões do chat com o agente de IA devem expirar após 30 minutos de
-inatividade.
-
 ## Priorização
 
 | Requisito | Prioridade |
@@ -176,11 +138,7 @@ inatividade.
 | RF-012    | Desejável  |
 | RF-013    | Desejável  |
 | RF-014    | Desejável  |
-| RF-015    | Essencial  |
-| RF-016    | Essencial  |
-| RF-017    | Essencial  |
-| RF-018    | Essencial  |
-| RF-019    | Essencial  |
+| RF-020    | Desejável  |
 
 **Legenda:**
 
