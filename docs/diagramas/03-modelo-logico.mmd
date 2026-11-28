@@ -25,6 +25,7 @@ erDiagram
 
         tipos_acomodacao {
             uuid id PK
+            varchar codigo UK "Minusculas, numeros e hifen; nao muda"
             varchar nome
             text descricao
             int capacidade

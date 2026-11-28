@@ -79,6 +79,10 @@ O teste do ciclo da sessão citado no ADR 0003 está hoje em [`tests/core/test_d
 
 Respostas usam o objeto de domínio diretamente quando o contrato coincide com ele; um schema de resposta só existe quando o contrato diverge. Entradas ficam em schemas próprios, e as regras de validação de valores definidos pelo usuário ficam só neles. Campos sensíveis nunca entram em objetos de domínio expostos ([ADR 0010](adr/0010-objetos-de-dominio-como-saida-http.md)).
 
+Valores em dinheiro, como a diária de catálogo, são `numeric(12, 2)` no banco, `Decimal` no domínio e uma string decimal com duas casas no JSON, como `"1280.00"`, nunca `float`. A string vem da serialização padrão do Pydantic para `Decimal`, sem serializer próprio.
+
+Uma rota sem regra, como o catálogo, injeta o repository direto no router, sem `service.py`.
+
 A documentação OpenAPI, publicada em `/api/docs` e `/api/redoc`, é gerada das próprias rotas. Ao criar uma rota:
 
 1. Use o `APIRouter` de `aegir_hotel.http.routing`, não o do FastAPI. Ele trata e documenta as exceções declaradas e o 422 de validação. Dependências comuns ficam no router do módulo: as passadas em `app.include_router(..., dependencies=...)` não são tratadas.

@@ -23,12 +23,22 @@ classDiagram
     }
 
     class TipoAcomodacao {
+        -codigo: String
         -nome: String
         -descricao: String
         -capacidade: int
-        -precoDiaria: decimal
-        -amenidades: String[]
-        -fotos: String[]
+        -diariaCatalogo: decimal
+    }
+
+    class FotoAcomodacao {
+        -url: String
+        -ordem: int
+    }
+
+    class Amenidade {
+        -codigo: String
+        -nome: String
+        -descricao: String
     }
 
     class Acomodacao {
@@ -97,6 +107,8 @@ classDiagram
     Cliente "1" -- "0..*" Reserva : solicita
     Recepcionista ..> Reserva : confirma, cancela, registra check-in/out
 
+    TipoAcomodacao "1" *-- "0..*" FotoAcomodacao : apresenta
+    TipoAcomodacao "1" *-- "0..*" Amenidade : oferece
     TipoAcomodacao "1" -- "0..*" Acomodacao : descreve
     Reserva "0..*" -- "1" Acomodacao : reserva
 

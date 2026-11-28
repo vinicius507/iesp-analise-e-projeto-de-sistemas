@@ -129,6 +129,7 @@ def create_acomodacao(connection):
     tipo_id = connection.scalars(
         insert(TiposAcomodacao)
         .values(
+            codigo="teste",
             nome="Suíte",
             descricao="Suíte de casal.",
             capacidade=2,
@@ -194,6 +195,38 @@ def test_usuario_without_perfil_defaults_to_cliente(connection):
     ).one()
 
     assert perfil == "CLIENTE"
+
+
+def insert_tipo_acomodacao(connection, *, codigo, nome):
+    connection.execute(
+        insert(TiposAcomodacao).values(
+            codigo=codigo,
+            nome=nome,
+            descricao="Tipo de teste.",
+            capacidade=2,
+            diaria_catalogo=Decimal("300.00"),
+        )
+    )
+
+
+def test_duplicate_codigo_tipo_acomodacao_is_rejected(connection):
+    insert_tipo_acomodacao(connection, codigo="teste", nome="Suíte")
+
+    with pytest.raises(IntegrityError, match="uq_tipos_acomodacao_codigo"):
+        insert_tipo_acomodacao(connection, codigo="teste", nome="Outra suíte")
+
+
+@pytest.mark.parametrize(
+    "codigo",
+    ["Suíte Duna", "Duna", "suite duna", "suíte", "-duna", "duna-", "duna--mar", ""],
+)
+def test_invalid_codigo_tipo_acomodacao_is_rejected(connection, codigo):
+    with pytest.raises(IntegrityError, match="ck_tipos_acomodacao_codigo"):
+        insert_tipo_acomodacao(connection, codigo=codigo, nome="Suíte")
+
+
+def test_valid_codigo_tipo_acomodacao_is_accepted(connection):
+    insert_tipo_acomodacao(connection, codigo="suite-duna-2", nome="Suíte")
 
 
 def test_generated_class_writes_status_enum(connection, cliente_and_acomodacao):
