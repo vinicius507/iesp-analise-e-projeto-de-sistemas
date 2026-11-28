@@ -12,7 +12,6 @@ classDiagram
         +solicitarReserva()
         +consultarReservas()
         +cancelarReserva(reserva)
-        +iniciarConversa()
     }
 
     class Recepcionista {
@@ -21,7 +20,6 @@ classDiagram
         +cancelarReserva(reserva)
         +realizarCheckIn(reserva)
         +realizarCheckOut(reserva)
-        +assumirConversa(conversa)
     }
 
     class TipoAcomodacao {
@@ -69,23 +67,6 @@ classDiagram
         +confirmar()
     }
 
-    class Conversa {
-        -status: StatusConversa
-        -dataInicio: DateTime
-        -dataExpiracao: DateTime
-        +iniciar()
-        +encerrar()
-        +escalarParaHumano()
-        +enviarMensagem(mensagem)
-    }
-
-    class Mensagem {
-        -conteudo: String
-        -remetente: TipoRemetente
-        -dataHora: DateTime
-        -referencias: String[]
-    }
-
     class StatusReserva {
         <<enumeration>>
         PENDENTE
@@ -110,27 +91,10 @@ classDiagram
         CANCELADO
     }
 
-    class StatusConversa {
-        <<enumeration>>
-        ATIVA
-        ESCALADA
-        ENCERRADA
-        EXPIRADA
-    }
-
-    class TipoRemetente {
-        <<enumeration>>
-        CLIENTE
-        AGENTE_IA
-        RECEPCIONISTA
-    }
-
     Usuario <|-- Cliente
     Usuario <|-- Recepcionista
 
     Cliente "1" -- "0..*" Reserva : solicita
-    Cliente "1" -- "0..*" Conversa : participa
-    Recepcionista "0..1" -- "0..*" Conversa : assume
     Recepcionista ..> Reserva : confirma, cancela, registra check-in/out
 
     TipoAcomodacao "1" -- "0..*" Acomodacao : descreve
@@ -140,14 +104,9 @@ classDiagram
     Cobranca "1" *-- "0..*" Pagamento : é quitada por
     Pagamento <|.. PagamentoPix
 
-    Conversa "1" *-- "0..*" Mensagem : contém
-
     Reserva ..> StatusReserva : usa
     Cobranca ..> StatusCobranca : usa
     Pagamento ..> StatusPagamento : usa
-    Conversa ..> StatusConversa : usa
-    Mensagem ..> TipoRemetente : usa
 
     note for Reserva "Restrição: não pode haver duas reservas<br>não canceladas para a mesma Acomodação<br>com períodos sobrepostos (RF-002)"
     note for Pagamento "Ponto de extensão: hoje só PIX (RF-003)"
-    note for Mensagem "Ordenadas por dataHora.<br>referencias só quando o remetente<br>é AGENTE_IA (RF-018)"

@@ -3,7 +3,7 @@ usecase-beta
   actor Recepcionista
   actor SistemaPagamento("Sistema de Pagamento") @{ type: hollow }
   actor ServicoEmail("Serviço de E-mail") @{ type: hollow }
-  actor AgenteIA("Agente IA") @{ type: hollow }
+  actor RotinaSistema("Rotina do Sistema") @{ type: hollow }
 
   systemBoundary PlataformaAEGIR ["Plataforma Aegir Hotel"]
 
@@ -21,10 +21,7 @@ usecase-beta
     C012("C-012: Cancelar Reserva de Hóspede")
     C013("C-013: Realizar Check-in")
     C014("C-014: Realizar Check-out")
-    C015("C-015: Consultar Acomodações via Agente IA")
-    C016("C-016: Consultar Políticas via Agente IA")
-    C017("C-017: Consultar Atrações Turísticas via Agente IA")
-    C018("C-018: Escalar Atendimento para Humano")
+    C019("C-019: Expirar Reserva Pendente")
 
   end
 
@@ -34,9 +31,6 @@ usecase-beta
   Cliente --> C005
   Cliente --> C008
   Cliente --> C009
-  Cliente --> C015
-  Cliente --> C016
-  Cliente --> C017
 
   Recepcionista --> C003
   Recepcionista --> C010
@@ -49,11 +43,7 @@ usecase-beta
   C003 --> ServicoEmail
   C007 --> ServicoEmail
 
-  AgenteIA --> C015
-  AgenteIA --> C016
-  AgenteIA --> C017
-  AgenteIA --> C018
-  C018 --> Recepcionista
+  RotinaSistema --> C019
 
   C005 ..> : include C006
   C006 ..> : include C007

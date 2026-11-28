@@ -2,7 +2,7 @@
 
 ## Diagrama de Casos de Uso
 
-[🔗 Link](https://mermaid.live/edit#pako:eNqFVstu2zAQ_BWCl7aAZYjUy9YhqOIGSA4Fgran1j0wEmMTkUSDktI4hj-m6CGnnIp-gX-sS4m26VhOTpJmZ5bDXT60wqnMOI5xU_GUVdy54TWblgixtJYKTXLBy5rvgS885YtUyFJUNu8rfPKCXbMZK0Ag30-xgVDG0Q6e4g_o4wrVywWP0VzmufyF1lYWru5FKi8KJnKdQX9unqROceFo8A19MtNmrxLQdq_oKjkh0aJqqR2ey6bMmFqi65zV7Faqgp0nXxL0Y4r3CDpP3gF2KWsOJn52eoQmrktgsIkDzxhNWMaqWjHlVByVclsUcLBjU8OmMUqaGiyK9DW6Z-herAvfLDgkhyqV8wOWb1g-WJBl1eQ1sCas3vzO5aytXpLKQmZs87T5xytbGhhpoAeooN6g3JP_SJsbGm6ouSwXj8C1O7sjRoYYta75DVfa162AOrZJtSMzmi0bGdnInobhHZgeG-JYl7xMeb7nWTTidjTi9uVDmazQ5eZvteDZQUmIaSgh8c51b3rTSkKPXegJbnPbEtNO4lkVnMx5eueI0uaZhhL_iCeb2iaa9pHAnuJBs9G9YMjeDDutaScJbe21zDfPelG-IjTtJdHBoLDuzYjfGrV5rt5IYppNoNkXVcryNgUvM9GuJrRgiqHLpmBlt7K0DqLdizmUkOOctTuwB6M9mN-DBT3YqAcbH2OkR0vCHizqXB-cnNuYezJCTkboyYh3MuKbysHubaGX57UJel3QOoZNIOoJ6ND2xD2oyUsw7AOjPrArPTxb4MVdY6wEaDg8QzESZZo3sNH0nHZzOwpFJiPpDe2m3QX5g16C-_UDfT-KgEU8wDMlMhzXquEDXHA4IvQnXmnVFNdzXsC-j-FV8ax5cOB6uXNSmUs1xdNyDfoFK79LWWxTKNnM5ji-ZXkFX80iYzX_JNhMsT0FxudqApdVjeOI-m0OHK_wA46JOxpSj7qhR8eeH0SuN8BLHDuUUm_okXEwgtmOCA3WA_zYDkuH42AcEBp6oU9cEIGCZwIu0c_d70D7V7D-D73tfAk)
+[🔗 Link](https://mermaid.live/edit#pako:eNqFVcFu2zAM_RXCpw2YCytOmsaHYlkWrDsMKLrb5h1Ui0mE2pIhy1uyov8-ylYdZXG2S2LyPT5SpEw_R4UWGGUQtQ0WvMH4ES3PFQAvrDawKiUqi0fHAxZYF1Ir2YS8r2Rixe_5llcUoN_kkXeBQBjcefQW3j-DPdSYwU6Xpf4FL4EKmp-y0OuKy9IpODNvkwTn2smsYwf8R-NBW6m4T04ivQ1Cv9Z4Id4pNAfH-KBbJbg5wH3JLd9oU_Hl-tPnB_ieR0cXLHErDdxpi1TSj14AYJUkjLKuYvrPYMUFb6zhJm4QVFjCwJ549iSDZWupSbL4Fz319DRzo2hrJHHqm9qdsKaeNaUStGra0hJrxW3XTFbqbdfPZaErLXjfYfe7mWETysy8zMwla2gapHIWhKkOY659zLWL4aX8TTHh_Afi3BPn3UnwEY2rdSOptyfirlKfPQy_8eE34RE97-QQC09cuHGoAssjL6CxpKexZEyPrk8Dd12L0qZGcdIm5gfOWDacYDSFHzWbnFfiDhnqh2F-5CwNOrraYfEUSxXy_NDZ9IynWxsSfUcYdWS9r6UJyrhHJboX3tFdANn9g98EEMe33SUf8U1GfNMR32zEdzPiW_SZT1bOK5ZeQlhyEWEXkclF5HKeqe8LXfXO9fcK9GDag8Fm88B8BOiShQvsNdliSDaDq6tbyECqomzp1rj8Qx1n0LyHGBuFhhJ7EPe0f8RxkjSBM4TmFL2DaGukoK-GNS2SVSFd-c4RPbvIPLI7rOgSZfRoULT7mBbqU1zoUps8ytWL06i5-qZ1dZQxut3uyNzwsnF2Wwtu8aPkW8MDGgpJi_6L_25136-XP23OEXE)
 
 Código-fonte: [`diagramas/01-casos-de-uso.mmd`](diagramas/01-casos-de-uso.mmd)
 
@@ -12,7 +12,7 @@ Código-fonte: [`diagramas/01-casos-de-uso.mmd`](diagramas/01-casos-de-uso.mmd)
 - **Recepcionista:** Funcionário do hotel responsável por gerenciar reservas e o fluxo de hóspedes (check-in/check-out).
 - **Sistema de Pagamento:** Sistema externo que processa pagamentos via PIX.
 - **Serviço de E-mail:** Sistema externo responsável pelo envio de e-mails de confirmação de reserva e recuperação de senha.
-- **Agente IA (Concierge):** Sistema de IA que atende o cliente via chat.
+- **Rotina do Sistema:** Processo automático da plataforma que executa ações agendadas, sem intervenção de pessoa.
 
 ## Casos de Uso
 
@@ -42,7 +42,7 @@ O usuário, seja qual for o perfil, solicita a recuperação de senha, e o siste
 
 ### C-004: Consultar Catálogo de Acomodações
 
-O cliente navega pelo catálogo de acomodações, visualizando descrições, fotos, capacidade e preços.
+O cliente navega pelo catálogo de acomodações, visualizando descrições, fotos, capacidade e preços. A consulta ao catálogo não exige autenticação.
 
 **Ator(es):** Cliente
 
@@ -128,34 +128,10 @@ O recepcionista registra a saída do hóspede do hotel.
 
 **Requisitos:** RF-014
 
-### C-015: Consultar Acomodações via Agente IA
+### C-019: Expirar Reserva Pendente
 
-O cliente consulta informações sobre acomodações e amenidades do hotel através do agente de IA.
+A rotina do sistema cancela a reserva pendente há 72 horas, junto com sua cobrança e seu pagamento PIX em aberto.
 
-**Ator(es):** Cliente, Agente IA
+**Ator(es):** Rotina do Sistema
 
-**Requisitos:** RF-015
-
-### C-016: Consultar Políticas do Hotel via Agente IA
-
-O cliente consulta as políticas do hotel através do agente de IA.
-
-**Ator(es):** Cliente, Agente IA
-
-**Requisitos:** RF-016
-
-### C-017: Consultar Atrações Turísticas via Agente IA
-
-O cliente solicita informações sobre atrações turísticas e serviços próximos ao hotel através do agente de IA.
-
-**Ator(es):** Cliente, Agente IA
-
-**Requisitos:** RF-017
-
-### C-018: Escalar Atendimento para Humano
-
-O agente de IA transfere o atendimento para o recepcionista.
-
-**Ator(es):** Agente IA, Recepcionista
-
-**Requisitos:** RF-019
+**Requisitos:** RF-020
