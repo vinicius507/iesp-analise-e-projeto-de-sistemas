@@ -12,6 +12,18 @@ from sqlalchemy.exc import DataError, IntegrityError
 from aegir_hotel.core.config import Settings
 
 MISSING = object()
+EXPECTED_COOKIE_PATHS = {"access_token": "/api", "refresh_token": "/api/auth"}
+
+
+def set_cookie_paths(response):
+    paths = {}
+    for cookie in response.headers.get_list("set-cookie"):
+        name = cookie.split("=", 1)[0]
+        attributes = dict(
+            part.strip().split("=", 1) for part in cookie.split(";")[1:] if "=" in part
+        )
+        paths[name] = attributes["Path"]
+    return paths
 
 
 @pytest.mark.parametrize(
@@ -36,34 +48,20 @@ def test_cookies_https(make_app, migrated_database, cadastro, origin):
         for cookie in response.headers.get_list("set-cookie"):
             assert "Secure" in cookie and "HttpOnly" in cookie
             assert "Domain=" not in cookie
-        assert set_cookie_paths(response) == COOKIE_PATHS
+        assert set_cookie_paths(response) == EXPECTED_COOKIE_PATHS
         assert client.get("/api/auth/me").status_code == 200
         response = client.post("/api/auth/logout")
         assert not client.cookies
         assert all("Max-Age=0" in c for c in response.headers.get_list("set-cookie"))
-        assert set_cookie_paths(response) == COOKIE_PATHS
-
-
-COOKIE_PATHS = {"access_token": "/api", "refresh_token": "/api/auth"}
-
-
-def set_cookie_paths(response):
-    paths = {}
-    for cookie in response.headers.get_list("set-cookie"):
-        name = cookie.split("=", 1)[0]
-        attributes = dict(
-            part.strip().split("=", 1) for part in cookie.split(";")[1:] if "=" in part
-        )
-        paths[name] = attributes["Path"]
-    return paths
+        assert set_cookie_paths(response) == EXPECTED_COOKIE_PATHS
 
 
 def test_access_cookie_reaches_all_api_routes(client, cadastro):
     client.post("/api/auth/register", json=cadastro)
     assert set_cookie_paths(client.post("/api/auth/login", json=cadastro)) == (
-        COOKIE_PATHS
+        EXPECTED_COOKIE_PATHS
     )
-    assert set_cookie_paths(client.post("/api/auth/refresh")) == COOKIE_PATHS
+    assert set_cookie_paths(client.post("/api/auth/refresh")) == EXPECTED_COOKIE_PATHS
     response = client.get("/api/health")
     assert response.status_code == 200
     sent = response.request.headers.get("cookie", "")

@@ -1,5 +1,7 @@
 # Perfil na sessão
 
+> **Nota:** a consequência que adiava a revisão do caminho do cookie foi cumprida na [#74](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/issues/74): o access passou a valer para `Path=/api`. A decisão sobre o perfil continua válida.
+
 Complementa o [ADR 0011](0011-sessao-no-access-token.md). O **Perfil** do [glossário](../../GLOSSARY.md) passa a ser atributo de `Usuario`, um enum `Perfil` com `CLIENTE` e `RECEPCIONISTA`, e por isso entra no access token junto com os demais dados do usuário. Rotas restritas a um perfil leem o perfil da sessão, sem consultar o banco. Preferimos manter o padrão dos ADRs [0001](0001-autenticacao-jwt-stateless.md) e [0009](0009-usuario-autenticado-no-access-token.md), que evita uma consulta ao banco por requisição, a fazer o rebaixamento de um recepcionista valer na hora.
 
 ## Consequências
