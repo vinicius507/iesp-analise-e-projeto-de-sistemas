@@ -8,6 +8,7 @@ As regras em vigor no código, por assunto. Os [ADRs](README.md#decisões) dão 
 - `http/`: mecanismos HTTP reutilizáveis, como o `APIRouter`, a declaração de exceções e a validação. Não conhece módulos.
 - `modules/`: fatias verticais, uma pasta por módulo, com seus adaptadores. A dependência vai de módulo para infraestrutura, nunca o contrário ([ADR 0006](adr/0006-fronteiras-de-dominio-seguranca-e-http.md)).
 - `app.py`: compõe a aplicação, incluindo os routers e as tags de cada módulo.
+- `scripts/`: processos administrativos executados fora da API. Esses scripts podem escrever diretamente no banco, mas devem reaproveitar validações e mecanismos dos módulos, não virar casos de uso HTTP nem modificar `src/aegir_hotel/modules/`. Um script administrativo não recebe o comportamento HTTP nem a coordenação transacional por ser um endpoint ausente.
 
 Todo módulo tem um `router.py` que exporta `router` e `TAGS`, e uma pasta `tests/<módulo>/`; `tests/test_conventions.py` verifica os dois.
 

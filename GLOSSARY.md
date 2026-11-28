@@ -49,7 +49,7 @@ Comprovante de uso único e prazo limitado, enviado ao e-mail do usuário, que a
 Pessoa cadastrada que solicita reservas e participa de conversas com o atendimento.
 
 **Recepcionista**:
-Funcionário que gerencia reservas, registra entradas e saídas e assume atendimentos escalados.
+Funcionário que gerencia reservas, registra entradas e saídas e assume atendimentos escalados. É criado por comando administrativo, não pelo cadastro público de usuários.
 
 **Tipo de acomodação**:
 Categoria que reúne descrição, capacidade, diária de catálogo, fotos e amenidades de acomodações com as mesmas características.
