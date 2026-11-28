@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from aegir_hotel.core.database import get_engine
 from aegir_hotel.http.routing import API_PREFIX
 from aegir_hotel.http.validation import register_validation_handler
+from aegir_hotel.modules.catalogo import router as catalogo
 from aegir_hotel.modules.health import router as health
 from aegir_hotel.modules.identidade import router as identidade
 
@@ -40,7 +41,7 @@ Para documentar novas rotas, siga o
 [guia de arquitetura](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/blob/develop/docs/ARQUITETURA.md#http-e-openapi).
 """
 
-TAGS = [*identidade.TAGS, *health.TAGS]
+TAGS = [*identidade.TAGS, *catalogo.TAGS, *health.TAGS]
 
 
 def operation_id(route: APIRoute) -> str:
@@ -77,4 +78,5 @@ def create_app() -> FastAPI:
     register_validation_handler(app)
     app.include_router(health.router, prefix=API_PREFIX)
     app.include_router(identidade.router, prefix=API_PREFIX)
+    app.include_router(catalogo.router, prefix=API_PREFIX)
     return app

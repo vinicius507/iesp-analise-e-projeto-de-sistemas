@@ -26,6 +26,7 @@ erDiagram
         tipos_acomodacao {
             uuid id PK
             varchar nome
+            varchar codigo UK "Minusculas, numeros e hifen; nao muda"
             text descricao
             int capacidade
             numeric diaria_catalogo "BRL numeric 12-2"
@@ -36,8 +37,8 @@ erDiagram
         amenidades_tipo {
             uuid id PK
             uuid tipo_acomodacao_id FK
-            varchar codigo "Único por tipo: UNIQUE (tipo_acomodacao_id, codigo)"
             varchar nome
+            varchar codigo "Único por tipo: UNIQUE (tipo_acomodacao_id, codigo)"
             text descricao
             timestamptz criado_em
             timestamptz atualizado_em

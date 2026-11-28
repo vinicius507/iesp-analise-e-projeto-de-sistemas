@@ -54,6 +54,15 @@ Funcionário que gerencia reservas e registra entradas e saídas. É criado por 
 **Tipo de acomodação**:
 Categoria que reúne descrição, capacidade, diária de catálogo, fotos e amenidades de acomodações com as mesmas características.
 
+**Código do tipo de acomodação**:
+Identificador estável de um tipo de acomodação, em letras minúsculas, números e hífen, como `duna`. Não muda depois de criado; o nome pode mudar.
+
+**Catálogo**:
+Vitrine pública dos tipos de acomodação oferecidos pelo hotel, com descrição, capacidade, diária de catálogo, fotos e amenidades. Não exige sessão nem contém dados pessoais.
+
+**Foto de acomodação**:
+Imagem de um tipo de acomodação, com uma ordem de apresentação única no tipo.
+
 **Acomodação**:
 Unidade física do hotel, identificada por um número e pertencente a um tipo de acomodação.
 _Evitar_: Tipo de acomodação como sinônimo de unidade física.

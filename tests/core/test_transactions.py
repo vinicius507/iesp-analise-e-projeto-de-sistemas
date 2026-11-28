@@ -33,6 +33,7 @@ async def create_reserva(session: AsyncSession, cliente_id: UUID) -> UUID:
     tipo_id = await session.scalar(
         insert(TiposAcomodacao)
         .values(
+            codigo="teste",
             nome="Suíte",
             descricao="Suíte de casal.",
             capacidade=2,
