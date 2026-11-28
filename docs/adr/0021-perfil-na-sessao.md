@@ -9,7 +9,8 @@ Complementa o [ADR 0011](0011-sessao-no-access-token.md). O **Perfil** do [gloss
 - Um usuário rebaixado mantém as ações do perfil anterior por até 5 minutos, o prazo do access. Um caso de uso que precise do perfil atual deve consultar o banco por conta própria.
 - `perfil` é uma claim obrigatória do access token. Um token sem ela é inválido; não existe perfil assumido por padrão.
 - O cadastro público sempre cria Clientes. Recepcionistas são criados fora da API, e não há caso de uso para trocar o perfil de um usuário.
-- Rotas de outros módulos ainda não recebem o cookie de access, que continua restrito a `Path=/api/auth` ([ADR 0002](0002-autenticacao-exclusiva-por-cookies.md)). Esse caminho precisa ser revisto antes da primeira rota protegida por perfil fora da identidade.
+- Para que rotas protegidas por perfil fora da identidade recebam a sessão, o cookie de access passa a valer para toda a API, com `Path=/api`. O refresh continua restrito a `Path=/api/auth`, onde é usado ([ADR 0002](0002-autenticacao-exclusiva-por-cookies.md)). O logout apaga cada cookie no seu próprio caminho.
+- Um access emitido antes dessa mudança, com `Path=/api/auth`, continua válido no navegador por até 5 minutos, inclusive depois do logout, que já não apaga esse caminho. Como nenhum token é revogado ([ADR 0001](0001-autenticacao-jwt-stateless.md)), aceitamos essa janela em vez de apagar também o caminho antigo.
 
 ## Alternativas descartadas
 

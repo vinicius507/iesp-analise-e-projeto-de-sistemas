@@ -11,9 +11,13 @@ from aegir_hotel.modules.identidade.tokens import (
     AuthTokens,
 )
 
-COOKIE_PATH = f"{API_PREFIX}/auth"
 ACCESS_COOKIE = "access_token"
 REFRESH_COOKIE = "refresh_token"
+# Access reaches every API route; refresh stays with the routes that renew or end the session.
+COOKIE_PATHS = {
+    ACCESS_COOKIE: API_PREFIX,
+    REFRESH_COOKIE: f"{API_PREFIX}/auth",
+}
 
 # Document the cookies only; AuthCookiesService reads them and errors stay with identidade.
 ACCESS_COOKIE_SCHEME = APIKeyCookie(
@@ -67,17 +71,17 @@ class AuthCookiesService:
                 token,
                 max_age=duration,
                 expires=duration,
-                path=COOKIE_PATH,
+                path=COOKIE_PATHS[name],
                 secure=urlsplit(self._settings.auth_origin).scheme == "https",
                 httponly=True,
                 samesite="lax",
             )
 
     def delete(self) -> None:
-        for name in (ACCESS_COOKIE, REFRESH_COOKIE):
+        for name, path in COOKIE_PATHS.items():
             self._response.delete_cookie(
                 name,
-                path=COOKIE_PATH,
+                path=path,
                 secure=urlsplit(self._settings.auth_origin).scheme == "https",
                 httponly=True,
                 samesite="lax",

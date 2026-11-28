@@ -21,9 +21,9 @@ A API e o frontend compartilham a mesma origem, incluindo a porta. Não há CORS
 
 ## Autenticação
 
-A autenticação emite a sessão em cookies `HttpOnly`, restritos ao caminho
-`/api/auth`: `access_token`, de curta duração, e `refresh_token`, usado na
-renovação. O servidor emite e remove os cookies; o cliente não os lê nem os
+A autenticação emite a sessão em cookies `HttpOnly`: `access_token`, de curta
+duração, enviado a todas as rotas sob `/api`, e `refresh_token`, usado na
+renovação e restrito ao caminho `/api/auth`. O servidor emite e remove os cookies; o cliente não os lê nem os
 preenche. O navegador os envia automaticamente, inclusive pelo "Try it out".
 
 ## Corpo das requisições

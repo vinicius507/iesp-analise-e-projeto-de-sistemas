@@ -35,14 +35,41 @@ def test_cookies_https(make_app, migrated_database, cadastro, origin):
         assert response.status_code == 204
         for cookie in response.headers.get_list("set-cookie"):
             assert "Secure" in cookie and "HttpOnly" in cookie
-            assert "Path=/api/auth" in cookie and "Domain=" not in cookie
+            assert "Domain=" not in cookie
+        assert set_cookie_paths(response) == COOKIE_PATHS
         assert client.get("/api/auth/me").status_code == 200
         response = client.post("/api/auth/logout")
         assert not client.cookies
-        assert all(
-            "Max-Age=0" in c and "Path=/api/auth" in c
-            for c in response.headers.get_list("set-cookie")
+        assert all("Max-Age=0" in c for c in response.headers.get_list("set-cookie"))
+        assert set_cookie_paths(response) == COOKIE_PATHS
+
+
+COOKIE_PATHS = {"access_token": "/api", "refresh_token": "/api/auth"}
+
+
+def set_cookie_paths(response):
+    paths = {}
+    for cookie in response.headers.get_list("set-cookie"):
+        name = cookie.split("=", 1)[0]
+        attributes = dict(
+            part.strip().split("=", 1) for part in cookie.split(";")[1:] if "=" in part
         )
+        paths[name] = attributes["Path"]
+    return paths
+
+
+def test_access_cookie_reaches_all_api_routes(client, cadastro):
+    client.post("/api/auth/register", json=cadastro)
+    assert set_cookie_paths(client.post("/api/auth/login", json=cadastro)) == (
+        COOKIE_PATHS
+    )
+    assert set_cookie_paths(client.post("/api/auth/refresh")) == COOKIE_PATHS
+    response = client.get("/api/health")
+    assert response.status_code == 200
+    sent = response.request.headers.get("cookie", "")
+    assert f"access_token={client.cookies['access_token']}" in sent
+    assert "refresh_token=" not in sent
+    assert client.get("/api/auth/me").status_code == 200
 
 
 def test_invalid_signature_and_algorithm(client, cadastro):
