@@ -182,7 +182,8 @@ Backend:
 - [ ] Documentação pertinente atualizada.
 ```
 
-Frontend (sem CI por decisão do grupo; não peça CI):
+Frontend (sem CI por decisão do grupo; não peça CI). `pnpm test` fica de fora
+de propósito: o grupo não exige testes no frontend por enquanto.
 
 ```markdown
 ## Definição de Pronto
