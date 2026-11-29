@@ -20,90 +20,140 @@ Colunas do campo `Status`, na ordem do fluxo:
 
 ## Ler o frontend sem mexer no clone
 
-Pergunte o caminho do clone e sugira `../aegir-hotel`. O clone pode ter
-trabalho em andamento: não faça checkout, pull nem stash nele. Leia a partir de
-`origin/develop`:
+Pergunte o caminho do clone e sugira `../aegir-hotel`. Converta para caminho
+absoluto antes de usar ou passar a subagentes: o diretório de trabalho do shell
+pode mudar entre chamadas.
+
+O clone pode ter trabalho em andamento: não faça checkout, pull nem stash nele.
+Rode sempre o `fetch` antes de ler. Sem ele, `origin/develop` local pode estar
+dias atrás e a leitura conclui coisas erradas (ex.: um script `pnpm` que "não
+existe"). Leia a partir de `origin/develop`:
 
 ```bash
-FE=../aegir-hotel
+FE=$(realpath "$(git rev-parse --show-toplevel)/../aegir-hotel")   # ou o caminho informado
 git -C "$FE" fetch origin develop
 git -C "$FE" ls-tree -r --name-only origin/develop -- front-end/app | head
-git -C "$FE" grep -n "auth/login" origin/develop -- front-end
+git -C "$FE" grep -n "AuthProvider" origin/develop -- front-end
 git -C "$FE" show origin/develop:front-end/app/_shared/lib/data/places.ts
 ```
 
-Sem caminho indicado, faça um clone raso no scratchpad:
-`git clone --depth 1 --branch develop https://github.com/CarlosNeto-dev/aegir-hotel.git <scratchpad>/fe`.
+Se o caminho não existir, não tiver `origin/develop` ou o `fetch` falhar, avise
+o usuário e faça um clone raso no scratchpad da sessão (o diretório temporário
+indicado no ambiente; sem ele, `mktemp -d`):
+`git clone --depth 1 --branch develop https://github.com/CarlosNeto-dev/aegir-hotel.git "$SCRATCH/fe"`.
 
 ## Descobrir IDs
 
+Cada chamada do shell começa sem as variáveis da anterior. Cole este bloco no
+início de toda chamada que escreve no Project:
+
 ```bash
 P=$(gh project view 6 --owner vinicius507 --format json -q .id)
-gh project field-list 6 --owner vinicius507 --format json \
-  -q '.fields[] | select(.name=="Status") | {id, options}'
-gh api graphql -f query='{repository(owner:"CarlosNeto-dev",name:"aegir-hotel"){id}}' -q .data.repository.id
-gh api graphql -f query='{repository(owner:"vinicius507",name:"iesp-analise-e-projeto-de-sistemas"){id}}' -q .data.repository.id
+FIELDS=$(gh project field-list 6 --owner vinicius507 --format json)
+STATUS=$(jq -r '.fields[] | select(.name=="Status") | .id' <<<"$FIELDS")
+opt(){ jq -r --arg n "$1" '.fields[] | select(.name=="Status") | .options[] | select(.name==$n) | .id' <<<"$FIELDS"; }
+BACKLOG=$(opt Backlog); TODO=$(opt Todo)
+REPO_BACK=$(gh api graphql -f query='{repository(owner:"vinicius507",name:"iesp-analise-e-projeto-de-sistemas"){id}}' -q .data.repository.id)
+REPO_FRONT=$(gh api graphql -f query='{repository(owner:"CarlosNeto-dev",name:"aegir-hotel"){id}}' -q .data.repository.id)
 ```
 
 ## Listar itens
 
 ```bash
-gh project item-list 6 --owner vinicius507 --limit 200 --format json | jq -r '.items[]
-  | "\(.status) | \(.content.type) | \(.content.repository // "draft") #\(.content.number // "-") | \(.title) | \(.assignees // [] | join(","))"'
+gh project item-list 6 --owner vinicius507 --limit 500 --format json | jq -r '.items[]
+  | "\(.id) | \(.status // "sem status") | \(.content.type) | \(.content.repository // "draft") #\(.content.number // "-") | \(.title) | \(.assignees // [] | join(","))"'
 ```
 
-Cada item tem dois IDs: o do item no Project (`.id`, `PVTI_…`) e o do
-conteúdo (`.content.id`; `DI_…` para drafts). Status e posição usam o
-`PVTI_…`; título e corpo de um draft usam o `DI_…`.
+Cada item tem dois IDs: o do item no Project (`.id`, `PVTI_…`), usado para
+status, posição e conversão; e, só em drafts, o do conteúdo (`.content.id`,
+`DI_…`), usado para editar título e corpo. Issues não trazem `.content.id`
+no `item-list`.
+
+Issues do repositório do frontend fora do Project (compara pela URL):
+
+```bash
+NO_PROJECT=$(gh project item-list 6 --owner vinicius507 --limit 500 --format json | jq '[.items[].content.url // empty]')
+gh issue list -R CarlosNeto-dev/aegir-hotel --state open --limit 200 --json number,title,url,assignees \
+  | jq -r --argjson p "$NO_PROJECT" '.[] | select(.url as $u | $p | index($u) | not) | "#\(.number) | \(.title) | \([.assignees[].login] | join(","))"'
+```
 
 ## Receitas de escrita
 
-Toda escrita abaixo só roda depois da aprovação explícita do usuário.
+Toda escrita abaixo só roda depois da aprovação explícita do usuário. Se um
+comando falhar, pare: mostre o que já foi aplicado e o que falta, e peça
+aprovação para retomar. Antes de retomar, releia o estado (status, corpo,
+`blocked_by`, labels) e pule o que já está aplicado.
 
-Criar draft no Backlog:
+Criar draft (e pôr no Backlog). `gh project` não tem `--body-file`:
 
 ```bash
-# gh project não tem --body-file: passe o arquivo por --body "$(cat …)"
 id=$(gh project item-create 6 --owner vinicius507 --title "$TITULO" --body "$(cat "$ARQ")" --format json -q .id)
 gh project item-edit --project-id "$P" --id "$id" --field-id "$STATUS" --single-select-option-id "$BACKLOG"
 ```
 
-Adicionar uma issue existente ao Project:
-`gh project item-add 6 --owner vinicius507 --url https://github.com/<owner>/<repo>/issues/<n> --format json -q .id`.
+Adicionar uma issue existente ao Project e pôr no Backlog:
 
-Editar o corpo de um draft: `gh project item-edit --id "$DI" --title "$TITULO" --body "$(cat "$ARQ")"`.
+```bash
+URL=https://github.com/<owner>/<repo>/issues/<n>
+gh project item-add 6 --owner vinicius507 --url "$URL"
+gh project item-edit 6 --owner vinicius507 --url "$URL" --field Status --value Backlog
+```
 
-Converter draft em issue (mantém item e posição no Project):
+Converter draft em issue (mantém item e posição no Project; `$PVTI` é o `.id`
+do item, `$REPO_ID` é `$REPO_BACK` ou `$REPO_FRONT`):
 
 ```bash
 gh api graphql -f query='mutation($i:ID!,$r:ID!){convertProjectV2DraftIssueItemToIssue(input:{itemId:$i,repositoryId:$r}){item{content{... on Issue{number url}}}}}' \
   -f i="$PVTI" -f r="$REPO_ID" --jq '.data.convertProjectV2DraftIssueItemToIssue.item.content'
 ```
 
-A conversão leva o corpo do draft. Depois dela, ajuste a issue com
-`gh issue edit <n> -R <repo> --body-file "$ARQ"` se o corpo mudou.
-
-Editar issue existente: `gh issue edit <n> -R <repo> --title "$TITULO" --body-file "$ARQ"`.
-
-Responsáveis e labels:
-`gh issue edit <n> -R <repo> --add-assignee <login> --add-label enhancement,pronto`.
-Antes, confira as labels do repositório com `gh label list -R <repo> --limit 100`
-e aplique só as que existem. Não crie labels.
-
-Bloqueio nativo (a issue `<n>` é bloqueada pela issue `<b>`; vale entre repositórios):
+A issue nasce com o corpo curto do draft. Depois de converter todos os itens
+do lote, troque os marcadores provisórios (`#B1`…) pelos números reais nos
+arquivos e sempre grave o corpo final:
 
 ```bash
+grep -n '#B[0-9]' "$ARQ" && { echo "marcador sobrando em $ARQ"; exit 1; }
+gh issue edit <n> -R <owner>/<repo> --title "$TITULO" --body-file "$ARQ"
+```
+
+Responsável e labels, em comandos separados (uma label inexistente faz o
+comando inteiro falhar). Se o responsável não for colaborador do repositório,
+o comando falha: avise e siga.
+
+```bash
+gh issue edit <n> -R <owner>/<repo> --add-assignee <login>
+gh issue edit <n> -R <owner>/<repo> --add-label <label1>,<label2>
+```
+
+Labels por repositório (confira com `gh label list -R <repo> --limit 100`; não
+crie labels):
+
+| Tipo de item | Backend | Frontend |
+|---|---|---|
+| Implementação | `enhancement`, `pronto` | `enhancement` |
+| Correção | `bug`, `pronto` | `bug` |
+| Documentação | `documentation`, `pronto` | `documentation` |
+| Decisão ("Definir…") | `pronto` | — |
+
+Bloqueio nativo: a issue `<n>` é bloqueada pela issue `<b>`, que pode estar no
+outro repositório. Liste antes e só registre o que falta:
+
+```bash
+gh api repos/<owner>/<repo>/issues/<n>/dependencies/blocked_by --jq '.[] | "\(.repository_url|split("/")[-1]) #\(.number)"'
 bid=$(gh api repos/<owner-b>/<repo-b>/issues/<b> --jq .id)    # ID de banco, não o número
 gh api -X POST repos/<owner>/<repo>/issues/<n>/dependencies/blocked_by -F issue_id=$bid
-gh api repos/<owner>/<repo>/issues/<n>/dependencies/blocked_by --jq '.[] | "\(.repository_url|split("/")[-1]) #\(.number)"'
 # remover: gh api -X DELETE repos/<owner>/<repo>/issues/<n>/dependencies/blocked_by/<bid>
 ```
 
-Mover de coluna:
+Mover uma issue para Todo:
+`gh project item-edit 6 --owner vinicius507 --url "$URL" --field Status --value Todo`.
+Para um item pelo ID:
 `gh project item-edit --project-id "$P" --id "$PVTI" --field-id "$STATUS" --single-select-option-id "$TODO"`.
 
-Reordenar: posicione o primeiro item sem `afterId` (vai para o topo) e cada
-seguinte depois do anterior:
+Reordenar: `ORDEM` contém **todos** os itens da coluna Todo (os que já estavam
+e os novos), na ordem aprovada. O primeiro vai para o topo, sem `afterId`, e
+cada seguinte entra depois do anterior. Com só os novos, eles ficariam acima
+dos antigos sem ninguém ter aprovado isso.
 
 ```bash
 prev=""

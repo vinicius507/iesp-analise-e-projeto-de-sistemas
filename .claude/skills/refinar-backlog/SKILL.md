@@ -34,9 +34,10 @@ não precisa de aprovação.
 
 ### 1. Escolher os itens
 
-Liste o Backlog (drafts e issues) com título, tipo e repositório. Pergunte quais
-itens refinar nesta sessão. Refinar poucos itens por sessão mantém a conversa
-curta. Se o usuário escolher muitos, sugira dividir.
+Liste o Backlog (drafts e issues) com título, tipo e repositório, e a coluna
+Todo atual (a ordenação do fim inclui os itens dela). Pergunte quais itens
+refinar nesta sessão. Refinar poucos itens por sessão mantém a conversa curta.
+Se o usuário escolher muitos, sugira dividir.
 
 Pergunte também o caminho do clone do frontend, sugerindo `../aegir-hotel`
 (ver `projeto.md`).
@@ -77,7 +78,8 @@ Situações comuns:
 - **Item que mexe nos dois lados**: proponha dividir em uma issue de backend e
   outra de frontend, com bloqueio entre elas.
 - **Decisão escondida dentro do item** (ex.: quais acomodações existem): proponha
-  um item de decisão "Definir…" separado, que bloqueia a implementação.
+  um item de decisão "Definir…" separado, que bloqueia a implementação. Itens de
+  decisão vão para o repositório do backend, salvo outra escolha do usuário.
 - **Mudança de requisito**: registre como item próprio. Não edite `docs/`
   durante o refinamento. Se a mudança é arquitetural, sugira a skill
   `domain-modeling` para escrever um ADR.
@@ -85,24 +87,35 @@ Situações comuns:
 
 ### 4. Escrever os rascunhos
 
-Escreva um arquivo por item em `<scratchpad>/bodies/<slug>.md`, seguindo o
-template e o guia de STE. Use a Definição de Pronto do repositório de destino,
-copiada de `projeto.md`. Arquivos permitem ajustes pontuais com `edit` e
+Use o scratchpad da sessão (o diretório temporário indicado no ambiente; sem
+ele, `mktemp -d`). Escreva um arquivo por item em `<scratchpad>/bodies/<slug>.md`,
+seguindo o template e o guia de STE. Use a Definição de Pronto do repositório
+de destino, copiada de `projeto.md`. Arquivos permitem ajustes pontuais e
 sobrevivem a um handoff se a sessão crescer.
 
-Para cada item, registre também (num `<scratchpad>/plano.md`):
+Itens que surgiram no refinamento (divisão, "Definir…", mudança de requisito)
+ainda não têm número. Para citá-los em `Depende de`, use marcadores
+provisórios (`#B1`, `#B2`…).
 
+Registre em `<scratchpad>/plano.md`, para cada item:
+
+- título, arquivo do rascunho e `Origem`;
+- ação: `converter` (draft existente), `editar` (issue existente) ou `novo`
+  (criar draft e converter);
+- IDs: `PVTI_…` e, se draft, `DI_…`;
 - repositório de destino;
-- se é draft a converter ou issue a editar;
-- bloqueios propostos (`bloqueado por`);
-- labels propostas.
+- labels propostas (tabela em `projeto.md`);
+- bloqueios (`bloqueado por`), com o marcador quando o bloqueador ainda não
+  tem número;
+- responsável (vazio até o usuário decidir).
 
 ### 5. Revisão adversarial
 
 Antes de mostrar os rascunhos ao usuário, rode quatro subagentes em paralelo.
-Cada um lê todos os rascunhos e o `plano.md` e procura problemas sob um ponto
-de vista. Peça a cada um uma lista de problemas com severidade e correção
-sugerida, não elogios.
+Passe a cada um os caminhos absolutos dos rascunhos, do `plano.md`, deste
+repositório e do clone do frontend, e a regra: somente leitura, nada de escrita
+no GitHub. Cada um procura problemas sob um ponto de vista e devolve uma lista
+com severidade e correção sugerida, sem elogios.
 
 1. **Viabilidade técnica**: os passos batem com o código real? Rotas, arquivos,
    campos e comandos existem? Falta algum passo para o critério de aceite passar?
@@ -122,8 +135,11 @@ Mostre ao usuário, num único bloco:
 
 - cada rascunho completo, já corrigido;
 - os pontos que a revisão não resolveu, como perguntas numeradas;
-- o plano de publicação: repositório, labels, bloqueios e a ordem proposta da
-  coluna Todo (respeitando bloqueios e a prioridade combinada);
+- o plano de publicação: repositório, labels e bloqueios de cada item;
+- a ordem proposta para a coluna Todo inteira (itens que já estavam e os
+  novos). Um bloqueador vem antes do que ele bloqueia; entre itens livres,
+  sugira primeiro o que destrava mais trabalho e pergunte se o usuário quer
+  outra prioridade;
 - a pergunta sobre responsáveis de cada item. Não presuma quem pega o quê.
 
 Ajuste e mostre de novo até o usuário aprovar.
@@ -132,14 +148,21 @@ Ajuste e mostre de novo até o usuário aprovar.
 
 Com a aprovação, execute as receitas de `projeto.md`, nesta ordem:
 
-1. Busque os IDs atuais do Project, do campo Status e dos repositórios.
-2. Converta os drafts em issues no repositório de destino, ou edite as issues
-   existentes. Depois da conversão, confira o número de cada issue nova e troque
-   nos corpos os marcadores provisórios (ex.: `#B1`) pelos números reais.
-3. Aplique responsáveis e labels que existem no repositório.
-4. Registre os bloqueios nativos e confira com a listagem de `blocked_by`.
-5. Mova os itens para Todo.
-6. Reordene a coluna Todo.
+1. Busque os IDs atuais e releia cada item. Se algum saiu do Backlog, já foi
+   convertido ou teve o corpo alterado por outra pessoa, mostre isso ao usuário
+   antes de escrever.
+2. Itens `novo`: crie o draft e converta. Itens `converter`: converta.
+   Anote o número de cada issue criada no `plano.md`.
+3. Troque os marcadores provisórios pelos números reais e grave o corpo final de
+   todas as issues do lote com `gh issue edit --body-file`. A conversão leva só
+   o corpo curto do draft, então esta etapa nunca é opcional.
+4. Aplique responsáveis e labels.
+5. Registre os bloqueios nativos que ainda não existem e confira a listagem.
+6. Mova os itens para Todo.
+7. Reordene a coluna Todo inteira.
+
+Se um comando falhar, pare e siga a regra de falha de `projeto.md`: mostre o
+que já foi aplicado e o que falta, e peça aprovação para retomar.
 
 Ao final, liste o resultado: cada issue com link, responsável, bloqueios e
-posição. Se algum comando falhou, diga qual e o que ficou pendente.
+posição.

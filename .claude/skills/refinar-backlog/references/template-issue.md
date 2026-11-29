@@ -3,7 +3,8 @@
 ```markdown
 <Uma frase: o que o item entrega e para quê.>
 
-Depende de #N (motivo curto). Relacionada: #M.
+Origem: RF-00X, UC-0Y.
+Depende de #N (motivo curto). Relacionada: owner/repo#M.
 
 ## Todo
 
@@ -23,9 +24,12 @@ Depende de #N (motivo curto). Relacionada: #M.
 ## Regras
 
 - A primeira linha cabe numa frase. Ela diz o resultado, não a implementação.
+- `Origem:` vem do draft criado pela `alimentar-backlog`. Mantenha-a: é o rastro
+  do item até o requisito. Se o item não vem de um RF/UC, omita a linha.
 - A linha `Depende de` só existe se houver dependência. Ela repete, em texto,
   os bloqueios nativos registrados no GitHub, para quem lê a issue. Use
-  `owner/repo#N` quando a dependência estiver no outro repositório.
+  `owner/repo#N` quando a dependência estiver no outro repositório. Para
+  item que ainda não tem número, use um marcador provisório (`#B1`, `#B2`…).
 - `Relacionada:` aponta issues antigas que tratam do mesmo assunto, como as do
   repositório do Carlos, sem torná-las bloqueio.
 - **Todo**: passos que quem pega a task executa. Cite arquivos, rotas,

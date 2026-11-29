@@ -23,8 +23,14 @@ Leia antes de começar:
 
 Toda escrita no GitHub (criar draft, adicionar issue ao Project, mover) só
 acontece depois que o usuário aprova aquele lote, vendo exatamente o que vai
-ser criado. Leitura não precisa de aprovação. Esta skill não cria issues em
-repositório: só drafts no Project.
+ser criado. Leitura não precisa de aprovação.
+
+Esta skill não cria nem edita issues em repositório: só cria drafts no Project,
+adiciona ao Project issues que já existem e muda o Status para Backlog.
+`projeto.md` também traz receitas de conversão e de edição de issue; elas são
+da `refinar-backlog` e não se usam aqui.
+
+O grupo não trabalha com prazo nesta etapa: não proponha datas.
 
 ## Fluxo
 
@@ -32,7 +38,8 @@ repositório: só drafts no Project.
 
 Pergunte o caminho do clone do frontend, sugerindo `../aegir-hotel`.
 
-Use subagentes em paralelo para levantar:
+Use subagentes em paralelo para docs, backend e frontend. Leia o Project e as
+issues direto, com os comandos de `projeto.md`. Levante:
 
 - requisitos (`docs/01-REQUISITOS.md`) e casos de uso
   (`docs/02-CASOS-DE-USO.md`), com os ADRs que os alteram;
@@ -71,18 +78,21 @@ trabalho já feito, o que tem menos risco. O usuário escolhe a entrega.
 
 ### 3. Issues do Carlos fora do Project
 
-Liste as issues do repositório do Carlos que não estão no Project e que tocam a
-entrega escolhida. Para cada uma, sugira:
+Liste as issues abertas do repositório do Carlos que não estão no Project
+(receita em `projeto.md`). Mostre primeiro as que tocam a entrega escolhida e
+depois as demais. Para cada uma, sugira:
 
 - **adicionar** a própria issue ao Backlog (sem criar draft);
-- **vincular** a um draft novo como "Relacionada: #N";
+- **vincular** a um draft novo como `Relacionada: CarlosNeto-dev/aegir-hotel#N`;
 - **ignorar**.
 
 O usuário decide cada uma. Não execute nada antes disso.
 
 ### 4. Propor os drafts
 
-Para a entrega escolhida, proponha os drafts. Cada draft tem:
+Antes de propor, confira se já existe item parecido no Project (mesmo título ou
+mesmo assunto) para não duplicar. Para a entrega escolhida, proponha os drafts.
+Cada draft tem:
 
 - **Título**: verbo no infinitivo e o resultado (ex.: "Integrar o login no
   frontend", "Definir o catálogo do hotel").
@@ -103,18 +113,20 @@ Tipos de item que costumam aparecer:
   não vale mais ou precisa mudar. O item registra a mudança. Não edite `docs/`
   nesta sessão; se a mudança for arquitetural, sugira a skill `domain-modeling`.
 
-Antes de propor, confira se já existe item parecido no Project para não duplicar.
-
-Mostre os drafts numerados e peça aprovação. Ajuste até o usuário aprovar.
+Mostre num único bloco os drafts numerados e as issues do Carlos marcadas como
+"adicionar", e peça aprovação. Ajuste até o usuário aprovar.
 
 ### 5. Criar
 
-Com a aprovação, use as receitas de `projeto.md`:
+Com a aprovação, use as receitas de
+[projeto.md](../refinar-backlog/references/projeto.md):
 
 1. Busque os IDs atuais do Project e do campo Status.
-2. Crie cada draft e mova para Backlog.
+2. Liste o Project de novo e pule drafts cujo título já existe (evita duplicar
+   numa nova tentativa). Crie os demais e mova para Backlog.
 3. Adicione ao Project as issues do Carlos marcadas como "adicionar" e mova
    para Backlog.
 
-Ao final, liste o que foi criado e sugira rodar `/refinar-backlog` com esses
+Se um comando falhar, pare, mostre o que foi criado e o que falta, e peça
+aprovação para retomar. Ao final, liste o que foi criado e sugira rodar `/refinar-backlog` com esses
 itens.
