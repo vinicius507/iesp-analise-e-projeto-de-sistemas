@@ -3,7 +3,7 @@ from decimal import Decimal
 import pytest
 from sqlalchemy import create_engine, insert
 
-from aegir_hotel.core.tables import AmenidadesTipo, FotosAcomodacao, TiposAcomodacao
+from aegir_hotel.core.tables import AmenidadesTipo, TiposAcomodacao
 
 ROUTE = "/api/catalogo/tipos-acomodacao"
 
@@ -19,7 +19,7 @@ def database(client, migrated_database):
         engine.dispose()
 
 
-def create_tipo(connection, *, nome, codigo, diaria):
+def create_tipo(connection, *, nome, codigo, diaria, foto_url="/photos/tipo.webp"):
     return connection.scalars(
         insert(TiposAcomodacao)
         .values(
@@ -28,6 +28,7 @@ def create_tipo(connection, *, nome, codigo, diaria):
             descricao=f"{nome} de teste.",
             capacidade=2,
             diaria_catalogo=Decimal(diaria),
+            foto_url=foto_url,
         )
         .returning(TiposAcomodacao.id)
     ).one()
@@ -74,15 +75,13 @@ def test_amenidades_with_same_nome_come_by_codigo(client, database):
     assert [amenidade["codigo"] for amenidade in amenidades] == ["cabo", "wifi"]
 
 
-def test_without_session_returns_tipo_with_fotos_and_amenidades(client, database):
-    tipo_id = create_tipo(database, nome="Suíte Duna", codigo="duna", diaria="1280")
-    database.execute(
-        insert(FotosAcomodacao),
-        [
-            {"tipo_acomodacao_id": tipo_id, "url": "/photos/b.webp", "ordem": 1},
-            {"tipo_acomodacao_id": tipo_id, "url": "/photos/a.webp", "ordem": 0},
-            {"tipo_acomodacao_id": tipo_id, "url": "/photos/c.webp", "ordem": 2},
-        ],
+def test_without_session_returns_tipo_with_foto_and_amenidades(client, database):
+    tipo_id = create_tipo(
+        database,
+        nome="Suíte Duna",
+        codigo="duna",
+        diaria="1280",
+        foto_url="/photos/suite-duna.webp",
     )
     database.execute(
         insert(AmenidadesTipo),
@@ -114,11 +113,7 @@ def test_without_session_returns_tipo_with_fotos_and_amenidades(client, database
             "descricao": "Suíte Duna de teste.",
             "capacidade": 2,
             "diaria_catalogo": "1280.00",
-            "fotos": [
-                {"url": "/photos/a.webp", "ordem": 0},
-                {"url": "/photos/b.webp", "ordem": 1},
-                {"url": "/photos/c.webp", "ordem": 2},
-            ],
+            "foto_url": "/photos/suite-duna.webp",
             "amenidades": [
                 {
                     "nome": "Ar-condicionado",

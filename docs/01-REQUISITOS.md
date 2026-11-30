@@ -13,8 +13,8 @@ reservas e o fluxo de hóspedes.
 
 ### RF-001: Catálogo de Acomodações
 
-O sistema deve exibir um catálogo de acomodações com descrição, fotos,
-capacidade e preço por diária.
+O sistema deve exibir um catálogo de acomodações com descrição, uma foto,
+capacidade e preço por diária de cada tipo de acomodação.
 
 ### RF-002: Reserva de Acomodação
 

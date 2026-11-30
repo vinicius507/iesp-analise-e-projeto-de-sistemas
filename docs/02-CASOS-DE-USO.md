@@ -42,7 +42,7 @@ O usuário, seja qual for o perfil, solicita a recuperação de senha, e o siste
 
 ### C-004: Consultar Catálogo de Acomodações
 
-O cliente navega pelo catálogo de acomodações, visualizando descrições, fotos, capacidade e preços. A consulta ao catálogo não exige autenticação.
+O cliente navega pelo catálogo de acomodações, visualizando a descrição, a foto, a capacidade e o preço de cada tipo de acomodação. A consulta ao catálogo não exige autenticação.
 
 **Ator(es):** Cliente
 

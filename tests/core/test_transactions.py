@@ -38,6 +38,7 @@ async def create_reserva(session: AsyncSession, cliente_id: UUID) -> UUID:
             descricao="Suíte de casal.",
             capacidade=2,
             diaria_catalogo=Decimal("300.00"),
+            foto_url="/photos/suite.webp",
         )
         .returning(TiposAcomodacao.id)
     )
