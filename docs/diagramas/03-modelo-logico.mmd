@@ -30,6 +30,7 @@ erDiagram
             text descricao
             int capacidade
             numeric diaria_catalogo "BRL numeric 12-2"
+            text foto_url
             timestamptz criado_em
             timestamptz atualizado_em
         }
@@ -40,15 +41,6 @@ erDiagram
             varchar nome
             varchar codigo "Único por tipo: UNIQUE (tipo_acomodacao_id, codigo)"
             text descricao
-            timestamptz criado_em
-            timestamptz atualizado_em
-        }
-
-        fotos_acomodacao {
-            uuid id PK
-            uuid tipo_acomodacao_id FK
-            text url
-            int ordem "Unica por tipo"
             timestamptz criado_em
             timestamptz atualizado_em
         }
@@ -114,7 +106,6 @@ erDiagram
 
     usuarios ||--o{ recuperacoes_senha : solicita
     usuarios ||--o{ reservas : solicita_como_cliente
-    tipos_acomodacao ||--o{ fotos_acomodacao : apresenta
     tipos_acomodacao ||--o{ amenidades_tipo : oferece
     tipos_acomodacao ||--o{ acomodacoes : descreve
     acomodacoes ||--o{ reservas : recebe

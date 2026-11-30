@@ -29,6 +29,7 @@ class TiposAcomodacao(Base):
         DateTime(True), nullable=False, server_default=text("now()")
     )
     codigo: Mapped[str] = mapped_column(String, nullable=False)
+    foto_url: Mapped[str] = mapped_column(Text, nullable=False)
 
 
 class Usuarios(Base):
@@ -103,23 +104,6 @@ class EventosAuditoria(Base):
         DateTime(True), nullable=False, server_default=text("now()")
     )
     ator_usuario_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
-
-
-class FotosAcomodacao(Base):
-    __tablename__ = "fotos_acomodacao"
-
-    id: Mapped[uuid.UUID] = mapped_column(
-        Uuid, primary_key=True, server_default=text("uuidv7()")
-    )
-    tipo_acomodacao_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
-    url: Mapped[str] = mapped_column(Text, nullable=False)
-    ordem: Mapped[int] = mapped_column(Integer, nullable=False)
-    criado_em: Mapped[datetime.datetime] = mapped_column(
-        DateTime(True), nullable=False, server_default=text("now()")
-    )
-    atualizado_em: Mapped[datetime.datetime] = mapped_column(
-        DateTime(True), nullable=False, server_default=text("now()")
-    )
 
 
 class RecuperacoesSenha(Base):

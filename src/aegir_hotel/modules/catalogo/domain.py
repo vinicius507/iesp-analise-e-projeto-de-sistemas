@@ -5,13 +5,6 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 
-class FotoAcomodacao(BaseModel):
-    url: str = Field(description="Endereço da foto.")
-    ordem: int = Field(description="Posição da foto na apresentação, a partir de 0.")
-
-    model_config: ClassVar[ConfigDict] = ConfigDict(frozen=True)
-
-
 class Amenidade(BaseModel):
     nome: str = Field(description="Nome da amenidade.")
     codigo: str = Field(description="Identificador estável da amenidade.")
@@ -34,9 +27,7 @@ class TipoAcomodacao(BaseModel):
     diaria_catalogo: Decimal = Field(
         description="Diária de catálogo em reais, como string decimal com 2 casas."
     )
-    fotos: tuple[FotoAcomodacao, ...] = Field(
-        description="Fotos do tipo de acomodação, por ordem."
-    )
+    foto_url: str = Field(description="Endereço da foto do tipo de acomodação.")
     amenidades: tuple[Amenidade, ...] = Field(
         description="Amenidades oferecidas, por nome."
     )

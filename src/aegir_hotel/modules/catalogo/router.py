@@ -13,7 +13,7 @@ TIPO_ACOMODACAO_EXAMPLE = {
     "descricao": "Suíte de casal com varanda voltada para as dunas.",
     "capacidade": 2,
     "diaria_catalogo": "1280.00",
-    "fotos": [{"url": "/photos/suite-dune.webp", "ordem": 0}],
+    "foto_url": "/photos/suite-dune.webp",
     "amenidades": [
         {
             "nome": "Ar-condicionado",
@@ -38,10 +38,10 @@ router = APIRouter(prefix="/catalogo", tags=[tag["name"] for tag in TAGS])
     summary="Listar tipos de acomodação",
     description=(
         "Lista o catálogo: todos os tipos de acomodação, com descrição, "
-        "capacidade, diária de catálogo, fotos e amenidades. Não exige sessão. "
-        "Os tipos vêm por diária de catálogo e depois por nome; as fotos, por "
-        "ordem; e as amenidades, por nome e depois por código. A diária de "
-        "catálogo é uma string decimal com 2 casas."
+        "capacidade, diária de catálogo, uma foto e amenidades. Não exige sessão. "
+        "Os tipos vêm por diária de catálogo e depois por nome; e as amenidades, "
+        "por nome e depois por código. A diária de catálogo é uma string decimal "
+        "com 2 casas."
     ),
     response_description="Tipos de acomodação do catálogo.",
     responses={

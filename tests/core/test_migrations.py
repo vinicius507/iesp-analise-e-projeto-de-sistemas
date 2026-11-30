@@ -134,6 +134,7 @@ def create_acomodacao(connection):
             descricao="Suíte de casal.",
             capacidade=2,
             diaria_catalogo=Decimal("300.00"),
+            foto_url="/photos/suite.webp",
         )
         .returning(TiposAcomodacao.id)
     ).one()
@@ -205,6 +206,7 @@ def insert_tipo_acomodacao(connection, *, codigo, nome):
             descricao="Tipo de teste.",
             capacidade=2,
             diaria_catalogo=Decimal("300.00"),
+            foto_url="/photos/tipo.webp",
         )
     )
 
@@ -227,6 +229,19 @@ def test_invalid_codigo_tipo_acomodacao_is_rejected(connection, codigo):
 
 def test_valid_codigo_tipo_acomodacao_is_accepted(connection):
     insert_tipo_acomodacao(connection, codigo="suite-duna-2", nome="Suíte")
+
+
+def test_tipo_acomodacao_without_foto_url_is_rejected(connection):
+    with pytest.raises(IntegrityError, match="foto_url"):
+        connection.execute(
+            insert(TiposAcomodacao).values(
+                codigo="teste",
+                nome="Suíte",
+                descricao="Tipo de teste.",
+                capacidade=2,
+                diaria_catalogo=Decimal("300.00"),
+            )
+        )
 
 
 def test_generated_class_writes_status_enum(connection, cliente_and_acomodacao):

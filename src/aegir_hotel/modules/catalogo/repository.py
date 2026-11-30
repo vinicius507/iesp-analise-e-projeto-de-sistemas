@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 
 from aegir_hotel.core.database import DatabaseSession
-from aegir_hotel.core.tables import AmenidadesTipo, FotosAcomodacao, TiposAcomodacao
+from aegir_hotel.core.tables import AmenidadesTipo, TiposAcomodacao
 from aegir_hotel.modules.catalogo.domain import TipoAcomodacao
 
 
@@ -36,12 +36,6 @@ class TiposAcomodacaoRepository:
         self._session: AsyncSession = session
 
     async def listar(self) -> list[TipoAcomodacao]:
-        fotos = json_array(
-            "fotos",
-            tipo_acomodacao_id=FotosAcomodacao.tipo_acomodacao_id,
-            fields={"url": FotosAcomodacao.url, "ordem": FotosAcomodacao.ordem},
-            order_by=(FotosAcomodacao.ordem,),
-        )
         amenidades = json_array(
             "amenidades",
             tipo_acomodacao_id=AmenidadesTipo.tipo_acomodacao_id,
@@ -59,7 +53,7 @@ class TiposAcomodacaoRepository:
             TiposAcomodacao.descricao,
             TiposAcomodacao.capacidade,
             TiposAcomodacao.diaria_catalogo,
-            fotos,
+            TiposAcomodacao.foto_url,
             amenidades,
         ).order_by(TiposAcomodacao.diaria_catalogo, TiposAcomodacao.nome)
         rows = await self._session.execute(stmt)

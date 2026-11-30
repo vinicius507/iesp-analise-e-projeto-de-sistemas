@@ -107,6 +107,6 @@ def test_success_responses_are_described(schema):
 
 def test_domain_fields_are_described(schema):
     models = schema["components"]["schemas"]
-    for name in ("Usuario", "Sessao", "TipoAcomodacao", "FotoAcomodacao", "Amenidade"):
+    for name in ("Usuario", "Sessao", "TipoAcomodacao", "Amenidade"):
         for field, definition in models[name]["properties"].items():
             assert definition.get("description"), (name, field)
