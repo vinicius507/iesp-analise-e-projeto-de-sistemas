@@ -70,6 +70,9 @@ Solicitação de um cliente para ocupar uma acomodação durante um período de 
 **Quantidade de hóspedes**:
 Número de pessoas que ocupam a acomodação durante a estadia, limitado à capacidade do **Tipo de acomodação**.
 
+**Valor total**:
+Valor da estadia de uma **Reserva**: o número de noites vezes a **Diária contratada**. A noite do check-out não conta.
+
 **Diária contratada**:
 Preço por noite acordado na reserva, preservado mesmo quando a diária de catálogo muda. É uma explicitação proposta para manter o valor histórico da contratação.
 

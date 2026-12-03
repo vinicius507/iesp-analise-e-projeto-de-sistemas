@@ -16,14 +16,14 @@ from aegir_hotel.core.errors import InvalidInput
 HOTEL_TIMEZONE = ZoneInfo("America/Bahia")
 
 
-def hoje() -> date:
+def today() -> date:
     """Today at the hotel."""
 
     return datetime.now(HOTEL_TIMEZONE).date()
 
 
 def validate_check_in(value: date) -> date:
-    if value < hoje():
+    if value < today():
         raise InvalidInput(
             "check_in_passado", "A data de check-in deve ser hoje ou depois."
         )
@@ -49,7 +49,7 @@ class SolicitacaoReserva(BaseModel):
     data_check_out: date = Field(description="Data de saída, depois do check-in.")
     quantidade_hospedes: Annotated[
         int,
-        Field(description="Número de hóspedes, até a capacidade do tipo."),
+        Field(strict=True, description="Número de hóspedes, até a capacidade do tipo."),
         AfterValidator(validate_quantidade_hospedes),
     ]
 
