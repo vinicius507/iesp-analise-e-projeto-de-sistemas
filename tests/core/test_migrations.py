@@ -91,7 +91,7 @@ def test_catalogo_inicial_is_loaded_and_removed(migration_heads, migrations_data
 
     alembic("upgrade", "head")
     assert count_catalogo() == (3, 18, 10)
-    alembic("downgrade", "-1")
+    alembic("downgrade", "0003_foto_tipo_acomodacao")
     assert count_catalogo() == (0, 0, 0)
     alembic("upgrade", "head")
     assert count_catalogo() == (3, 18, 10)
@@ -184,6 +184,7 @@ def create_reserva(
             data_check_in=check_in,
             data_check_out=check_out,
             diaria_contratada=Decimal("300.00"),
+            quantidade_hospedes=2,
         )
         .returning(Reservas.id)
     ).one()

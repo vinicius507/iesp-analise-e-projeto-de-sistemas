@@ -50,7 +50,7 @@ O cliente navega pelo catálogo de acomodações, visualizando a descrição, a 
 
 ### C-005: Reservar Acomodação
 
-O cliente seleciona uma acomodação, define as datas de check-in e check-out, e confirma a reserva mediante disponibilidade e cálculo automático do valor.
+O cliente escolhe um tipo de acomodação, as datas de check-in e check-out e a quantidade de hóspedes. O sistema escolhe uma acomodação livre do tipo no período, calcula automaticamente o valor da estadia e cria a reserva pendente.
 
 **Ator(es):** Cliente
 

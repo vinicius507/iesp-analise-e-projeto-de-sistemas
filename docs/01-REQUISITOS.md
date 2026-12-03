@@ -18,9 +18,10 @@ capacidade e preço por diária de cada tipo de acomodação.
 
 ### RF-002: Reserva de Acomodação
 
-O cliente deve poder reservar acomodações selecionando datas de check-in e
-check-out, com cálculo automático do valor da estadia, mediante
-disponibilidade.
+O cliente deve poder reservar uma acomodação escolhendo um tipo de acomodação,
+as datas de check-in e check-out e a quantidade de hóspedes. O sistema escolhe
+uma acomodação livre do tipo no período e calcula automaticamente o valor da
+estadia.
 
 ### RF-003: Pagamento via PIX
 

@@ -60,6 +60,7 @@ erDiagram
             date data_check_in
             date data_check_out
             numeric diaria_contratada "BRL numeric 12-2"
+            int quantidade_hospedes "Maior que zero; até a capacidade do tipo, validado no caso de uso"
             status_reserva status "enum: PENDENTE, CONFIRMADA, CANCELADA, CHECK_IN_REALIZADO, CHECK_OUT_REALIZADO"
             timestamptz? check_in_realizado_em
             timestamptz? check_out_realizado_em

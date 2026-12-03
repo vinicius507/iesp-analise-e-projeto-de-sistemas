@@ -13,6 +13,13 @@ class Amenidade(BaseModel):
     model_config: ClassVar[ConfigDict] = ConfigDict(frozen=True)
 
 
+class Acomodacao(BaseModel):
+    id: UUID = Field(description="Identificador da acomodação.")
+    numero: str = Field(description="Número da acomodação no hotel.")
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(frozen=True)
+
+
 class TipoAcomodacao(BaseModel):
     id: UUID = Field(description="Identificador do tipo de acomodação.")
     nome: str = Field(description="Nome do tipo de acomodação.")
