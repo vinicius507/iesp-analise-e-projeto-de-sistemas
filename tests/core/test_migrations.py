@@ -73,6 +73,30 @@ def test_migrations_upgrade_downgrade_and_upgrade_again(migration_heads):
     assert migration_heads() == heads
 
 
+def test_catalogo_inicial_is_loaded_and_removed(migration_heads, migrations_database):
+    def count_catalogo():
+        engine = create_engine(migrations_database)
+        try:
+            with engine.connect() as connection:
+                return connection.execute(
+                    text(
+                        "SELECT"
+                        " (SELECT count(*) FROM tipos_acomodacao),"
+                        " (SELECT count(*) FROM amenidades_tipo),"
+                        " (SELECT count(*) FROM acomodacoes)"
+                    )
+                ).one()
+        finally:
+            engine.dispose()
+
+    alembic("upgrade", "head")
+    assert count_catalogo() == (3, 18, 10)
+    alembic("downgrade", "-1")
+    assert count_catalogo() == (0, 0, 0)
+    alembic("upgrade", "head")
+    assert count_catalogo() == (3, 18, 10)
+
+
 def test_offline_mode_renders_migration_sql(migrations_database, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", migrations_database)
     sql = alembic("upgrade", "head", "--sql").stdout
@@ -130,7 +154,7 @@ def create_acomodacao(connection):
         insert(TiposAcomodacao)
         .values(
             codigo="teste",
-            nome="Suíte",
+            nome="Tipo de teste",
             descricao="Suíte de casal.",
             capacidade=2,
             diaria_catalogo=Decimal("300.00"),
@@ -140,7 +164,7 @@ def create_acomodacao(connection):
     ).one()
     return connection.scalars(
         insert(Acomodacoes)
-        .values(numero="101", tipo_acomodacao_id=tipo_id)
+        .values(numero="T-101", tipo_acomodacao_id=tipo_id)
         .returning(Acomodacoes.id)
     ).one()
 
@@ -212,7 +236,7 @@ def insert_tipo_acomodacao(connection, *, codigo, nome):
 
 
 def test_duplicate_codigo_tipo_acomodacao_is_rejected(connection):
-    insert_tipo_acomodacao(connection, codigo="teste", nome="Suíte")
+    insert_tipo_acomodacao(connection, codigo="teste", nome="Tipo de teste")
 
     with pytest.raises(IntegrityError, match="uq_tipos_acomodacao_codigo"):
         insert_tipo_acomodacao(connection, codigo="teste", nome="Outra suíte")
@@ -224,11 +248,11 @@ def test_duplicate_codigo_tipo_acomodacao_is_rejected(connection):
 )
 def test_invalid_codigo_tipo_acomodacao_is_rejected(connection, codigo):
     with pytest.raises(IntegrityError, match="ck_tipos_acomodacao_codigo"):
-        insert_tipo_acomodacao(connection, codigo=codigo, nome="Suíte")
+        insert_tipo_acomodacao(connection, codigo=codigo, nome="Tipo de teste")
 
 
 def test_valid_codigo_tipo_acomodacao_is_accepted(connection):
-    insert_tipo_acomodacao(connection, codigo="suite-duna-2", nome="Suíte")
+    insert_tipo_acomodacao(connection, codigo="suite-duna-2", nome="Tipo de teste")
 
 
 def test_tipo_acomodacao_without_foto_url_is_rejected(connection):
@@ -236,7 +260,7 @@ def test_tipo_acomodacao_without_foto_url_is_rejected(connection):
         connection.execute(
             insert(TiposAcomodacao).values(
                 codigo="teste",
-                nome="Suíte",
+                nome="Tipo de teste",
                 descricao="Tipo de teste.",
                 capacidade=2,
                 diaria_catalogo=Decimal("300.00"),
