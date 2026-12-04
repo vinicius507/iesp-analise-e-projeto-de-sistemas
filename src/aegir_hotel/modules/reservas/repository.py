@@ -46,6 +46,7 @@ def to_stored(
     row: Row[UUID, str, date, date, int, Decimal, UUID],
 ) -> StoredReserva:
     reserva_id, status, check_in, check_out, hospedes, diaria, acomodacao_id = row
+
     return StoredReserva(
         id=reserva_id,
         status=StatusReserva(status),
@@ -130,6 +131,7 @@ class ReservasRepository:
         )
         if before is not None:
             stmt = stmt.where(Reservas.id < before)
+
         rows = await self._session.execute(stmt)
         return [to_stored(row) for row in rows]
 
@@ -143,6 +145,7 @@ class ReservasRepository:
             .where(Reservas.id == reserva_id, Reservas.cliente_id == cliente_id)
             .with_for_update()
         )
+
         row = (await self._session.execute(stmt)).one_or_none()
         return None if row is None else to_stored(row)
 

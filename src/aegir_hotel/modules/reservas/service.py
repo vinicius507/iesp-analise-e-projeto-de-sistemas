@@ -28,7 +28,6 @@ from aegir_hotel.modules.reservas.schemas import ReservasPage, SolicitacaoReserv
 
 PERIODO_CONSTRAINT = "ex_reservas_periodo_acomodacao"
 
-# The other status are final or the stay has begun (RF-009).
 CANCELAVEIS = frozenset({StatusReserva.PENDENTE, StatusReserva.CONFIRMADA})
 
 
@@ -80,6 +79,7 @@ class ReservasService:
         rows = await self._repository.listar_por_cliente(
             cliente_id, before=cursor, limit=tamanho + 1
         )
+
         page = rows[:tamanho]
         itens = await self._completar(page)
         proximo_cursor = page[-1].id if len(rows) > tamanho else None
@@ -90,17 +90,20 @@ class ReservasService:
 
         async with self._transactions.begin(ator=cliente_id):
             stored = await self._repository.buscar_do_cliente(reserva_id, cliente_id)
+
             if stored is None:
                 raise ReservaNaoEncontrada
+
             if stored.status not in CANCELAVEIS:
                 raise ReservaNaoCancelavel
-            # A pending reserva has no prazo: it is cancelled at any moment.
-            if stored.status == StatusReserva.CONFIRMADA and datetime.now(
-                UTC
-            ) > prazo_cancelamento(stored.data_check_in):
+
+            prazo = prazo_cancelamento(stored.data_check_in)
+            if stored.status == StatusReserva.CONFIRMADA and datetime.now(UTC) > prazo:
                 raise PrazoCancelamentoEncerrado
+
             cancelada = stored._replace(status=StatusReserva.CANCELADA)
             await self._repository.alterar_status(cancelada.id, cancelada.status)
+
             [reserva] = await self._completar([cancelada])
             return reserva
 
@@ -111,6 +114,7 @@ class ReservasService:
         tipos = await self._catalogo.buscar_tipos_das_acomodacoes(
             [row.acomodacao_id for row in rows]
         )
+
         return [
             Reserva.model_validate(
                 row._asdict()
