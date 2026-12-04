@@ -74,7 +74,7 @@ Após a conclusão da reserva, o sistema envia um e-mail de confirmação ao cli
 
 ### C-008: Consultar Reservas
 
-O cliente consulta suas reservas e seus respectivos status.
+O cliente consulta suas reservas e seus respectivos status, inclusive as canceladas, da mais recente para a mais antiga, em páginas.
 
 **Ator(es):** Cliente
 

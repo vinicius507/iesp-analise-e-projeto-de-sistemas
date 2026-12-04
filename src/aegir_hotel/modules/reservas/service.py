@@ -6,6 +6,7 @@ from psycopg.errors import ExclusionViolation
 from sqlalchemy.exc import IntegrityError
 
 from aegir_hotel.core.transactions import TransactionService
+from aegir_hotel.modules.catalogo.domain import TipoAcomodacao
 from aegir_hotel.modules.catalogo.service import CatalogoService
 from aegir_hotel.modules.reservas.domain import Reserva, TipoAcomodacaoReservado
 from aegir_hotel.modules.reservas.errors import (
@@ -14,7 +15,7 @@ from aegir_hotel.modules.reservas.errors import (
     TipoAcomodacaoNaoEncontrado,
 )
 from aegir_hotel.modules.reservas.repository import ReservasRepository
-from aegir_hotel.modules.reservas.schemas import SolicitacaoReserva
+from aegir_hotel.modules.reservas.schemas import ReservasPage, SolicitacaoReserva
 
 PERIODO_CONSTRAINT = "ex_reservas_periodo_acomodacao"
 
@@ -25,6 +26,14 @@ def is_periodo_conflict(exc: IntegrityError) -> bool:
     return (
         isinstance(exc.orig, ExclusionViolation)
         and exc.orig.diag.constraint_name == PERIODO_CONSTRAINT
+    )
+
+
+def tipo_summary(tipo: TipoAcomodacao) -> TipoAcomodacaoReservado:
+    """The summary of the tipo that a reserva exposes (ADR 0022)."""
+
+    return TipoAcomodacaoReservado(
+        codigo=tipo.codigo, nome=tipo.nome, foto_url=tipo.foto_url
     )
 
 
@@ -50,6 +59,30 @@ class ReservasService:
                 raise AcomodacaoIndisponivel from exc
             raise
 
+    async def listar(
+        self, cliente_id: UUID, *, tamanho: int, cursor: UUID | None
+    ) -> ReservasPage:
+        """A page of the cliente's reservas, newest first, of every status."""
+
+        # One more than the page, to know whether another page follows.
+        rows = await self._repository.listar_por_cliente(
+            cliente_id, before=cursor, limit=tamanho + 1
+        )
+        page = rows[:tamanho]
+        # Every reserva references an existing acomodação (foreign key).
+        tipos = await self._catalogo.buscar_tipos_das_acomodacoes(
+            [row.acomodacao_id for row in page]
+        )
+        itens = [
+            Reserva.model_validate(
+                row._asdict()
+                | {"tipo_acomodacao": tipo_summary(tipos[row.acomodacao_id])}
+            )
+            for row in page
+        ]
+        proximo_cursor = page[-1].id if len(rows) > tamanho else None
+        return ReservasPage(itens=itens, proximo_cursor=proximo_cursor)
+
     async def _criar(self, cliente_id: UUID, data: SolicitacaoReserva) -> Reserva:
         tipo = await self._catalogo.buscar_tipo(data.codigo)
 
@@ -72,9 +105,7 @@ class ReservasService:
         return await self._repository.criar(
             cliente_id=cliente_id,
             acomodacao_id=livre.id,
-            tipo_acomodacao=TipoAcomodacaoReservado(
-                codigo=tipo.codigo, nome=tipo.nome, foto_url=tipo.foto_url
-            ),
+            tipo_acomodacao=tipo_summary(tipo),
             data_check_in=data.data_check_in,
             data_check_out=data.data_check_out,
             quantidade_hospedes=data.quantidade_hospedes,

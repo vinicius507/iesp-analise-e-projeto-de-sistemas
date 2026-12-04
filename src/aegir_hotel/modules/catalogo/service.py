@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from typing import Annotated
 from uuid import UUID
 
@@ -32,3 +33,10 @@ class CatalogoService:
         """Acomodações of the tipo, by número in byte order."""
 
         return await self._acomodacoes.listar_por_tipo(tipo_acomodacao_id)
+
+    async def buscar_tipos_das_acomodacoes(
+        self, acomodacao_ids: Sequence[UUID]
+    ) -> dict[UUID, TipoAcomodacao]:
+        """The tipo of each acomodação, by acomodação id."""
+
+        return await self._tipos.buscar_por_acomodacoes(acomodacao_ids)

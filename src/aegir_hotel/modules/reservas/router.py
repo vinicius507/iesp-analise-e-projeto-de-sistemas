@@ -1,6 +1,7 @@
 from typing import Annotated
+from uuid import UUID
 
-from fastapi import Depends
+from fastapi import Depends, Query
 from fastapi.exceptions import RequestValidationError
 
 from aegir_hotel.core.errors import InvalidInput
@@ -14,7 +15,7 @@ from aegir_hotel.modules.reservas.errors import (
     CapacidadeExcedida,
     TipoAcomodacaoNaoEncontrado,
 )
-from aegir_hotel.modules.reservas.schemas import SolicitacaoReserva
+from aegir_hotel.modules.reservas.schemas import ReservasPage, SolicitacaoReserva
 from aegir_hotel.modules.reservas.service import ReservasService
 
 RESERVA_EXAMPLE = {
@@ -40,6 +41,48 @@ TAGS = [
 ]
 
 router = APIRouter(prefix="/reservas", tags=[tag["name"] for tag in TAGS])
+
+
+@router.get(
+    "",
+    summary="Listar reservas",
+    description=(
+        "Lista as reservas do cliente da sessão, de todos os status, da mais "
+        "recente para a mais antiga, em páginas. `tamanho` vai de 1 a 50, com "
+        "padrão 10. Para a página seguinte, envie em `cursor` o "
+        "`proximo_cursor` da página atual; ele é nulo na última página. Valores "
+        "em dinheiro são strings decimais com 2 casas."
+    ),
+    response_description="Página de reservas do cliente.",
+    responses={
+        200: {
+            "content": {
+                "application/json": {
+                    "example": {
+                        "itens": [RESERVA_EXAMPLE],
+                        "proximo_cursor": RESERVA_EXAMPLE["id"],
+                    }
+                }
+            }
+        }
+    },
+)
+async def listar_reservas(
+    sessao: SessaoCliente,
+    service: Annotated[ReservasService, Depends()],
+    tamanho: Annotated[
+        int, Query(ge=1, le=50, description="Quantidade de reservas por página.")
+    ] = 10,
+    cursor: Annotated[
+        UUID | None,
+        Query(
+            description=(
+                "`proximo_cursor` da página anterior; omita para a primeira página."
+            )
+        ),
+    ] = None,
+) -> ReservasPage:
+    return await service.listar(sessao.usuario.id, tamanho=tamanho, cursor=cursor)
 
 
 @router.post(

@@ -1,5 +1,7 @@
 from datetime import timedelta
 
+import pytest
+
 ROUTE = "/api/reservas"
 
 
@@ -176,3 +178,93 @@ def test_quantidade_hospedes_must_be_a_json_integer(client, cliente, create_tipo
 
     assert response.status_code == 422
     assert response.json()["detail"][0]["loc"] == ["body", "quantidade_hospedes"]
+
+
+def test_cliente_lists_own_reserva(client, cliente, create_tipo, hoje):
+    create_tipo()
+    reserva = client.post(ROUTE, json=request_body(hoje)).json()
+
+    response = client.get(ROUTE)
+
+    assert response.status_code == 200
+    assert response.json() == {"itens": [reserva], "proximo_cursor": None}
+
+
+def test_pages_go_from_newest_to_oldest_until_proximo_cursor_is_null(
+    client, cliente, create_tipo, hoje
+):
+    create_tipo()
+    ids = [
+        client.post(ROUTE, json=request_body(hoje, inicio=inicio)).json()["id"]
+        for inicio in (1, 10, 20)
+    ]
+
+    first = client.get(ROUTE, params={"tamanho": 2}).json()
+    second = client.get(
+        ROUTE, params={"tamanho": 2, "cursor": first["proximo_cursor"]}
+    ).json()
+
+    assert [reserva["id"] for reserva in first["itens"]] == [ids[2], ids[1]]
+    assert first["proximo_cursor"] == ids[1]
+    assert [reserva["id"] for reserva in second["itens"]] == [ids[0]]
+    assert second["proximo_cursor"] is None
+
+
+def test_full_last_page_has_null_proximo_cursor(client, cliente, create_tipo, hoje):
+    create_tipo()
+    for inicio in (1, 10):
+        assert (
+            client.post(ROUTE, json=request_body(hoje, inicio=inicio)).status_code
+            == 201
+        )
+
+    response = client.get(ROUTE, params={"tamanho": 2})
+
+    assert len(response.json()["itens"]) == 2
+    assert response.json()["proximo_cursor"] is None
+
+
+def test_reservas_of_another_cliente_are_not_listed(
+    client, cliente, outro_cliente, create_tipo, hoje
+):
+    create_tipo()
+    assert client.post(ROUTE, json=request_body(hoje)).status_code == 201
+    outro_cliente()
+    propria = client.post(ROUTE, json=request_body(hoje)).json()
+
+    response = client.get(ROUTE)
+
+    assert response.json() == {"itens": [propria], "proximo_cursor": None}
+
+
+def test_cancelled_reserva_is_listed_with_its_status(
+    client, cliente, create_tipo, hoje, cancelar
+):
+    create_tipo()
+    reserva = client.post(ROUTE, json=request_body(hoje)).json()
+    cancelar(reserva["id"])
+
+    response = client.get(ROUTE)
+
+    assert response.json()["itens"] == [reserva | {"status": "CANCELADA"}]
+
+
+@pytest.mark.parametrize(
+    ("tamanho", "error_type"),
+    [(0, "greater_than_equal"), (51, "less_than_equal")],
+)
+def test_tamanho_out_of_range_returns_422(client, cliente, tamanho, error_type):
+    response = client.get(ROUTE, params={"tamanho": tamanho})
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == [
+        {"loc": ["query", "tamanho"], "type": error_type, "msg": "Valor inválido."}
+    ]
+
+
+def test_listing_without_session_returns_401(client):
+    assert client.get(ROUTE).status_code == 401
+
+
+def test_listing_as_recepcionista_returns_403(client, recepcionista):
+    assert client.get(ROUTE).status_code == 403

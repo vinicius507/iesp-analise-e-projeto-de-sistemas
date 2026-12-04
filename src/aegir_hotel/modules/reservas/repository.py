@@ -1,6 +1,7 @@
 from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
+from typing import NamedTuple
 from uuid import UUID
 
 from sqlalchemy import insert, select
@@ -13,6 +14,18 @@ from aegir_hotel.modules.reservas.domain import (
     StatusReserva,
     TipoAcomodacaoReservado,
 )
+
+
+class StoredReserva(NamedTuple):
+    """A stored reserva, without the tipo de acomodação, which the catálogo owns."""
+
+    id: UUID
+    status: StatusReserva
+    data_check_in: date
+    data_check_out: date
+    quantidade_hospedes: int
+    diaria_contratada: Decimal
+    acomodacao_id: UUID
 
 
 class ReservasRepository:
@@ -74,3 +87,46 @@ class ReservasRepository:
             diaria_contratada=diaria_contratada,
             tipo_acomodacao=tipo_acomodacao,
         )
+
+    async def listar_por_cliente(
+        self, cliente_id: UUID, *, before: UUID | None, limit: int
+    ) -> list[StoredReserva]:
+        """The cliente's reservas, newest first, with id below `before` if given."""
+
+        stmt = (
+            select(
+                Reservas.id,
+                Reservas.status,
+                Reservas.data_check_in,
+                Reservas.data_check_out,
+                Reservas.quantidade_hospedes,
+                Reservas.diaria_contratada,
+                Reservas.acomodacao_id,
+            )
+            .where(Reservas.cliente_id == cliente_id)
+            .order_by(Reservas.id.desc())
+            .limit(limit)
+        )
+        if before is not None:
+            stmt = stmt.where(Reservas.id < before)
+        rows = await self._session.execute(stmt)
+        return [
+            StoredReserva(
+                id=reserva_id,
+                status=StatusReserva(status),
+                data_check_in=check_in,
+                data_check_out=check_out,
+                quantidade_hospedes=hospedes,
+                diaria_contratada=diaria,
+                acomodacao_id=acomodacao_id,
+            )
+            for (
+                reserva_id,
+                status,
+                check_in,
+                check_out,
+                hospedes,
+                diaria,
+                acomodacao_id,
+            ) in rows
+        ]

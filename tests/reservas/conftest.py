@@ -92,5 +92,27 @@ def cliente(client):
 
 
 @pytest.fixture
+def outro_cliente(client):
+    """Authenticate another cliente, whose session replaces the current one."""
+
+    return lambda: autenticar(client)
+
+
+@pytest.fixture
+def cancelar(database):
+    """Cancel a reserva directly in the database, as the sistema."""
+
+    def cancel(reserva_id):
+        database.execute(text("SELECT set_config('app.ator', 'sistema', true)"))
+        database.execute(
+            text("UPDATE reservas SET status = 'CANCELADA' WHERE id = :id"),
+            {"id": reserva_id},
+        )
+        database.commit()
+
+    return cancel
+
+
+@pytest.fixture
 def recepcionista(client, database):
     return autenticar(client, perfil="RECEPCIONISTA", database=database)

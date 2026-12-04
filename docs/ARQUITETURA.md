@@ -32,7 +32,7 @@ Hash de senha, tokens e recuperações são arquivos da identidade, não um paco
   ```
 - Um módulo lê os dados de outro por um serviço público, recebido por `Depends`, que devolve objetos de domínio; nunca pelos repositories ou tabelas dele ([ADR 0005](adr/0005-fronteiras-modulares-e-transacoes.md), [ADR 0022](adr/0022-leitura-do-catalogo-por-servico-publico.md)). O serviço público não abre transação: a leitura corre na transação de quem chama. Hoje há dois contratos:
   - identidade expõe `Sessao`, `SessaoAtual`, `SessaoCliente` e `SessaoRecepcionista`;
-  - catálogo expõe o `CatalogoService`, em `catalogo/service.py`, que busca o tipo de acomodação pelo código e lista as acomodações de um tipo, por número em ordem de bytes.
+  - catálogo expõe o `CatalogoService`, em `catalogo/service.py`, que busca o tipo de acomodação pelo código, lista as acomodações de um tipo, por número em ordem de bytes, e busca de uma vez o tipo de cada acomodação de uma lista, usado para montar uma página de reservas sem uma consulta por reserva.
 
   ```
   reservas/router ── ReservasService ─┬─ CatalogoService ── TiposAcomodacaoRepository, AcomodacoesRepository
@@ -76,6 +76,7 @@ Nos repositories, consulte as classes geradas com SQLAlchemy 2 e devolva objetos
 - padrão: `select(Tabela)` + `scalars()` e `Dominio.model_validate(obj, from_attributes=True)`;
 - projeções pequenas e agregações (`count`, `exists`): desempacote a tupla (`id, email = row`), pois `row.atributo` não é tipado;
 - projeção validada direto para o domínio só quando trazer a linha inteira for caro de verdade;
+- objeto de domínio com parte que pertence a outro módulo: o repository devolve uma `NamedTuple` tipada com os campos próprios e o ID da referência, e o service completa o objeto com o serviço público do outro módulo, como `StoredReserva` em `reservas/repository.py`;
 - objeto com coleções de filhos: uma query só, com cada coleção agregada e ordenada no PostgreSQL por `jsonb_agg` numa subquery correlacionada, e a linha validada direto para o domínio, como em `catalogo/repository.py`. O `jsonb` não preserva `numeric`, `uuid` nem `timestamptz`: dinheiro e instantes ficam fora das coleções agregadas, e um teste com filhos confere o payload completo, pois as chaves do JSON não são checadas pelo tipo.
 
 Todo `UPDATE` em uma tabela com `atualizado_em` define `atualizado_em = func.now()`; não há trigger para esse campo. A regra não se aplica a tabelas sem essa coluna, como `recuperacoes_senha`.
@@ -109,6 +110,8 @@ A documentação OpenAPI, publicada em `/api/docs` e `/api/redoc`, é gerada das
 @handles_exception(EmailJaCadastrado, status_code=409)
 async def register(...) -> Usuario: ...
 ```
+
+Listas que crescem sem limite são paginadas por cursor, não por número de página. A resposta é `{"itens": [...], "proximo_cursor": ...}`. O parâmetro `tamanho` vai de 1 a 50, com padrão 10. O cursor é o `id` do último item da página, e a página seguinte traz os itens com `id` menor que ele, em ordem de `id` decrescente. Como o `id` é `uuidv7`, essa ordem equivale a `criado_em` decrescente, e um item criado entre duas páginas não desloca as seguintes. O `proximo_cursor` é nulo quando não há mais itens; para saber isso, o repository busca `tamanho + 1` linhas. A primeira rota paginada é `GET /api/reservas`.
 
 Tags novas são descritas em `TAGS`, no `router.py` do módulo, e incluídas em `TAGS`, em `app.py`.
 
