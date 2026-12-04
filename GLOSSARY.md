@@ -77,7 +77,7 @@ Valor da estadia de uma **Reserva**: o número de noites vezes a **Diária contr
 Preço por noite acordado na reserva, preservado mesmo quando a diária de catálogo muda. É uma explicitação proposta para manter o valor histórico da contratação.
 
 **Horário de check-in**:
-Hora a partir da qual o hóspede entra na acomodação: 14h do dia do check-in, no fuso `America/Bahia`.
+Hora a partir da qual o cliente ocupa a acomodação: 14h da data de check-in, no fuso `America/Bahia`.
 
 **Prazo de cancelamento**:
 Limite até o qual o cliente cancela uma reserva confirmada: 72 horas antes do **Horário de check-in**. Depois dele, só o recepcionista cancela a reserva.
