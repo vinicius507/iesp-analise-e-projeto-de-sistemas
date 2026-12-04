@@ -76,7 +76,7 @@ O recepcionista deve poder cancelar reservas dos hóspedes.
 
 O recepcionista deve poder realizar o check-in dos hóspedes.
 
-O horário de check-in é às 14h da data de check-in, no fuso `America/Bahia`.
+O horário de check-in é às 14h da data de check-in, no fuso `Europe/Athens`.
 
 ### RF-014: Check-out
 
