@@ -146,14 +146,6 @@ ser recriado. Quando ela mudar, ou se o banco local ainda estiver na revisão
 antiga `0001_usuarios`, recrie o schema local com `make db-reset`, que apaga o
 schema `public` do banco do Compose e aplica todas as migrations.
 
-A migration `0004_catalogo_inicial` carrega o primeiro catálogo do hotel, e a
-`0006_catalogo_milos` o troca pelos 6 tipos de Milos: `suite-falesia`,
-`suite-falesia-piscina`, `villa-enseada`, `pavilhao-praia`, `villa-familia` e
-`residencia-aegir`, com as acomodações 101–124, 201–216, 301–310, 401–406,
-501–502 e 601–602. A `0006` falha se houver reserva numa acomodação do catálogo
-antigo. Se o banco local já tiver tipos de acomodação com esses códigos ou
-acomodações com esses números, rode `make db-reset`.
-
 ## Verificações
 
 | Comando          | Finalidade                                               |
