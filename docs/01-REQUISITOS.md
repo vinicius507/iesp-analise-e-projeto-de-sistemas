@@ -49,7 +49,16 @@ O sistema deve enviar confirmação de reserva por e-mail ao cliente.
 
 ### RF-009: Cancelamento de Reserva
 
-O cliente deve poder cancelar suas reservas.
+O cliente deve poder cancelar suas reservas, conforme o status:
+
+- Reserva `PENDENTE`: a qualquer momento.
+- Reserva `CONFIRMADA`: até o prazo de cancelamento, 72 horas antes do
+  horário de check-in (RF-013). Depois desse prazo, só o recepcionista cancela
+  a reserva (RF-012).
+- Reservas `CANCELADA`, `CHECK_IN_REALIZADO` e `CHECK_OUT_REALIZADO` não
+  podem ser canceladas.
+
+O cancelamento não gera reembolso, pois a reserva não tem pagamento.
 
 ### RF-010: Consulta de Reservas pelo Recepcionista
 
@@ -66,6 +75,8 @@ O recepcionista deve poder cancelar reservas dos hóspedes.
 ### RF-013: Check-in
 
 O recepcionista deve poder realizar o check-in dos hóspedes.
+
+O horário de check-in é às 14h do dia do check-in, no fuso `America/Bahia`.
 
 ### RF-014: Check-out
 
