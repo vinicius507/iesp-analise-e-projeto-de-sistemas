@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field
 
-HOTEL_TIMEZONE = ZoneInfo("America/Bahia")
+HOTEL_TIMEZONE = ZoneInfo("Europe/Athens")
 
 
 class StatusReserva(StrEnum):

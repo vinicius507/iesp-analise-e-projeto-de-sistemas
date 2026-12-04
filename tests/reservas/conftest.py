@@ -1,17 +1,34 @@
-from datetime import datetime
+from datetime import UTC, datetime
 from decimal import Decimal
 from uuid import uuid4
-from zoneinfo import ZoneInfo
 
 import pytest
 from sqlalchemy import create_engine, insert, text
 
 from aegir_hotel.core.tables import Acomodacoes, TiposAcomodacao
+from aegir_hotel.modules.reservas.domain import HOTEL_TIMEZONE
 
 
 @pytest.fixture
 def hoje():
-    return datetime.now(ZoneInfo("America/Bahia")).date()
+    return datetime.now(HOTEL_TIMEZONE).date()
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    """Fix the instant that the reservas schemas read as now."""
+
+    from aegir_hotel.modules.reservas import schemas
+
+    class Clock(datetime):
+        instant = datetime.now(UTC).replace(microsecond=0)
+
+        @classmethod
+        def now(cls, tz=None):
+            return cls.fromtimestamp(cls.instant.timestamp(), tz)
+
+    monkeypatch.setattr(schemas, "datetime", Clock)
+    return Clock
 
 
 @pytest.fixture

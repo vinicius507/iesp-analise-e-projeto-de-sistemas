@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
@@ -105,6 +105,20 @@ def test_check_in_today_is_accepted(client, cliente, create_tipo, hoje):
     create_tipo()
 
     assert client.post(ROUTE, json=request_body(hoje, inicio=0)).status_code == 201
+
+
+def test_check_in_today_follows_the_date_in_milos(client, cliente, create_tipo, clock):
+    create_tipo()
+    clock.instant = datetime(2027, 1, 15, 23, tzinfo=UTC)
+    date_in_bahia = date(2027, 1, 15)
+    date_in_milos = date(2027, 1, 16)
+
+    past = client.post(ROUTE, json=request_body(date_in_bahia, inicio=0))
+    today = client.post(ROUTE, json=request_body(date_in_milos, inicio=0))
+
+    assert past.status_code == 422
+    assert past.json()["detail"][0]["type"] == "check_in_passado"
+    assert today.status_code == 201
 
 
 def test_check_out_not_after_check_in_returns_422(client, cliente, create_tipo, hoje):
