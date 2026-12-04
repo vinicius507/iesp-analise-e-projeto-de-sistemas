@@ -32,7 +32,7 @@ Hash de senha, tokens e recuperações são arquivos da identidade, não um paco
   ```
 - Um módulo lê os dados de outro por um serviço público, recebido por `Depends`, que devolve objetos de domínio; nunca pelos repositories ou tabelas dele ([ADR 0005](adr/0005-fronteiras-modulares-e-transacoes.md), [ADR 0022](adr/0022-leitura-do-catalogo-por-servico-publico.md)). O serviço público não abre transação: a leitura corre na transação de quem chama. Hoje há dois contratos:
   - identidade expõe `Sessao`, `SessaoAtual`, `SessaoCliente` e `SessaoRecepcionista`;
-  - catálogo expõe o `CatalogoService`, em `catalogo/service.py`, que busca o tipo de acomodação pelo código e lista as acomodações de um tipo, por número em ordem de bytes.
+  - catálogo expõe o `CatalogoService`, em `catalogo/service.py`, que busca o tipo de acomodação pelo código, lista as acomodações de um tipo, por número em ordem de bytes, e busca de uma vez o tipo de cada acomodação de uma lista, usado para montar uma página de reservas sem uma consulta por reserva.
 
   ```
   reservas/router ── ReservasService ─┬─ CatalogoService ── TiposAcomodacaoRepository, AcomodacoesRepository
@@ -109,6 +109,8 @@ A documentação OpenAPI, publicada em `/api/docs` e `/api/redoc`, é gerada das
 @handles_exception(EmailJaCadastrado, status_code=409)
 async def register(...) -> Usuario: ...
 ```
+
+Listas que crescem sem limite são paginadas por cursor, não por número de página. A resposta é `{"itens": [...], "proximo_cursor": ...}`. O parâmetro `tamanho` vai de 1 a 50, com padrão 10. O cursor é o `id` do último item da página, e a página seguinte traz os itens com `id` menor que ele, em ordem de `id` decrescente. Como o `id` é `uuidv7`, essa ordem equivale a `criado_em` decrescente, e um item criado entre duas páginas não desloca as seguintes. O `proximo_cursor` é nulo quando não há mais itens; para saber isso, o repository busca `tamanho + 1` linhas. A primeira rota paginada é `GET /api/reservas`.
 
 Tags novas são descritas em `TAGS`, no `router.py` do módulo, e incluídas em `TAGS`, em `app.py`.
 

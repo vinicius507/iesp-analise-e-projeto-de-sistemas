@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from decimal import Decimal
 from uuid import UUID
 
@@ -78,6 +79,22 @@ class TiposAcomodacaoRepository:
         stmt = select_tipos().where(TiposAcomodacao.codigo == codigo)
         row = (await self._session.execute(stmt)).mappings().one_or_none()
         return TipoAcomodacao.model_validate(row) if row is not None else None
+
+    async def buscar_por_acomodacoes(
+        self, acomodacao_ids: Sequence[UUID]
+    ) -> dict[UUID, TipoAcomodacao]:
+        """The tipo of each acomodação, by acomodação id."""
+
+        stmt = (
+            select_tipos()
+            .add_columns(Acomodacoes.id.label("acomodacao_id"))
+            .join(Acomodacoes, Acomodacoes.tipo_acomodacao_id == TiposAcomodacao.id)
+            .where(Acomodacoes.id.in_(acomodacao_ids))
+        )
+        rows = (await self._session.execute(stmt)).mappings()
+        return {
+            row["acomodacao_id"]: TipoAcomodacao.model_validate(row) for row in rows
+        }
 
 
 class AcomodacoesRepository:

@@ -1,5 +1,6 @@
 from datetime import date, datetime
 from typing import Annotated, ClassVar
+from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from pydantic import (
@@ -12,6 +13,7 @@ from pydantic import (
 )
 
 from aegir_hotel.core.errors import InvalidInput
+from aegir_hotel.modules.reservas.domain import Reserva
 
 HOTEL_TIMEZONE = ZoneInfo("America/Bahia")
 
@@ -77,3 +79,15 @@ class SolicitacaoReserva(BaseModel):
                 "A data de check-out deve ser depois da data de check-in.",
             )
         return value
+
+
+class ReservasPage(BaseModel):
+    itens: list[Reserva] = Field(
+        description="Reservas da página, da mais recente para a mais antiga."
+    )
+    proximo_cursor: UUID | None = Field(
+        description=(
+            "Identificador da última reserva da página, para pedir a próxima; "
+            "nulo quando não há mais reservas."
+        )
+    )
