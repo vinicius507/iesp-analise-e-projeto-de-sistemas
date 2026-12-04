@@ -37,6 +37,6 @@ class CatalogoService:
     async def buscar_tipos_das_acomodacoes(
         self, acomodacao_ids: Sequence[UUID]
     ) -> dict[UUID, TipoAcomodacao]:
-        """The tipo of each acomodação, by acomodação id; unknown ids are left out."""
+        """The tipo of each acomodação, by acomodação id."""
 
         return await self._tipos.buscar_por_acomodacoes(acomodacao_ids)

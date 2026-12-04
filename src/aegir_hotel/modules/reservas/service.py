@@ -29,7 +29,7 @@ def is_periodo_conflict(exc: IntegrityError) -> bool:
     )
 
 
-def reservado(tipo: TipoAcomodacao) -> TipoAcomodacaoReservado:
+def tipo_summary(tipo: TipoAcomodacao) -> TipoAcomodacaoReservado:
     """The summary of the tipo that a reserva exposes (ADR 0022)."""
 
     return TipoAcomodacaoReservado(
@@ -65,26 +65,22 @@ class ReservasService:
         """A page of the cliente's reservas, newest first, of every status."""
 
         # One more than the page, to know whether another page follows.
-        gravadas = await self._repository.listar_por_cliente(
-            cliente_id, antes_de=cursor, limite=tamanho + 1
+        rows = await self._repository.listar_por_cliente(
+            cliente_id, before=cursor, limit=tamanho + 1
         )
-        pagina = gravadas[:tamanho]
+        page = rows[:tamanho]
+        # Every reserva references an existing acomodação (foreign key).
         tipos = await self._catalogo.buscar_tipos_das_acomodacoes(
-            [gravada.acomodacao_id for gravada in pagina]
+            [row.acomodacao_id for row in page]
         )
         itens = [
-            Reserva(
-                id=gravada.id,
-                status=gravada.status,
-                data_check_in=gravada.data_check_in,
-                data_check_out=gravada.data_check_out,
-                quantidade_hospedes=gravada.quantidade_hospedes,
-                diaria_contratada=gravada.diaria_contratada,
-                tipo_acomodacao=reservado(tipos[gravada.acomodacao_id]),
+            Reserva.model_validate(
+                row._asdict()
+                | {"tipo_acomodacao": tipo_summary(tipos[row.acomodacao_id])}
             )
-            for gravada in pagina
+            for row in page
         ]
-        proximo_cursor = pagina[-1].id if len(gravadas) > tamanho else None
+        proximo_cursor = page[-1].id if len(rows) > tamanho else None
         return ReservasPage(itens=itens, proximo_cursor=proximo_cursor)
 
     async def _criar(self, cliente_id: UUID, data: SolicitacaoReserva) -> Reserva:
@@ -109,7 +105,7 @@ class ReservasService:
         return await self._repository.criar(
             cliente_id=cliente_id,
             acomodacao_id=livre.id,
-            tipo_acomodacao=reservado(tipo),
+            tipo_acomodacao=tipo_summary(tipo),
             data_check_in=data.data_check_in,
             data_check_out=data.data_check_out,
             quantidade_hospedes=data.quantidade_hospedes,

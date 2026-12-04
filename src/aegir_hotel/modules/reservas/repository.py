@@ -16,7 +16,7 @@ from aegir_hotel.modules.reservas.domain import (
 )
 
 
-class ReservaGravada(NamedTuple):
+class StoredReserva(NamedTuple):
     """A stored reserva, without the tipo de acomodação, which the catálogo owns."""
 
     id: UUID
@@ -89,9 +89,9 @@ class ReservasRepository:
         )
 
     async def listar_por_cliente(
-        self, cliente_id: UUID, *, antes_de: UUID | None, limite: int
-    ) -> list[ReservaGravada]:
-        """The cliente's reservas, newest first, with id below `antes_de` if given."""
+        self, cliente_id: UUID, *, before: UUID | None, limit: int
+    ) -> list[StoredReserva]:
+        """The cliente's reservas, newest first, with id below `before` if given."""
 
         stmt = (
             select(
@@ -105,13 +105,13 @@ class ReservasRepository:
             )
             .where(Reservas.cliente_id == cliente_id)
             .order_by(Reservas.id.desc())
-            .limit(limite)
+            .limit(limit)
         )
-        if antes_de is not None:
-            stmt = stmt.where(Reservas.id < antes_de)
+        if before is not None:
+            stmt = stmt.where(Reservas.id < before)
         rows = await self._session.execute(stmt)
         return [
-            ReservaGravada(
+            StoredReserva(
                 id=reserva_id,
                 status=StatusReserva(status),
                 data_check_in=check_in,
