@@ -8,17 +8,17 @@ from aegir_hotel.modules.catalogo.repository import TiposAcomodacaoRepository
 
 TIPO_ACOMODACAO_EXAMPLE = {
     "id": "0199a3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
-    "nome": "Suíte Duna",
-    "codigo": "duna",
-    "descricao": "Suíte de casal com varanda voltada para as dunas.",
+    "nome": "Suíte Falésia",
+    "codigo": "suite-falesia",
+    "descricao": "60 m² na falésia, com terraço de 25 m² voltado para o poente.",
     "capacidade": 2,
-    "diaria_catalogo": "1280.00",
-    "foto_url": "/photos/suite-dune.webp",
+    "diaria_catalogo": "8700.00",
+    "foto_url": "/photos/suite-cliff.webp",
     "amenidades": [
         {
-            "nome": "Ar-condicionado",
-            "codigo": "ar-condicionado",
-            "descricao": "Ar-condicionado com controle individual.",
+            "nome": "Terraço",
+            "codigo": "terraco",
+            "descricao": "Terraço de 25 m² com duas espreguiçadeiras de carvalho.",
         }
     ],
 }

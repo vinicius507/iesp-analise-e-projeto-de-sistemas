@@ -146,10 +146,6 @@ ser recriado. Quando ela mudar, ou se o banco local ainda estiver na revisão
 antiga `0001_usuarios`, recrie o schema local com `make db-reset`, que apaga o
 schema `public` do banco do Compose e aplica todas as migrations.
 
-A migration `0004_catalogo_inicial` carrega o catálogo do hotel. Se o banco
-local já tiver tipos de acomodação com os códigos `duna`, `mare` ou `terraco`,
-ou acomodações com os mesmos números, rode `make db-reset`.
-
 ## Verificações
 
 | Comando          | Finalidade                                               |

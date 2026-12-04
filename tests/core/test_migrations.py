@@ -73,7 +73,9 @@ def test_migrations_upgrade_downgrade_and_upgrade_again(migration_heads):
     assert migration_heads() == heads
 
 
-def test_catalogo_inicial_is_loaded_and_removed(migration_heads, migrations_database):
+def test_catalogo_milos_replaces_and_restores_catalogo_inicial(
+    migration_heads, migrations_database
+):
     def count_catalogo():
         engine = create_engine(migrations_database)
         try:
@@ -90,11 +92,13 @@ def test_catalogo_inicial_is_loaded_and_removed(migration_heads, migrations_data
             engine.dispose()
 
     alembic("upgrade", "head")
+    assert count_catalogo() == (6, 45, 60)
+    alembic("downgrade", "0005_quantidade_hospedes_reserva")
     assert count_catalogo() == (3, 18, 10)
     alembic("downgrade", "0003_foto_tipo_acomodacao")
     assert count_catalogo() == (0, 0, 0)
     alembic("upgrade", "head")
-    assert count_catalogo() == (3, 18, 10)
+    assert count_catalogo() == (6, 45, 60)
 
 
 def test_offline_mode_renders_migration_sql(migrations_database, monkeypatch):
