@@ -99,10 +99,9 @@ class ReservasService:
                 UTC
             ) > prazo_cancelamento(stored.data_check_in):
                 raise PrazoCancelamentoEncerrado
-            await self._repository.alterar_status(stored.id, StatusReserva.CANCELADA)
-            [reserva] = await self._completar(
-                [stored._replace(status=StatusReserva.CANCELADA)]
-            )
+            cancelada = stored._replace(status=StatusReserva.CANCELADA)
+            await self._repository.alterar_status(cancelada.id, cancelada.status)
+            [reserva] = await self._completar([cancelada])
             return reserva
 
     async def _completar(self, rows: list[StoredReserva]) -> list[Reserva]:
