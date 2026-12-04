@@ -4,7 +4,7 @@ from decimal import Decimal
 from typing import NamedTuple
 from uuid import UUID
 
-from sqlalchemy import insert, select
+from sqlalchemy import func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aegir_hotel.core.database import DatabaseSession
@@ -130,3 +130,51 @@ class ReservasRepository:
                 acomodacao_id,
             ) in rows
         ]
+
+    async def buscar_do_cliente(
+        self, reserva_id: UUID, cliente_id: UUID
+    ) -> StoredReserva | None:
+        """The cliente's reserva, locked until the end of the transaction."""
+
+        stmt = (
+            select(
+                Reservas.id,
+                Reservas.status,
+                Reservas.data_check_in,
+                Reservas.data_check_out,
+                Reservas.quantidade_hospedes,
+                Reservas.diaria_contratada,
+                Reservas.acomodacao_id,
+            )
+            .where(Reservas.id == reserva_id, Reservas.cliente_id == cliente_id)
+            .with_for_update()
+        )
+        row = (await self._session.execute(stmt)).one_or_none()
+        if row is None:
+            return None
+        (
+            found_id,
+            status,
+            check_in,
+            check_out,
+            hospedes,
+            diaria,
+            acomodacao_id,
+        ) = row
+        return StoredReserva(
+            id=found_id,
+            status=StatusReserva(status),
+            data_check_in=check_in,
+            data_check_out=check_out,
+            quantidade_hospedes=hospedes,
+            diaria_contratada=diaria,
+            acomodacao_id=acomodacao_id,
+        )
+
+    async def alterar_status(self, reserva_id: UUID, status: StatusReserva) -> None:
+        stmt = (
+            update(Reservas)
+            .where(Reservas.id == reserva_id)
+            .values(status=status, atualizado_em=func.now())
+        )
+        _ = await self._session.execute(stmt)

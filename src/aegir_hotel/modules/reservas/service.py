@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID
 
@@ -8,16 +9,27 @@ from sqlalchemy.exc import IntegrityError
 from aegir_hotel.core.transactions import TransactionService
 from aegir_hotel.modules.catalogo.domain import TipoAcomodacao
 from aegir_hotel.modules.catalogo.service import CatalogoService
-from aegir_hotel.modules.reservas.domain import Reserva, TipoAcomodacaoReservado
+from aegir_hotel.modules.reservas.domain import (
+    Reserva,
+    StatusReserva,
+    TipoAcomodacaoReservado,
+    prazo_cancelamento,
+)
 from aegir_hotel.modules.reservas.errors import (
     AcomodacaoIndisponivel,
     CapacidadeExcedida,
+    PrazoCancelamentoEncerrado,
+    ReservaNaoCancelavel,
+    ReservaNaoEncontrada,
     TipoAcomodacaoNaoEncontrado,
 )
-from aegir_hotel.modules.reservas.repository import ReservasRepository
+from aegir_hotel.modules.reservas.repository import ReservasRepository, StoredReserva
 from aegir_hotel.modules.reservas.schemas import ReservasPage, SolicitacaoReserva
 
 PERIODO_CONSTRAINT = "ex_reservas_periodo_acomodacao"
+
+# The other status are final or the stay has begun (RF-009).
+CANCELAVEIS = frozenset({StatusReserva.PENDENTE, StatusReserva.CONFIRMADA})
 
 
 def is_periodo_conflict(exc: IntegrityError) -> bool:
@@ -69,19 +81,44 @@ class ReservasService:
             cliente_id, before=cursor, limit=tamanho + 1
         )
         page = rows[:tamanho]
+        itens = await self._completar(page)
+        proximo_cursor = page[-1].id if len(rows) > tamanho else None
+        return ReservasPage(itens=itens, proximo_cursor=proximo_cursor)
+
+    async def cancelar(self, cliente_id: UUID, reserva_id: UUID) -> Reserva:
+        """Cancel the cliente's reserva, which frees its period."""
+
+        async with self._transactions.begin(ator=cliente_id):
+            stored = await self._repository.buscar_do_cliente(reserva_id, cliente_id)
+            if stored is None:
+                raise ReservaNaoEncontrada
+            if stored.status not in CANCELAVEIS:
+                raise ReservaNaoCancelavel
+            # A pending reserva has no prazo: it is cancelled at any moment.
+            if stored.status == StatusReserva.CONFIRMADA and datetime.now(
+                UTC
+            ) > prazo_cancelamento(stored.data_check_in):
+                raise PrazoCancelamentoEncerrado
+            await self._repository.alterar_status(stored.id, StatusReserva.CANCELADA)
+            [reserva] = await self._completar(
+                [stored._replace(status=StatusReserva.CANCELADA)]
+            )
+            return reserva
+
+    async def _completar(self, rows: list[StoredReserva]) -> list[Reserva]:
+        """Complete stored reservas with the tipo of their acomodação."""
+
         # Every reserva references an existing acomodação (foreign key).
         tipos = await self._catalogo.buscar_tipos_das_acomodacoes(
-            [row.acomodacao_id for row in page]
+            [row.acomodacao_id for row in rows]
         )
-        itens = [
+        return [
             Reserva.model_validate(
                 row._asdict()
                 | {"tipo_acomodacao": tipo_summary(tipos[row.acomodacao_id])}
             )
-            for row in page
+            for row in rows
         ]
-        proximo_cursor = page[-1].id if len(rows) > tamanho else None
-        return ReservasPage(itens=itens, proximo_cursor=proximo_cursor)
 
     async def _criar(self, cliente_id: UUID, data: SolicitacaoReserva) -> Reserva:
         tipo = await self._catalogo.buscar_tipo(data.codigo)

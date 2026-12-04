@@ -16,3 +16,18 @@ class CapacidadeExcedida(DomainError):
 class AcomodacaoIndisponivel(DomainError):
     def __init__(self) -> None:
         super().__init__("Nenhuma acomodação livre no período.")
+
+
+class ReservaNaoEncontrada(DomainError):
+    def __init__(self) -> None:
+        super().__init__("Reserva não encontrada.")
+
+
+class ReservaNaoCancelavel(DomainError):
+    def __init__(self) -> None:
+        super().__init__("A reserva não pode ser cancelada.")
+
+
+class PrazoCancelamentoEncerrado(DomainError):
+    def __init__(self) -> None:
+        super().__init__("Prazo de cancelamento encerrado. Fale com a recepção.")

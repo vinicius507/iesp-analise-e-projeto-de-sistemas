@@ -82,7 +82,7 @@ O cliente consulta suas reservas e seus respectivos status, inclusive as cancela
 
 ### C-009: Cancelar Reserva
 
-O cliente cancela uma reserva `PENDENTE` a qualquer momento, ou uma reserva `CONFIRMADA` até o prazo de cancelamento, 72 horas antes do horário de check-in. Reservas `CANCELADA`, `CHECK_IN_REALIZADO` e `CHECK_OUT_REALIZADO` não são canceladas.
+O cliente cancela uma reserva `PENDENTE` a qualquer momento, ou uma reserva `CONFIRMADA` até o prazo de cancelamento, 72 horas antes do horário de check-in. Reservas `CANCELADA`, `CHECK_IN_REALIZADO` e `CHECK_OUT_REALIZADO` não são canceladas. O cancelamento libera o período da acomodação para novas reservas.
 
 **Ator(es):** Cliente
 
