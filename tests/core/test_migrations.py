@@ -8,7 +8,7 @@ import pytest
 from alembic.config import Config
 from alembic.migration import MigrationContext
 from alembic.script import ScriptDirectory
-from sqlalchemy import create_engine, insert, make_url, select, text, update
+from sqlalchemy import create_engine, delete, insert, make_url, select, text, update
 from sqlalchemy.exc import DBAPIError, IntegrityError
 
 from aegir_hotel.core.tables import (
@@ -73,7 +73,9 @@ def test_migrations_upgrade_downgrade_and_upgrade_again(migration_heads):
     assert migration_heads() == heads
 
 
-def test_catalogo_inicial_is_loaded_and_removed(migration_heads, migrations_database):
+def test_catalogo_milos_replaces_and_restores_catalogo_inicial(
+    migration_heads, migrations_database
+):
     def count_catalogo():
         engine = create_engine(migrations_database)
         try:
@@ -90,11 +92,47 @@ def test_catalogo_inicial_is_loaded_and_removed(migration_heads, migrations_data
             engine.dispose()
 
     alembic("upgrade", "head")
+    assert count_catalogo() == (6, 45, 60)
+    alembic("downgrade", "0005_quantidade_hospedes_reserva")
     assert count_catalogo() == (3, 18, 10)
     alembic("downgrade", "0003_foto_tipo_acomodacao")
     assert count_catalogo() == (0, 0, 0)
     alembic("upgrade", "head")
-    assert count_catalogo() == (3, 18, 10)
+    assert count_catalogo() == (6, 45, 60)
+
+
+def test_catalogo_milos_fails_with_reserva_on_old_acomodacao(
+    migration_heads, migrations_database
+):
+    # From any revision to the one before the catalogo de Milos.
+    alembic("upgrade", "head")
+    alembic("downgrade", "0005_quantidade_hospedes_reserva")
+    engine = create_engine(migrations_database)
+    try:
+        with engine.begin() as connection:
+            cliente_id = create_usuario(connection)
+            set_audit_context(connection, cliente_id)
+            acomodacao_id = connection.scalars(
+                select(Acomodacoes.id).where(Acomodacoes.numero == "101")
+            ).one()
+            reserva_id = create_reserva(connection, cliente_id, acomodacao_id)
+        try:
+            with pytest.raises(subprocess.CalledProcessError) as error:
+                alembic("upgrade", "head")
+
+            assert "fk_reservas_acomodacao" in error.value.stderr
+            assert migration_heads() == {"0005_quantidade_hospedes_reserva"}
+            with engine.connect() as connection:
+                assert connection.scalars(select(Reservas.id)).all() == [reserva_id]
+        finally:
+            # In this order: the eventos block the reserva, which blocks the usuario.
+            with engine.begin() as connection:
+                connection.execute(delete(EventosAuditoriaReserva))
+                connection.execute(delete(EventosAuditoria))
+                connection.execute(delete(Reservas))
+                connection.execute(delete(Usuarios))
+    finally:
+        engine.dispose()
 
 
 def test_offline_mode_renders_migration_sql(migrations_database, monkeypatch):

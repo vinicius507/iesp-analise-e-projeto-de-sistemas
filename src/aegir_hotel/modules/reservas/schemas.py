@@ -57,7 +57,7 @@ class SolicitacaoReserva(BaseModel):
         json_schema_extra={
             "examples": [
                 {
-                    "codigo": "duna",
+                    "codigo": "suite-falesia",
                     "data_check_in": "2026-12-20",
                     "data_check_out": "2026-12-24",
                     "quantidade_hospedes": 2,

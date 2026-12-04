@@ -55,7 +55,7 @@ Funcionário que gerencia reservas e registra entradas e saídas. É criado por 
 Categoria que reúne descrição, capacidade, diária de catálogo, uma foto e amenidades de acomodações com as mesmas características.
 
 **Código do tipo de acomodação**:
-Identificador estável de um tipo de acomodação, em letras minúsculas, números e hífen, como `duna`. Não muda depois de criado; o nome pode mudar.
+Identificador estável de um tipo de acomodação, em letras minúsculas, números e hífen, como `suite-falesia`. Não muda depois de criado; o nome pode mudar.
 
 **Catálogo**:
 Vitrine pública dos tipos de acomodação oferecidos pelo hotel, com descrição, capacidade, diária de catálogo, uma foto e amenidades. Não exige sessão nem contém dados pessoais.
