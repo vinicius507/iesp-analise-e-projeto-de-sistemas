@@ -13,6 +13,7 @@ Para preparar o ambiente e contribuir, consulte o [guia de contribuição](../CO
 - [Requisitos](01-REQUISITOS.md)
 - [Casos de uso](02-CASOS-DE-USO.md)
 - [Diagramas](diagramas/), incluindo o [modelo lógico](diagramas/03-modelo-logico.mmd)
+  e o [ciclo de vida da reserva](diagramas/04-maquina-estados-reserva.mmd)
 - [Glossário do domínio](../GLOSSARY.md)
 
 ## Decisões

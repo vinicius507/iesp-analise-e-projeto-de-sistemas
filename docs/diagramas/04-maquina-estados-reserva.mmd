@@ -1,0 +1,19 @@
+---
+title: Ciclo de vida da Reserva
+---
+stateDiagram-v2
+    [*] --> PENDENTE : cliente reserva (C-005)
+
+    PENDENTE --> CONFIRMADA : recepcionista (C-011)<br>ou pagamento (C-006)
+    PENDENTE --> CANCELADA : cliente (C-009), recepcionista (C-012)<br>ou expiração 72 horas após a criação (C-019)
+    CONFIRMADA --> CANCELADA : cliente até o prazo de cancelamento (C-009)<br>ou recepcionista (C-012)
+    CONFIRMADA --> CHECK_IN_REALIZADO : recepcionista (C-013)
+    CHECK_IN_REALIZADO --> CHECK_OUT_REALIZADO : recepcionista (C-014)
+
+    CANCELADA --> [*]
+    CHECK_OUT_REALIZADO --> [*]
+
+    note right of CONFIRMADA
+        Prazo de cancelamento: 72 horas antes
+        do horário de check-in (14h, America/Bahia)
+    end note
