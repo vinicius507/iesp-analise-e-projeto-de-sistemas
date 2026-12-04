@@ -24,12 +24,12 @@ RESERVA_EXAMPLE = {
     "data_check_in": "2026-12-20",
     "data_check_out": "2026-12-24",
     "quantidade_hospedes": 2,
-    "diaria_contratada": "1280.00",
-    "valor_total": "5120.00",
+    "diaria_contratada": "8700.00",
+    "valor_total": "34800.00",
     "tipo_acomodacao": {
-        "codigo": "duna",
-        "nome": "Suíte Duna",
-        "foto_url": "/photos/suite-dune.webp",
+        "codigo": "suite-falesia",
+        "nome": "Suíte Falésia",
+        "foto_url": "/photos/suite-cliff.webp",
     },
 }
 
