@@ -99,18 +99,28 @@ def outro_cliente(client):
 
 
 @pytest.fixture
-def cancelar(database):
-    """Cancel a reserva directly in the database, as the sistema."""
+def alterar_status(database):
+    """
+    Write the status of a reserva directly in the database, as the sistema,
+    with the check-in and check-out instants that the status requires.
+    """
 
-    def cancel(reserva_id):
+    def write(reserva_id, status):
         database.execute(text("SELECT set_config('app.ator', 'sistema', true)"))
         database.execute(
-            text("UPDATE reservas SET status = 'CANCELADA' WHERE id = :id"),
-            {"id": reserva_id},
+            text(
+                "UPDATE reservas SET status = CAST(:status AS status_reserva),"
+                " check_in_realizado_em = CASE WHEN CAST(:status AS status_reserva)"
+                " IN ('CHECK_IN_REALIZADO', 'CHECK_OUT_REALIZADO') THEN now() END,"
+                " check_out_realizado_em = CASE WHEN CAST(:status AS status_reserva)"
+                " = 'CHECK_OUT_REALIZADO' THEN now() END"
+                " WHERE id = :id"
+            ),
+            {"status": status, "id": reserva_id},
         )
         database.commit()
 
-    return cancel
+    return write
 
 
 @pytest.fixture

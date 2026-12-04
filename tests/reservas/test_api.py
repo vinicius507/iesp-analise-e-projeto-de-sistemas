@@ -238,11 +238,11 @@ def test_reservas_of_another_cliente_are_not_listed(
 
 
 def test_cancelled_reserva_is_listed_with_its_status(
-    client, cliente, create_tipo, hoje, cancelar
+    client, cliente, create_tipo, hoje, alterar_status
 ):
     create_tipo()
     reserva = client.post(ROUTE, json=request_body(hoje)).json()
-    cancelar(reserva["id"])
+    alterar_status(reserva["id"], "CANCELADA")
 
     response = client.get(ROUTE)
 
@@ -268,3 +268,120 @@ def test_listing_without_session_returns_401(client):
 
 def test_listing_as_recepcionista_returns_403(client, recepcionista):
     assert client.get(ROUTE).status_code == 403
+
+
+def cancel_route(reserva_id):
+    return f"{ROUTE}/{reserva_id}/cancelar"
+
+
+def test_cliente_cancels_pending_reserva(client, cliente, create_tipo, hoje):
+    create_tipo()
+    reserva = client.post(ROUTE, json=request_body(hoje)).json()
+
+    response = client.post(cancel_route(reserva["id"]))
+
+    assert response.status_code == 200
+    assert response.json() == reserva | {"status": "CANCELADA"}
+    assert client.get(ROUTE).json()["itens"] == [reserva | {"status": "CANCELADA"}]
+
+
+def test_cancelling_unknown_reserva_returns_404(client, cliente):
+    response = client.post(cancel_route("0199a3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d"))
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Reserva não encontrada."}
+
+
+def test_cancelling_reserva_of_another_cliente_returns_404(
+    client, cliente, outro_cliente, create_tipo, hoje
+):
+    create_tipo()
+    reserva = client.post(ROUTE, json=request_body(hoje)).json()
+    outro_cliente()
+
+    response = client.post(cancel_route(reserva["id"]))
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Reserva não encontrada."}
+
+
+@pytest.mark.parametrize(
+    "status", ["CANCELADA", "CHECK_IN_REALIZADO", "CHECK_OUT_REALIZADO"]
+)
+def test_cancelling_reserva_in_final_or_used_status_returns_409(
+    client, cliente, create_tipo, hoje, alterar_status, status
+):
+    create_tipo()
+    reserva = client.post(ROUTE, json=request_body(hoje)).json()
+    alterar_status(reserva["id"], status)
+
+    response = client.post(cancel_route(reserva["id"]))
+
+    assert response.status_code == 409
+    assert response.json() == {"detail": "A reserva não pode ser cancelada."}
+
+
+def test_cancelling_the_same_reserva_twice_returns_409(
+    client, cliente, create_tipo, hoje
+):
+    create_tipo()
+    reserva = client.post(ROUTE, json=request_body(hoje)).json()
+    assert client.post(cancel_route(reserva["id"])).status_code == 200
+
+    response = client.post(cancel_route(reserva["id"]))
+
+    assert response.status_code == 409
+    assert response.json() == {"detail": "A reserva não pode ser cancelada."}
+
+
+def test_cancelling_confirmed_reserva_after_prazo_returns_409(
+    client, cliente, create_tipo, hoje, alterar_status
+):
+    create_tipo()
+    reserva = client.post(ROUTE, json=request_body(hoje, inicio=1)).json()
+    alterar_status(reserva["id"], "CONFIRMADA")
+
+    response = client.post(cancel_route(reserva["id"]))
+
+    assert response.status_code == 409
+    assert response.json() == {
+        "detail": "Prazo de cancelamento encerrado. Fale com a recepção."
+    }
+
+
+def test_cliente_cancels_confirmed_reserva_before_prazo(
+    client, cliente, create_tipo, hoje, alterar_status
+):
+    create_tipo()
+    reserva = client.post(ROUTE, json=request_body(hoje, inicio=10)).json()
+    alterar_status(reserva["id"], "CONFIRMADA")
+
+    response = client.post(cancel_route(reserva["id"]))
+
+    assert response.status_code == 200
+    assert response.json() == reserva | {"status": "CANCELADA"}
+
+
+def test_cancelled_period_is_reserved_again_in_the_same_acomodacao(
+    client, cliente, create_tipo, hoje, numero_acomodacao
+):
+    create_tipo(numeros=("T-101",))
+    reserva = client.post(ROUTE, json=request_body(hoje)).json()
+    assert client.post(cancel_route(reserva["id"])).status_code == 200
+
+    response = client.post(ROUTE, json=request_body(hoje))
+
+    assert response.status_code == 201
+    assert numero_acomodacao(response.json()["id"]) == "T-101"
+
+
+def test_cancelling_without_session_returns_401(client):
+    response = client.post(cancel_route("0199a3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d"))
+
+    assert response.status_code == 401
+
+
+def test_cancelling_as_recepcionista_returns_403(client, recepcionista):
+    response = client.post(cancel_route("0199a3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d"))
+
+    assert response.status_code == 403

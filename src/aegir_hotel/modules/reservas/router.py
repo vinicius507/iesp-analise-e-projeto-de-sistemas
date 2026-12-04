@@ -1,7 +1,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import Depends, Query
+from fastapi import Depends, Path, Query
 from fastapi.exceptions import RequestValidationError
 
 from aegir_hotel.core.errors import InvalidInput
@@ -13,6 +13,9 @@ from aegir_hotel.modules.reservas.domain import Reserva
 from aegir_hotel.modules.reservas.errors import (
     AcomodacaoIndisponivel,
     CapacidadeExcedida,
+    PrazoCancelamentoEncerrado,
+    ReservaNaoCancelavel,
+    ReservaNaoEncontrada,
     TipoAcomodacaoNaoEncontrado,
 )
 from aegir_hotel.modules.reservas.schemas import ReservasPage, SolicitacaoReserva
@@ -83,6 +86,40 @@ async def listar_reservas(
     ] = None,
 ) -> ReservasPage:
     return await service.listar(sessao.usuario.id, tamanho=tamanho, cursor=cursor)
+
+
+@router.post(
+    "/{reserva_id}/cancelar",
+    summary="Cancelar reserva",
+    description=(
+        "Cancela uma reserva do cliente da sessão e libera o período da "
+        "acomodação. Uma reserva pendente é cancelada a qualquer momento; uma "
+        "confirmada, até o prazo de cancelamento, 72 horas antes do horário de "
+        "check-in (14h da data de check-in, no fuso do hotel). Depois do prazo, "
+        "só a recepção cancela a reserva. Reservas já canceladas ou com check-in "
+        "ou check-out realizado não são canceladas. O cancelamento não gera "
+        "reembolso."
+    ),
+    response_description="Reserva cancelada.",
+    responses={
+        200: {
+            "content": {
+                "application/json": {
+                    "example": RESERVA_EXAMPLE | {"status": "CANCELADA"}
+                }
+            }
+        }
+    },
+)
+@handles_exception(ReservaNaoEncontrada, status_code=404)
+@handles_exception(ReservaNaoCancelavel, status_code=409)
+@handles_exception(PrazoCancelamentoEncerrado, status_code=409)
+async def cancelar_reserva(
+    reserva_id: Annotated[UUID, Path(description="Identificador da reserva.")],
+    sessao: SessaoCliente,
+    service: Annotated[ReservasService, Depends()],
+) -> Reserva:
+    return await service.cancelar(sessao.usuario.id, reserva_id)
 
 
 @router.post(

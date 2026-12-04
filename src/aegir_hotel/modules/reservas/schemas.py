@@ -1,7 +1,6 @@
 from datetime import date, datetime
 from typing import Annotated, ClassVar
 from uuid import UUID
-from zoneinfo import ZoneInfo
 
 from pydantic import (
     AfterValidator,
@@ -13,9 +12,7 @@ from pydantic import (
 )
 
 from aegir_hotel.core.errors import InvalidInput
-from aegir_hotel.modules.reservas.domain import Reserva
-
-HOTEL_TIMEZONE = ZoneInfo("America/Bahia")
+from aegir_hotel.modules.reservas.domain import HOTEL_TIMEZONE, Reserva
 
 
 def today() -> date:

@@ -1,10 +1,13 @@
-from datetime import date
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from enum import StrEnum
 from typing import ClassVar
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field
+
+HOTEL_TIMEZONE = ZoneInfo("America/Bahia")
 
 
 class StatusReserva(StrEnum):
@@ -53,3 +56,15 @@ class Reserva(BaseModel):
     def valor_total(self) -> Decimal:
         noites = (self.data_check_out - self.data_check_in).days
         return self.diaria_contratada * noites
+
+
+def horario_check_in(data_check_in: date) -> datetime:
+    """When the cliente may occupy the acomodação: 14h of the check-in date."""
+
+    return datetime.combine(data_check_in, time(14), tzinfo=HOTEL_TIMEZONE)
+
+
+def prazo_cancelamento(data_check_in: date) -> datetime:
+    """Until when the cliente cancels a confirmed reserva: 72 hours before check-in."""
+
+    return horario_check_in(data_check_in).astimezone(UTC) - timedelta(hours=72)

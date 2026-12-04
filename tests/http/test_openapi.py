@@ -82,6 +82,7 @@ def test_authentication_uses_cookie_security_schemes(app, schema):
     }
     assert ("/api/reservas", "post") in with_sessao
     assert ("/api/reservas", "get") in with_sessao
+    assert ("/api/reservas/{reserva_id}/cancelar", "post") in with_sessao
     assert secured == {
         **with_sessao,
         ("/api/auth/refresh", "post"): [{"RefreshCookie": []}],
