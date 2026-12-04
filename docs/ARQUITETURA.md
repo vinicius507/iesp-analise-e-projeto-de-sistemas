@@ -30,7 +30,15 @@ Hash de senha, tokens e recuperações são arquivos da identidade, não um paco
                                         TransactionService, EmailRecuperacaoSenhaService
   get_sessao_atual ── AuthCookiesService, TokensService   (sem banco)
   ```
-- A forma dos contratos entre módulos continua aberta ([ADR 0005](adr/0005-fronteiras-modulares-e-transacoes.md)). Hoje identidade expõe apenas `Sessao`, `SessaoAtual`, `SessaoCliente` e `SessaoRecepcionista`; o `service.py` é candidato a superfície pública quando surgir o primeiro consumidor.
+- Um módulo lê os dados de outro por um serviço público, recebido por `Depends`, que devolve objetos de domínio; nunca pelos repositories ou tabelas dele ([ADR 0005](adr/0005-fronteiras-modulares-e-transacoes.md), [ADR 0022](adr/0022-leitura-do-catalogo-por-servico-publico.md)). O serviço público não abre transação: a leitura corre na transação de quem chama. Hoje há dois contratos:
+  - identidade expõe `Sessao`, `SessaoAtual`, `SessaoCliente` e `SessaoRecepcionista`;
+  - catálogo expõe o `CatalogoService`, em `catalogo/service.py`, que busca o tipo de acomodação pelo código e lista as acomodações de um tipo, por número em ordem de bytes.
+
+  ```
+  reservas/router ── ReservasService ─┬─ CatalogoService ── TiposAcomodacaoRepository, AcomodacoesRepository
+                                      ├─ ReservasRepository
+                                      └─ TransactionService
+  ```
 - Cada módulo é dono das alterações dos seus dados. Repositories são internos e só escrevem nas tabelas do próprio módulo, mesmo com o arquivo de tabelas compartilhado. Integrações usam contratos explícitos e preferem referências por ID ([ADR 0005](adr/0005-fronteiras-modulares-e-transacoes.md)).
 - O caso de uso coordenador delimita a transação, com o `TransactionService` de `core/transactions.py`. A dependência de sessão não faz commit automático, e repositories podem fazer `flush`, mas não commit.
 
@@ -104,7 +112,7 @@ async def register(...) -> Usuario: ...
 
 Tags novas são descritas em `TAGS`, no `router.py` do módulo, e incluídas em `TAGS`, em `app.py`.
 
-[`tests/http/test_openapi.py`](../tests/http/test_openapi.py) e [`tests/http/test_errors.py`](../tests/http/test_errors.py) falham se uma operação ficar sem resumo, descrição, tag única ou exemplo de sucesso, se restar uma descrição padrão em inglês do FastAPI, se uma tag usada não for descrita ou uma descrita não for usada, se uma rota não usar o `APIRouter` do projeto ou se uma exceção declarada não aparecer no schema. Só `/api/auth/me` e `/api/auth/refresh` declaram `security`.
+[`tests/http/test_openapi.py`](../tests/http/test_openapi.py) e [`tests/http/test_errors.py`](../tests/http/test_errors.py) falham se uma operação ficar sem resumo, descrição, tag única ou exemplo de sucesso, se restar uma descrição padrão em inglês do FastAPI, se uma tag usada não for descrita ou uma descrita não for usada, se uma rota não usar o `APIRouter` do projeto ou se uma exceção declarada não aparecer no schema. Toda rota que usa a sessão, direto ou por `SessaoCliente` e `SessaoRecepcionista`, declara `security` com `AccessCookie`, e só `/api/auth/refresh` declara `RefreshCookie`.
 
 Todas as rotas, inclusive health e a documentação, ficam sob o prefixo global `/api` (`API_PREFIX`, em `http/routing.py`). O `app.py` aplica o prefixo ao incluir cada router; o `router.py` do módulo declara só o próprio caminho, como `/auth` ([ADR 0020](adr/0020-prefixo-global-api.md)).
 

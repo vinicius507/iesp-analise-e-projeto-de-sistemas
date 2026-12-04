@@ -55,6 +55,7 @@ async def create_reserva(session: AsyncSession, cliente_id: UUID) -> UUID:
             data_check_in=date(2027, 1, 10),
             data_check_out=date(2027, 1, 12),
             diaria_contratada=Decimal("300.00"),
+            quantidade_hospedes=2,
         )
         .returning(Reservas.id)
     )

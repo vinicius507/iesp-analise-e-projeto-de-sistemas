@@ -1,0 +1,18 @@
+from aegir_hotel.core.errors import DomainError
+
+
+class TipoAcomodacaoNaoEncontrado(DomainError):
+    def __init__(self) -> None:
+        super().__init__("Tipo de acomodação não encontrado.")
+
+
+class CapacidadeExcedida(DomainError):
+    def __init__(self) -> None:
+        super().__init__(
+            "A quantidade de hóspedes excede a capacidade do tipo de acomodação."
+        )
+
+
+class AcomodacaoIndisponivel(DomainError):
+    def __init__(self) -> None:
+        super().__init__("Nenhuma acomodação livre no período.")

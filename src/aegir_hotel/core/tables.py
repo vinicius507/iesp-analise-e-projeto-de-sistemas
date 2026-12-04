@@ -149,6 +149,7 @@ class Reservas(Base):
     atualizado_em: Mapped[datetime.datetime] = mapped_column(
         DateTime(True), nullable=False, server_default=text("now()")
     )
+    quantidade_hospedes: Mapped[int] = mapped_column(Integer, nullable=False)
     check_in_realizado_em: Mapped[datetime.datetime | None] = mapped_column(
         DateTime(True)
     )
