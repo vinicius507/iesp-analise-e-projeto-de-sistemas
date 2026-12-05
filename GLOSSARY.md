@@ -97,6 +97,9 @@ Hora a partir da qual o cliente ocupa a acomodação: 14h da data de check-in, n
 **Prazo de cancelamento**:
 Limite até o qual o cliente cancela uma reserva confirmada: 72 horas antes do **Horário de check-in**. Depois dele, ninguém cancela a reserva.
 
+**Prazo de expiração**:
+Limite até o qual uma reserva pendente pode ser paga antes de o sistema a cancelar: 72 horas após a criação ou no **Horário de check-in**, o que vier primeiro, com mínimo de 30 minutos.
+
 **Amenidade**:
 Comodidade oferecida por um tipo de acomodação, como ar-condicionado ou acesso à internet.
 

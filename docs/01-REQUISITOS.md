@@ -82,8 +82,9 @@ O reembolso segue o status:
 
 ### RF-020: Expiração de Reserva Pendente
 
-O sistema deve cancelar automaticamente a reserva com status pendente 72 horas
-após sua criação, liberando a acomodação.
+O sistema deve cancelar automaticamente a reserva `PENDENTE` após 72 horas da
+criação ou no horário de check-in (15h, no fuso `Europe/Athens`), o que vier
+primeiro, com mínimo de 30 minutos a partir da criação, liberando a acomodação.
 
 ### RF-021: Aparência do Usuário
 

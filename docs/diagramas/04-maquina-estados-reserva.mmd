@@ -5,11 +5,17 @@ stateDiagram-v2
     [*] --> PENDENTE : cliente reserva (C-005)
 
     PENDENTE --> CONFIRMADA : pagamento (C-006)
-    PENDENTE --> CANCELADA : cliente (C-009)<br>ou expiração 72 horas após a criação (C-019)
+    PENDENTE --> CANCELADA : cliente (C-009)<br>ou expiração do prazo (C-019)
     CONFIRMADA --> CANCELADA : cliente até o prazo de cancelamento (C-009)
 
     CANCELADA --> [*]
     CONFIRMADA --> [*]
+
+    note right of PENDENTE
+        Prazo de expiração: menor entre 72 horas após a criação
+        e o horário de check-in (15h, Europe/Athens),
+        com mínimo de 30 minutos
+    end note
 
     note right of CONFIRMADA
         Prazo de cancelamento: 72 horas antes

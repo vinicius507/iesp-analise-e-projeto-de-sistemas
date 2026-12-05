@@ -104,7 +104,7 @@ O cliente cancela uma reserva `PENDENTE` a qualquer momento, ou uma reserva `CON
 
 ### C-019: Expirar Reserva Pendente
 
-A rotina do sistema cancela a reserva pendente há 72 horas, junto com sua cobrança e seu pagamento PIX em aberto.
+A rotina do sistema cancela a reserva `PENDENTE` cujo prazo de expiração venceu (72 horas após a criação ou no horário de check-in, o que vier primeiro, com mínimo de 30 minutos), junto com sua cobrança e seu pagamento PIX em aberto.
 
 **Ator(es):** Rotina do Sistema
 
