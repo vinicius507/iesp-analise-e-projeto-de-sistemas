@@ -41,7 +41,7 @@ def gerar_qr_code(link: str) -> str:
 
 def is_expired(pix: StoredPagamentoPix) -> bool:
     return pix.status == StatusPagamentoPix.EXPIRADO or (
-        pix.status == StatusPagamentoPix.PENDENTE and pix.expired
+        pix.status == StatusPagamentoPix.PENDENTE and pix.expirado
     )
 
 
