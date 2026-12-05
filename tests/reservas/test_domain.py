@@ -2,8 +2,8 @@ from datetime import UTC, date, datetime
 from uuid import uuid4
 
 from aegir_hotel.modules.reservas.domain import (
-    CheckIn,
-    Ocupacao,
+    CheckInDisponivel,
+    OccupiedPeriod,
     check_ins_disponiveis,
     prazo_cancelamento,
 )
@@ -31,41 +31,41 @@ def test_without_reservas_every_date_has_check_out_maximo_at_fim():
     check_ins = check_ins_disponiveis([uuid4(), uuid4()], [], inicio=dia(1), fim=dia(4))
 
     assert check_ins == [
-        CheckIn(data=dia(1), check_out_maximo=dia(4)),
-        CheckIn(data=dia(2), check_out_maximo=dia(4)),
-        CheckIn(data=dia(3), check_out_maximo=dia(4)),
+        CheckInDisponivel(data=dia(1), check_out_maximo=dia(4)),
+        CheckInDisponivel(data=dia(2), check_out_maximo=dia(4)),
+        CheckInDisponivel(data=dia(3), check_out_maximo=dia(4)),
     ]
 
 
 def test_date_with_every_acomodacao_occupied_is_absent():
     a, b = uuid4(), uuid4()
-    ocupacoes = [Ocupacao(a, dia(2), dia(3)), Ocupacao(b, dia(1), dia(3))]
+    periodos = [OccupiedPeriod(a, dia(2), dia(3)), OccupiedPeriod(b, dia(1), dia(3))]
 
-    check_ins = check_ins_disponiveis([a, b], ocupacoes, inicio=dia(1), fim=dia(4))
+    check_ins = check_ins_disponiveis([a, b], periodos, inicio=dia(1), fim=dia(4))
 
     assert [check_in.data for check_in in check_ins] == [dia(1), dia(3)]
 
 
 def test_reserva_ends_check_out_maximo_and_frees_its_check_out_date():
     a = uuid4()
-    ocupacoes = [Ocupacao(a, dia(1), dia(3))]
+    periodos = [OccupiedPeriod(a, dia(1), dia(3))]
 
-    check_ins = check_ins_disponiveis([a], ocupacoes, inicio=dia(0), fim=dia(5))
+    check_ins = check_ins_disponiveis([a], periodos, inicio=dia(0), fim=dia(5))
 
     assert check_ins == [
-        CheckIn(data=dia(0), check_out_maximo=dia(1)),
-        CheckIn(data=dia(3), check_out_maximo=dia(5)),
-        CheckIn(data=dia(4), check_out_maximo=dia(5)),
+        CheckInDisponivel(data=dia(0), check_out_maximo=dia(1)),
+        CheckInDisponivel(data=dia(3), check_out_maximo=dia(5)),
+        CheckInDisponivel(data=dia(4), check_out_maximo=dia(5)),
     ]
 
 
-def test_fragmented_ocupacao_takes_the_latest_check_out_among_free_acomodacoes():
+def test_fragmented_occupation_takes_the_latest_check_out_among_free_acomodacoes():
     a, b = uuid4(), uuid4()
-    ocupacoes = [Ocupacao(a, dia(1), dia(3)), Ocupacao(b, dia(3), dia(5))]
+    periodos = [OccupiedPeriod(a, dia(1), dia(3)), OccupiedPeriod(b, dia(3), dia(5))]
 
-    check_ins = check_ins_disponiveis([a, b], ocupacoes, inicio=dia(1), fim=dia(6))
+    check_ins = check_ins_disponiveis([a, b], periodos, inicio=dia(1), fim=dia(6))
 
-    assert check_ins[0] == CheckIn(data=dia(1), check_out_maximo=dia(3))
+    assert check_ins[0] == CheckInDisponivel(data=dia(1), check_out_maximo=dia(3))
 
 
 def test_tipo_without_acomodacoes_has_no_check_ins():

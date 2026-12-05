@@ -14,7 +14,7 @@ from aegir_hotel.modules.identidade.service import IdentidadeService
 from aegir_hotel.modules.pagamentos.domain import PagamentoPix
 from aegir_hotel.modules.pagamentos.service import PagamentosService
 from aegir_hotel.modules.reservas.domain import (
-    CheckIn,
+    CheckInDisponivel,
     Reserva,
     StatusReserva,
     TipoAcomodacaoReservado,
@@ -33,7 +33,6 @@ from aegir_hotel.modules.reservas.errors import (
 )
 from aegir_hotel.modules.reservas.repository import ReservasRepository, StoredReserva
 from aegir_hotel.modules.reservas.schemas import (
-    CheckInDisponivel,
     ConsultaDisponibilidade,
     Disponibilidade,
     ReservasPage,
@@ -90,7 +89,7 @@ class ReservasService:
                 raise AcomodacaoIndisponivel from exc
             raise
 
-    async def disponibilidade(
+    async def consultar_disponibilidade(
         self, consulta: ConsultaDisponibilidade
     ) -> Disponibilidade:
         """The possible check-ins of the tipo in the period; it reserves nothing."""
@@ -103,23 +102,20 @@ class ReservasService:
         acomodacao_ids = [
             a.id for a in await self._catalogo.listar_acomodacoes(tipo.id)
         ]
-        check_ins: list[CheckIn] = []
+        check_ins: list[CheckInDisponivel] = []
         if acomodacao_ids:
-            ocupacoes = await self._repository.listar_ocupacoes(
+            periodos = await self._repository.listar_periodos_ocupados(
                 acomodacao_ids, inicio=consulta.inicio, fim=consulta.fim
             )
             check_ins = check_ins_disponiveis(
-                acomodacao_ids, ocupacoes, inicio=consulta.inicio, fim=consulta.fim
+                acomodacao_ids, periodos, inicio=consulta.inicio, fim=consulta.fim
             )
 
         return Disponibilidade(
             tipo=tipo.codigo,
             inicio=consulta.inicio,
             fim=consulta.fim,
-            check_ins=[
-                CheckInDisponivel(data=c.data, check_out_maximo=c.check_out_maximo)
-                for c in check_ins
-            ],
+            check_ins=check_ins,
         )
 
     async def listar(

@@ -86,7 +86,7 @@ def prazo_cancelamento(data_check_in: date) -> datetime:
     return horario_check_in(data_check_in).astimezone(UTC) - timedelta(hours=72)
 
 
-class Ocupacao(NamedTuple):
+class OccupiedPeriod(NamedTuple):
     """The period a reserva not cancelled holds an acomodação: [check-in, check-out)."""
 
     acomodacao_id: UUID
@@ -94,47 +94,54 @@ class Ocupacao(NamedTuple):
     data_check_out: date
 
 
-class CheckIn(NamedTuple):
-    """A possible check-in date and the latest check-out from it."""
+class CheckInDisponivel(BaseModel):
+    data: date = Field(description="Data de check-in possível.")
+    check_out_maximo: date = Field(
+        description=(
+            "Data de check-out mais distante a partir deste check-in, até o fim do "
+            "período consultado."
+        )
+    )
 
-    data: date
-    check_out_maximo: date
+    model_config: ClassVar[ConfigDict] = ConfigDict(frozen=True)
 
 
 def check_out_maximo(
-    ocupacoes: Sequence[Ocupacao], data: date, fim: date
+    periodos: Sequence[OccupiedPeriod], data: date, fim: date
 ) -> date | None:
     """
     Latest check-out of one acomodação from the check-in on `data`: the start of
-    its next ocupação, up to `fim`; None when the night of `data` is occupied.
+    its next occupied period, up to `fim`; None when the night of `data` is occupied.
     """
 
     limite = fim
-    for ocupacao in ocupacoes:
-        if ocupacao.data_check_in <= data < ocupacao.data_check_out:
+    for periodo in periodos:
+        if periodo.data_check_in <= data < periodo.data_check_out:
             return None
-        if data < ocupacao.data_check_in < limite:
-            limite = ocupacao.data_check_in
+        if data < periodo.data_check_in < limite:
+            limite = periodo.data_check_in
     return limite
 
 
 def check_ins_disponiveis(
     acomodacao_ids: Sequence[UUID],
-    ocupacoes: Sequence[Ocupacao],
+    periodos: Sequence[OccupiedPeriod],
     *,
     inicio: date,
     fim: date,
-) -> list[CheckIn]:
+) -> list[CheckInDisponivel]:
     """
     Each date in [inicio, fim) with a free acomodação that night, with the latest
     check-out among the free ones, never after `fim`.
     """
 
-    por_acomodacao: dict[UUID, list[Ocupacao]] = {id_: [] for id_ in acomodacao_ids}
-    for ocupacao in ocupacoes:
-        por_acomodacao.setdefault(ocupacao.acomodacao_id, []).append(ocupacao)
+    por_acomodacao: dict[UUID, list[OccupiedPeriod]] = {
+        id_: [] for id_ in acomodacao_ids
+    }
+    for periodo in periodos:
+        por_acomodacao.setdefault(periodo.acomodacao_id, []).append(periodo)
 
-    check_ins: list[CheckIn] = []
+    check_ins: list[CheckInDisponivel] = []
     for n in range((fim - inicio).days):
         data = inicio + timedelta(days=n)
         limites = [
@@ -144,5 +151,7 @@ def check_ins_disponiveis(
             is not None
         ]
         if limites:
-            check_ins.append(CheckIn(data=data, check_out_maximo=max(limites)))
+            check_ins.append(
+                CheckInDisponivel(data=data, check_out_maximo=max(limites))
+            )
     return check_ins

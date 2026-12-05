@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from aegir_hotel.core.database import DatabaseSession
 from aegir_hotel.core.tables import Reservas
 from aegir_hotel.modules.reservas.domain import (
-    Ocupacao,
+    OccupiedPeriod,
     Reserva,
     StatusReserva,
     TipoAcomodacaoReservado,
@@ -82,7 +82,7 @@ def to_stored(
     )
 
 
-def ocupa(acomodacao_ids: Sequence[UUID], *, inicio: date, fim: date):
+def occupies(acomodacao_ids: Sequence[UUID], *, inicio: date, fim: date):
     """Conditions of a reserva not cancelled that crosses [inicio, fim) in the acomodações."""
 
     return (
@@ -108,22 +108,26 @@ class ReservasRepository:
 
         stmt = (
             select(Reservas.acomodacao_id)
-            .where(*ocupa(acomodacao_ids, inicio=data_check_in, fim=data_check_out))
+            .where(*occupies(acomodacao_ids, inicio=data_check_in, fim=data_check_out))
             .distinct()
         )
         return set(await self._session.scalars(stmt))
 
-    async def listar_ocupacoes(
+    async def listar_periodos_ocupados(
         self, acomodacao_ids: Sequence[UUID], *, inicio: date, fim: date
-    ) -> list[Ocupacao]:
+    ) -> list[OccupiedPeriod]:
         """Periods of the reservas not cancelled that cross [inicio, fim)."""
 
         stmt = select(
             Reservas.acomodacao_id, Reservas.data_check_in, Reservas.data_check_out
-        ).where(*ocupa(acomodacao_ids, inicio=inicio, fim=fim))
+        ).where(*occupies(acomodacao_ids, inicio=inicio, fim=fim))
 
         rows = await self._session.execute(stmt)
-        return [Ocupacao(*row) for row in rows]
+        periodos: list[OccupiedPeriod] = []
+        for row in rows:
+            acomodacao_id, check_in, check_out = row
+            periodos.append(OccupiedPeriod(acomodacao_id, check_in, check_out))
+        return periodos
 
     async def criar(
         self,

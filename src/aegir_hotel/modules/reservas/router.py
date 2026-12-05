@@ -106,7 +106,7 @@ async def consultar_disponibilidade(
     consulta: Annotated[ConsultaDisponibilidade, Query()],
     service: Annotated[ReservasService, Depends()],
 ) -> Disponibilidade:
-    return await service.disponibilidade(consulta)
+    return await service.consultar_disponibilidade(consulta)
 
 
 @router.get(

@@ -12,10 +12,10 @@ from pydantic import (
 )
 
 from aegir_hotel.core.errors import InvalidInput
-from aegir_hotel.modules.reservas.domain import Reserva, today
+from aegir_hotel.modules.reservas.domain import CheckInDisponivel, Reserva, today
 
 # Longest period of a consulta de disponibilidade, in days from inicio to fim.
-JANELA_DISPONIBILIDADE = 366
+MAX_PERIOD_DAYS = 366
 
 
 def validate_check_in(value: date) -> date:
@@ -126,21 +126,11 @@ class ConsultaDisponibilidade(BaseModel):
                 "periodo_invalido",
                 "A data de fim deve ser depois da data de início.",
             )
-        if (value - inicio).days > JANELA_DISPONIBILIDADE:
+        if (value - inicio).days > MAX_PERIOD_DAYS:
             raise InvalidInput(
                 "janela_excedida", "O período da consulta deve ter até 366 dias."
             )
         return value
-
-
-class CheckInDisponivel(BaseModel):
-    data: date = Field(description="Data de check-in possível.")
-    check_out_maximo: date = Field(
-        description=(
-            "Data de check-out mais distante a partir deste check-in, até o fim do "
-            "período consultado."
-        )
-    )
 
 
 class Disponibilidade(BaseModel):
