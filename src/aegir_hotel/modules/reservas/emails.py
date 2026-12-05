@@ -25,7 +25,7 @@ def format_instant(value: datetime) -> str:
     return f"{local:%H:%M} de {format_date(local.date())}"
 
 
-def format_reais(value: Decimal) -> str:
+def format_money(value: Decimal) -> str:
     """Brazilian notation: R$ 5.120,00."""
 
     digits = f"{value:,.2f}".translate(str.maketrans(",.", ".,"))
@@ -51,7 +51,7 @@ class EmailConfirmacaoReservaService:
                 f"Check-in: {format_date(reserva.data_check_in)}\n"
                 f"Check-out: {format_date(reserva.data_check_out)}\n"
                 f"Hóspedes: {reserva.quantidade_hospedes}\n"
-                f"Valor total: {format_reais(reserva.valor_total)}\n\n"
+                f"Valor total: {format_money(reserva.valor_total)}\n\n"
                 "A acomodação fica disponível a partir das "
                 f"{format_instant(check_in)}, no horário do hotel.\n\n"
                 "Você pode cancelar a reserva até as "
