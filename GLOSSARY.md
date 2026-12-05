@@ -83,6 +83,10 @@ _Evitar_: Tipo de acomodação como sinônimo de unidade física.
 **Reserva**:
 Solicitação de um cliente para ocupar uma acomodação durante um período de estadia.
 
+**Disponibilidade**:
+Datas em que o check-in num tipo de acomodação é possível, cada uma com a data máxima de check-out. A noite do check-out não conta: o check-out pode ser no dia do check-in de outra reserva. É calculada no momento da consulta e não reserva a acomodação.
+_Evitar_: Disponibilidade no sentido de tempo em que o sistema fica no ar.
+
 **Quantidade de hóspedes**:
 Número de pessoas que ocupam a acomodação durante a estadia, limitado à capacidade do **Tipo de acomodação**.
 
