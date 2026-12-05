@@ -199,8 +199,8 @@ def test_confirmar_sends_the_reserva_to_the_cliente_by_email(
     assert f"Check-out: {check_out:%d/%m/%Y}" in email.body
     assert "Hóspedes: 2" in email.body
     assert "Valor total: R$ 5.120,00" in email.body
-    assert f"a partir das 14:00 de {check_in:%d/%m/%Y}" in email.body
-    assert f"até as 14:00 de {prazo:%d/%m/%Y}" in email.body
+    assert f"a partir das 15:00 de {check_in:%d/%m/%Y}" in email.body
+    assert f"até as 15:00 de {prazo:%d/%m/%Y}" in email.body
     assert token not in email.body
     assert "http" not in email.body
 
