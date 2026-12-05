@@ -67,6 +67,8 @@ O exemplo vigente da composição é o módulo [`health`](../src/aegir_hotel/mod
 
 O `EmailService` de `core/emails.py` agenda o envio em `BackgroundTasks`, e o caso de uso só o chama depois do commit. A entrega não é garantida: a falha fica no log, só com o tipo da exceção, sem reenvio nem outbox. Não há autenticação nem TLS no SMTP atual, destinado ao Mailpit local ([ADR 0019](adr/0019-envio-de-email-sem-garantia-de-entrega.md)).
 
+Há dois usos do `EmailService`: a recuperação de senha, na identidade, e a confirmação da reserva, em `reservas/emails.py`, enviada depois do commit da confirmação pelo pagamento. Para obter o nome e o e-mail do cliente, `reservas` usa `IdentidadeService.buscar_usuario`, uma leitura pública da identidade que não abre transação, como o `CatalogoService` ([ADR 0022](adr/0022-leitura-do-catalogo-por-servico-publico.md)).
+
 ## Estado no processo
 
 Settings, engine e hash fictício de senha vivem no processo, não em `app.state`. `get_settings()` e `get_engine()` são dependências em cache, e `create_app()` não recebe configuração. Os testes trocam os dois por `app.dependency_overrides`, com a fixture `make_app` ([ADR 0013](adr/0013-estado-da-aplicacao-no-processo.md)).

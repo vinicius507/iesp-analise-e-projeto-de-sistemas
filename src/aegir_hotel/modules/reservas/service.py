@@ -10,6 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from aegir_hotel.core.transactions import TransactionService
 from aegir_hotel.modules.catalogo.domain import TipoAcomodacao
 from aegir_hotel.modules.catalogo.service import CatalogoService
+from aegir_hotel.modules.identidade.service import IdentidadeService
 from aegir_hotel.modules.pagamentos.domain import PagamentoPix
 from aegir_hotel.modules.pagamentos.service import PagamentosService
 from aegir_hotel.modules.reservas.domain import (
@@ -18,6 +19,7 @@ from aegir_hotel.modules.reservas.domain import (
     TipoAcomodacaoReservado,
     prazo_cancelamento,
 )
+from aegir_hotel.modules.reservas.emails import EmailConfirmacaoReservaService
 from aegir_hotel.modules.reservas.errors import (
     AcomodacaoIndisponivel,
     CapacidadeExcedida,
@@ -59,11 +61,15 @@ class ReservasService:
         catalogo: Annotated[CatalogoService, Depends()],
         transactions: Annotated[TransactionService, Depends()],
         pagamentos: Annotated[PagamentosService, Depends()],
+        identidade: Annotated[IdentidadeService, Depends()],
+        emails: Annotated[EmailConfirmacaoReservaService, Depends()],
     ) -> None:
         self._repository: ReservasRepository = repository
         self._catalogo: CatalogoService = catalogo
         self._transactions: TransactionService = transactions
         self._pagamentos: PagamentosService = pagamentos
+        self._identidade: IdentidadeService = identidade
+        self._emails: EmailConfirmacaoReservaService = emails
 
     async def solicitar(self, cliente_id: UUID, data: SolicitacaoReserva) -> Reserva:
         """Create a pending reserva in a free acomodação of the requested tipo."""
@@ -138,7 +144,10 @@ class ReservasService:
             return await self._pagamentos.gerar_pix(stored.id, stored.valor_total)
 
     async def confirmar_pelo_pagamento(self, token: SecretStr) -> Reserva:
-        """Confirm the pending reserva paid by the PIX of the token."""
+        """
+        Confirm the pending reserva paid by the PIX of the token, and send it to
+        the cliente by e-mail after the commit.
+        """
 
         async with self._transactions.begin(ator="sistema"):
             reserva_id = await self._pagamentos.buscar_reserva_do_token(token)
@@ -156,7 +165,12 @@ class ReservasService:
             await self._repository.alterar_status(confirmada.id, confirmada.status)
 
             [reserva] = await self._completar([confirmada])
-            return reserva
+
+        # After the commit: the e-mail does not undo the confirmação (ADR 0019).
+        cliente = await self._identidade.buscar_usuario(confirmada.cliente_id)
+        if cliente is not None:
+            self._emails.enviar(cliente, reserva)
+        return reserva
 
     async def _completar(self, rows: list[StoredReserva]) -> list[Reserva]:
         """Complete stored reservas with the tipo of their acomodação."""

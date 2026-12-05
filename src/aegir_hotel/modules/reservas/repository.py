@@ -31,6 +31,7 @@ class StoredReserva(NamedTuple):
     quantidade_hospedes: int
     diaria_contratada: Decimal
     acomodacao_id: UUID
+    cliente_id: UUID
 
     @property
     def valor_total(self) -> Decimal:
@@ -50,13 +51,23 @@ def select_stored():
         Reservas.quantidade_hospedes,
         Reservas.diaria_contratada,
         Reservas.acomodacao_id,
+        Reservas.cliente_id,
     )
 
 
 def to_stored(
-    row: Row[UUID, str, date, date, int, Decimal, UUID],
+    row: Row[UUID, str, date, date, int, Decimal, UUID, UUID],
 ) -> StoredReserva:
-    reserva_id, status, check_in, check_out, hospedes, diaria, acomodacao_id = row
+    (
+        reserva_id,
+        status,
+        check_in,
+        check_out,
+        hospedes,
+        diaria,
+        acomodacao_id,
+        cliente_id,
+    ) = row
 
     return StoredReserva(
         id=reserva_id,
@@ -66,6 +77,7 @@ def to_stored(
         quantidade_hospedes=hospedes,
         diaria_contratada=diaria,
         acomodacao_id=acomodacao_id,
+        cliente_id=cliente_id,
     )
 
 
