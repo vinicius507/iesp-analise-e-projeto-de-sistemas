@@ -74,9 +74,9 @@ class Reserva(BaseModel):
 
 
 def horario_check_in(data_check_in: date) -> datetime:
-    """When the cliente may occupy the acomodação: 14h of the check-in date."""
+    """When the cliente may occupy the acomodação: 15h of the check-in date."""
 
-    return datetime.combine(data_check_in, time(14), tzinfo=HOTEL_TIMEZONE)
+    return datetime.combine(data_check_in, time(15), tzinfo=HOTEL_TIMEZONE)
 
 
 def prazo_cancelamento(data_check_in: date) -> datetime:
