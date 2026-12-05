@@ -399,3 +399,112 @@ def test_cancelling_as_recepcionista_returns_403(client, recepcionista):
     response = client.post(cancel_route("0199a3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d"))
 
     assert response.status_code == 403
+
+
+PROXIMA_ROUTE = f"{ROUTE}/proxima"
+
+
+def test_proxima_is_the_nearest_pending_or_confirmed_check_in(
+    client, cliente, create_tipo, hoje, alterar_status
+):
+    create_tipo()
+    assert client.post(ROUTE, json=request_body(hoje, inicio=5)).status_code == 201
+    confirmada = client.post(ROUTE, json=request_body(hoje, inicio=2)).json()
+    alterar_status(confirmada["id"], "CONFIRMADA")
+
+    response = client.get(PROXIMA_ROUTE)
+
+    assert response.status_code == 200
+    assert response.json() == confirmada | {"status": "CONFIRMADA"}
+
+
+def test_proxima_between_pending_is_the_nearest(client, cliente, create_tipo, hoje):
+    # The nearest is created in the middle: ordering by id never finds it.
+    create_tipo(numeros=("T-101", "T-102", "T-103"))
+    assert client.post(ROUTE, json=request_body(hoje, inicio=6)).status_code == 201
+    mais_proxima = client.post(ROUTE, json=request_body(hoje, inicio=3)).json()
+    assert client.post(ROUTE, json=request_body(hoje, inicio=9)).status_code == 201
+
+    response = client.get(PROXIMA_ROUTE)
+
+    assert response.status_code == 200
+    assert response.json() == mais_proxima
+
+
+def test_proxima_includes_check_in_today(client, cliente, create_tipo, clock):
+    # Fixed clock: the day cannot turn between the POST and the GET.
+    create_tipo()
+    clock.instant = datetime(2027, 1, 15, 12, tzinfo=UTC)
+    reserva = client.post(ROUTE, json=request_body(date(2027, 1, 15), inicio=0)).json()
+
+    response = client.get(PROXIMA_ROUTE)
+
+    assert response.json() == reserva
+
+
+def test_proxima_on_the_same_check_in_is_the_first_created(
+    client, cliente, create_tipo, hoje
+):
+    create_tipo()
+    primeira = client.post(ROUTE, json=request_body(hoje)).json()
+    assert client.post(ROUTE, json=request_body(hoje)).status_code == 201
+
+    response = client.get(PROXIMA_ROUTE)
+
+    assert response.json() == primeira
+
+
+@pytest.mark.parametrize(
+    "status", ["CANCELADA", "CHECK_IN_REALIZADO", "CHECK_OUT_REALIZADO"]
+)
+def test_proxima_ignores_cancelled_or_used_reserva(
+    client, cliente, create_tipo, hoje, alterar_status, status
+):
+    create_tipo()
+    reserva = client.post(ROUTE, json=request_body(hoje)).json()
+    alterar_status(reserva["id"], status)
+
+    response = client.get(PROXIMA_ROUTE)
+
+    assert response.status_code == 204
+    assert response.content == b""
+
+
+def test_proxima_ignores_check_in_before_today(
+    client, cliente, create_tipo, hoje, alterar_datas
+):
+    create_tipo()
+    reserva = client.post(ROUTE, json=request_body(hoje)).json()
+    alterar_datas(reserva["id"], hoje - timedelta(days=3), hoje - timedelta(days=1))
+
+    response = client.get(PROXIMA_ROUTE)
+
+    assert response.status_code == 204
+    assert response.content == b""
+
+
+def test_proxima_ignores_reserva_of_another_cliente(
+    client, cliente, outro_cliente, create_tipo, hoje
+):
+    create_tipo()
+    assert client.post(ROUTE, json=request_body(hoje)).status_code == 201
+    outro_cliente()
+
+    response = client.get(PROXIMA_ROUTE)
+
+    assert response.status_code == 204
+
+
+def test_proxima_without_reservas_returns_204(client, cliente):
+    response = client.get(PROXIMA_ROUTE)
+
+    assert response.status_code == 204
+    assert response.content == b""
+
+
+def test_proxima_without_session_returns_401(client):
+    assert client.get(PROXIMA_ROUTE).status_code == 401
+
+
+def test_proxima_as_recepcionista_returns_403(client, recepcionista):
+    assert client.get(PROXIMA_ROUTE).status_code == 403

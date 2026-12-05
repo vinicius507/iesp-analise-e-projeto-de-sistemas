@@ -16,9 +16,9 @@ def hoje():
 
 @pytest.fixture
 def clock(monkeypatch):
-    """Fix the instant that the reservas schemas read as now."""
+    """Fix the instant that the reservas domain reads as now."""
 
-    from aegir_hotel.modules.reservas import schemas
+    from aegir_hotel.modules.reservas import domain
 
     class Clock(datetime):
         instant = datetime.now(UTC).replace(microsecond=0)
@@ -27,7 +27,7 @@ def clock(monkeypatch):
         def now(cls, tz=None):
             return cls.fromtimestamp(cls.instant.timestamp(), tz)
 
-    monkeypatch.setattr(schemas, "datetime", Clock)
+    monkeypatch.setattr(domain, "datetime", Clock)
     return Clock
 
 
@@ -134,6 +134,23 @@ def alterar_status(database):
                 " WHERE id = :id"
             ),
             {"status": status, "id": reserva_id},
+        )
+        database.commit()
+
+    return write
+
+
+@pytest.fixture
+def alterar_datas(database):
+    """Write the dates of a reserva directly, since the API refuses past check-ins."""
+
+    def write(reserva_id, data_check_in, data_check_out):
+        database.execute(
+            text(
+                "UPDATE reservas SET data_check_in = :check_in,"
+                " data_check_out = :check_out WHERE id = :id"
+            ),
+            {"check_in": data_check_in, "check_out": data_check_out, "id": reserva_id},
         )
         database.commit()
 

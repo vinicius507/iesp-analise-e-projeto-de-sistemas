@@ -13,7 +13,11 @@ from aegir_hotel.modules.reservas.domain import (
     Reserva,
     StatusReserva,
     TipoAcomodacaoReservado,
+    today,
 )
+
+# Status of a reserva that is still an upcoming stay.
+PROXIMAS = (StatusReserva.PENDENTE, StatusReserva.CONFIRMADA)
 
 
 class StoredReserva(NamedTuple):
@@ -134,6 +138,23 @@ class ReservasRepository:
 
         rows = await self._session.execute(stmt)
         return [to_stored(row) for row in rows]
+
+    async def buscar_proxima(self, cliente_id: UUID) -> StoredReserva | None:
+        """The cliente's next stay: pending or confirmed, check-in from today on."""
+
+        stmt = (
+            select_stored()
+            .where(
+                Reservas.cliente_id == cliente_id,
+                Reservas.status.in_(PROXIMAS),
+                Reservas.data_check_in >= today(),
+            )
+            .order_by(Reservas.data_check_in, Reservas.id)
+            .limit(1)
+        )
+
+        row = (await self._session.execute(stmt)).one_or_none()
+        return None if row is None else to_stored(row)
 
     async def buscar_do_cliente(
         self, reserva_id: UUID, cliente_id: UUID

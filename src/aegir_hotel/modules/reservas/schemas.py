@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date
 from typing import Annotated, ClassVar
 from uuid import UUID
 
@@ -12,13 +12,7 @@ from pydantic import (
 )
 
 from aegir_hotel.core.errors import InvalidInput
-from aegir_hotel.modules.reservas.domain import HOTEL_TIMEZONE, Reserva
-
-
-def today() -> date:
-    """Today at the hotel."""
-
-    return datetime.now(HOTEL_TIMEZONE).date()
+from aegir_hotel.modules.reservas.domain import Reserva, today
 
 
 def validate_check_in(value: date) -> date:
