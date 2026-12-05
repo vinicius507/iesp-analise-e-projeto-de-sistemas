@@ -23,7 +23,7 @@ class StoredPagamentoPix(NamedTuple):
     status: StatusPagamentoPix
     codigo: str
     expira_em: datetime
-    vencido: bool
+    expired: bool
 
 
 def select_pix():
@@ -38,7 +38,7 @@ def select_pix():
         PagamentosPix.status,
         PagamentosPix.codigo,
         PagamentosPix.expira_em,
-        (PagamentosPix.expira_em <= func.now()).label("vencido"),
+        (PagamentosPix.expira_em <= func.now()).label("expired"),
     )
 
 
@@ -160,12 +160,12 @@ class PagamentosPixRepository:
 def to_stored(
     row: Row[UUID, UUID, str, str, datetime, bool],
 ) -> StoredPagamentoPix:
-    pix_id, cobranca_id, status, codigo, expira_em, vencido = row
+    pix_id, cobranca_id, status, codigo, expira_em, expired = row
     return StoredPagamentoPix(
         id=pix_id,
         cobranca_id=cobranca_id,
         status=StatusPagamentoPix(status),
         codigo=codigo,
         expira_em=expira_em,
-        vencido=vencido,
+        expired=expired,
     )
