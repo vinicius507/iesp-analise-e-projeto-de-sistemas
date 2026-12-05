@@ -135,3 +135,11 @@ A rotina do sistema cancela a reserva pendente há 72 horas, junto com sua cobra
 **Ator(es):** Rotina do Sistema
 
 **Requisitos:** RF-020
+
+### C-020: Personalizar Aparência
+
+O usuário escolhe a foto de perfil e a capa entre as imagens prontas do hotel ou envia uma imagem própria, e escreve uma frase sobre si. Uma imagem enviada substitui a anterior do mesmo tipo, e voltar ao padrão apaga a escolha. Cliente e Recepcionista personalizam a própria aparência, e ninguém vê as imagens enviadas por outro usuário.
+
+**Ator(es):** Cliente, Recepcionista
+
+**Requisitos:** RF-021

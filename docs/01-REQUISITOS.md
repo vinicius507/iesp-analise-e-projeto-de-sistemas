@@ -87,6 +87,12 @@ O recepcionista deve poder realizar o check-out dos hóspedes.
 O sistema deve cancelar automaticamente a reserva com status pendente 72 horas
 após sua criação, liberando a acomodação.
 
+### RF-021: Aparência do Usuário
+
+O usuário deve poder escolher a foto de perfil e a capa, entre imagens prontas
+do hotel ou enviando uma imagem própria, e escrever uma frase sobre si. Só ele
+vê as imagens que enviou.
+
 ## Requisitos Não Funcionais
 
 ### RNF-002: Dados Reais
@@ -151,6 +157,7 @@ O sistema deve estar em conformidade com a LGPD.
 | RF-013    | Desejável  |
 | RF-014    | Desejável  |
 | RF-020    | Desejável  |
+| RF-021    | Desejável  |
 
 **Legenda:**
 

@@ -43,6 +43,28 @@ Etapa final da recuperação de senha, em que a nova senha substitui a anterior.
 **Token de recuperação**:
 Comprovante de uso único e prazo limitado, enviado ao e-mail do usuário, que autoriza a redefinição de senha.
 
+## Aparência
+
+**Aparência**:
+Como um usuário se apresenta no site: uma foto de perfil, uma capa e uma frase. O que ele não escolheu fica com o padrão do site.
+_Evitar_: Perfil, que é o papel do usuário no hotel.
+
+**Foto de perfil**:
+Imagem que identifica o usuário: uma imagem pronta ou uma imagem enviada.
+_Evitar_: Avatar.
+
+**Capa**:
+Imagem larga exibida atrás da foto de perfil: uma imagem pronta ou uma imagem enviada.
+
+**Imagem pronta**:
+Imagem oferecida pelo hotel para a foto de perfil ou para a capa, identificada por um código. O desenho e o nome ficam no site.
+
+**Imagem enviada**:
+Imagem que o próprio usuário envia para a foto de perfil ou para a capa. Uma nova substitui a anterior do mesmo tipo.
+
+**Frase**:
+Texto curto, de até 80 caracteres, que o usuário escreve sobre si.
+
 ## Reservas e estadia
 
 **Cliente**:
