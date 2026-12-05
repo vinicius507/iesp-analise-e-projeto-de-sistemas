@@ -49,6 +49,7 @@ classDiagram
         -status: StatusCobranca
         -valor: decimal
         -pagaEm: DateTime
+        -reembolsadaEm: DateTime
         +gerarPagamento()
     }
 
@@ -76,6 +77,7 @@ classDiagram
         AGUARDANDO
         PAGA
         CANCELADA
+        REEMBOLSADA
     }
 
     class StatusPagamento {

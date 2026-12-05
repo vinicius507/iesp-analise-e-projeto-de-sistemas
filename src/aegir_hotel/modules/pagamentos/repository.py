@@ -83,6 +83,37 @@ class CobrancasRepository:
         )
         _ = await self._session.execute(stmt)
 
+    async def cancelar_aguardando(self, reserva_id: UUID) -> UUID | None:
+        """Cancel the awaiting cobrança of the reserva; return its id, if any."""
+
+        stmt = (
+            update(Cobrancas)
+            .where(
+                Cobrancas.reserva_id == reserva_id,
+                Cobrancas.status == StatusCobranca.AGUARDANDO,
+            )
+            .values(status=StatusCobranca.CANCELADA, atualizado_em=func.now())
+            .returning(Cobrancas.id)
+        )
+        return (await self._session.scalars(stmt)).one_or_none()
+
+    async def reembolsar_paga(self, reserva_id: UUID) -> None:
+        """Refund the paid cobrança of the reserva, if any."""
+
+        stmt = (
+            update(Cobrancas)
+            .where(
+                Cobrancas.reserva_id == reserva_id,
+                Cobrancas.status == StatusCobranca.PAGA,
+            )
+            .values(
+                status=StatusCobranca.REEMBOLSADA,
+                reembolsada_em=func.now(),
+                atualizado_em=func.now(),
+            )
+        )
+        _ = await self._session.execute(stmt)
+
 
 class PagamentosPixRepository:
     def __init__(self, session: DatabaseSession) -> None:
@@ -140,6 +171,17 @@ class PagamentosPixRepository:
             update(PagamentosPix)
             .where(PagamentosPix.id == pix_id)
             .values(status=StatusPagamentoPix.EXPIRADO, atualizado_em=func.now())
+        )
+        _ = await self._session.execute(stmt)
+
+    async def cancelar_pendente(self, cobranca_id: UUID) -> None:
+        stmt = (
+            update(PagamentosPix)
+            .where(
+                PagamentosPix.cobranca_id == cobranca_id,
+                PagamentosPix.status == StatusPagamentoPix.PENDENTE,
+            )
+            .values(status=StatusPagamentoPix.CANCELADO, atualizado_em=func.now())
         )
         _ = await self._session.execute(stmt)
 

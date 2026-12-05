@@ -144,7 +144,10 @@ class ReservasService:
         return reserva
 
     async def cancelar(self, cliente_id: UUID, reserva_id: UUID) -> Reserva:
-        """Cancel the cliente's reserva, which frees its period."""
+        """
+        Cancel the cliente's reserva, which frees its period. A pending reserva
+        cancels its cobrança and PIX; a confirmed one refunds its cobrança.
+        """
 
         async with self._transactions.begin(ator=cliente_id):
             stored = await self._repository.buscar_do_cliente(reserva_id, cliente_id)
@@ -158,6 +161,11 @@ class ReservasService:
             prazo = prazo_cancelamento(stored.data_check_in)
             if stored.status == StatusReserva.CONFIRMADA and datetime.now(UTC) > prazo:
                 raise PrazoCancelamentoEncerrado
+
+            if stored.status == StatusReserva.PENDENTE:
+                await self._pagamentos.cancelar_da_reserva(stored.id)
+            elif stored.status == StatusReserva.CONFIRMADA:
+                await self._pagamentos.reembolsar_da_reserva(stored.id)
 
             cancelada = stored._replace(status=StatusReserva.CANCELADA)
             await self._repository.alterar_status(cancelada.id, cancelada.status)
