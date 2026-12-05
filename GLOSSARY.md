@@ -93,7 +93,10 @@ Valor da estadia de uma **Reserva**: o número de noites vezes a **Diária contr
 Preço por noite acordado na reserva, preservado mesmo quando a diária de catálogo muda. É uma explicitação proposta para manter o valor histórico da contratação.
 
 **Horário de check-in**:
-Hora a partir da qual o cliente ocupa a acomodação: 14h da data de check-in, no fuso `Europe/Athens`.
+Hora a partir da qual o cliente ocupa a acomodação: 15h da data de check-in, no fuso `Europe/Athens`.
+
+**Horário de check-out**:
+Hora limite para o cliente deixar a acomodação: 12h da data de check-out, no fuso `Europe/Athens`.
 
 **Prazo de cancelamento**:
 Limite até o qual o cliente cancela uma reserva confirmada: 72 horas antes do **Horário de check-in**. Depois dele, ninguém cancela a reserva.
