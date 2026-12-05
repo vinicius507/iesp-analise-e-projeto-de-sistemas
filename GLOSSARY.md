@@ -5,11 +5,7 @@ Vocabulário do domínio de reservas do hotel, extraído dos requisitos e do dia
 ## Identidade
 
 **Usuário**:
-Pessoa cadastrada no sistema, com credenciais de acesso. Cada usuário tem um único perfil: Cliente ou Recepcionista.
-
-**Perfil**:
-Papel de um usuário no hotel, que determina as ações que ele pode realizar: Cliente ou Recepcionista. Um perfil não acumula as ações de outro.
-_Evitar_: Role, Papel, Tipo de usuário.
+Pessoa cadastrada no sistema, com credenciais de acesso.
 
 **Credenciais**:
 E-mail e senha que comprovam a identidade de um usuário.
@@ -47,7 +43,7 @@ Comprovante de uso único e prazo limitado, enviado ao e-mail do usuário, que a
 
 **Aparência**:
 Avatar, capa e frase que o usuário escolhe para a própria conta. O que ele não escolheu fica com o padrão do site.
-_Evitar_: Perfil, que é o papel do usuário no hotel.
+_Evitar_: Perfil.
 
 **Avatar**:
 Imagem que identifica o usuário na conta: uma imagem pronta ou uma imagem enviada.
@@ -69,10 +65,7 @@ Texto curto, de até 80 caracteres, que o usuário escreve sobre si.
 ## Reservas e estadia
 
 **Cliente**:
-Pessoa cadastrada que solicita reservas.
-
-**Recepcionista**:
-Funcionário que gerencia reservas e registra entradas e saídas. É criado por comando administrativo, não pelo cadastro público de usuários.
+Pessoa cadastrada que solicita reservas. Todo usuário é cliente.
 
 **Tipo de acomodação**:
 Categoria que reúne descrição, capacidade, diária de catálogo, uma foto e amenidades de acomodações com as mesmas características.
@@ -100,10 +93,16 @@ Valor da estadia de uma **Reserva**: o número de noites vezes a **Diária contr
 Preço por noite acordado na reserva, preservado mesmo quando a diária de catálogo muda. É uma explicitação proposta para manter o valor histórico da contratação.
 
 **Horário de check-in**:
-Hora a partir da qual o cliente ocupa a acomodação: 14h da data de check-in, no fuso `Europe/Athens`.
+Hora a partir da qual o cliente ocupa a acomodação: 15h da data de check-in, no fuso `Europe/Athens`.
+
+**Horário de check-out**:
+Hora limite para o cliente deixar a acomodação: 12h da data de check-out, no fuso `Europe/Athens`.
 
 **Prazo de cancelamento**:
-Limite até o qual o cliente cancela uma reserva confirmada: 72 horas antes do **Horário de check-in**. Depois dele, só o recepcionista cancela a reserva.
+Limite até o qual o cliente cancela uma reserva confirmada: 72 horas antes do **Horário de check-in**. Depois dele, ninguém cancela a reserva.
+
+**Prazo de expiração**:
+Limite até o qual uma reserva pendente pode ser paga antes de o sistema a cancelar: 72 horas após a criação ou no **Horário de check-in**, o que vier primeiro, com mínimo de 30 minutos.
 
 **Amenidade**:
 Comodidade oferecida por um tipo de acomodação, como ar-condicionado ou acesso à internet.
@@ -124,8 +123,11 @@ _Evitar_: Pagamento como sinônimo de cobrança.
 Tentativa de quitar uma cobrança, atualmente realizada exclusivamente por PIX. Pode expirar ou ser cancelada sem que nenhum dinheiro tenha sido transferido.
 
 **Pagamento PIX**:
-Pagamento feito por meio de um código PIX com validade.
+Pagamento simulado de uma cobrança por um link com token, válido por 30 minutos.
 _Evitar_: Cobrança PIX.
+
+**Reembolso**:
+Devolução ao cliente do **Valor total** de uma reserva confirmada e cancelada até o **Prazo de cancelamento**.
 
 ## Preferências
 
