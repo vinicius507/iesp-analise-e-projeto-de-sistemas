@@ -60,7 +60,12 @@ O cliente deve poder cancelar suas reservas, conforme o status:
 - Reservas `CANCELADA`, `CHECK_IN_REALIZADO` e `CHECK_OUT_REALIZADO` não são
   canceladas.
 
-O cancelamento não gera reembolso.
+O reembolso segue o status:
+
+- Quando o cliente cancela uma reserva `CONFIRMADA` até o prazo de
+  cancelamento, o cancelamento gera reembolso do valor total.
+- Uma reserva `PENDENTE` não tem pagamento confirmado. O cancelamento dela não
+  gera reembolso.
 
 ### RF-010: Consulta de Reservas pelo Recepcionista
 

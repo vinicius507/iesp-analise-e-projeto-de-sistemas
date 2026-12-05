@@ -127,6 +127,9 @@ Tentativa de quitar uma cobrança, atualmente realizada exclusivamente por PIX. 
 Pagamento feito por meio de um código PIX com validade.
 _Evitar_: Cobrança PIX.
 
+**Reembolso**:
+Devolução ao cliente do **Valor total** de uma reserva confirmada e cancelada até o **Prazo de cancelamento**.
+
 ## Preferências
 
 **Preferências**:
