@@ -134,6 +134,7 @@ def test_domain_fields_are_described(schema):
         "Amenidade",
         "Reserva",
         "TipoAcomodacaoReservado",
+        "Preferencias",
     ):
         for field, definition in models[name]["properties"].items():
             assert definition.get("description"), (name, field)
