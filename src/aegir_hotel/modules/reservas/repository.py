@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from aegir_hotel.core.database import DatabaseSession
 from aegir_hotel.core.tables import Reservas
 from aegir_hotel.modules.reservas.domain import (
+    Ocupacao,
     Reserva,
     StatusReserva,
     TipoAcomodacaoReservado,
@@ -81,6 +82,17 @@ def to_stored(
     )
 
 
+def ocupa(acomodacao_ids: Sequence[UUID], *, inicio: date, fim: date):
+    """Conditions of a reserva not cancelled that crosses [inicio, fim) in the acomodações."""
+
+    return (
+        Reservas.acomodacao_id.in_(acomodacao_ids),
+        Reservas.status != StatusReserva.CANCELADA,
+        Reservas.data_check_in < fim,
+        Reservas.data_check_out > inicio,
+    )
+
+
 class ReservasRepository:
     def __init__(self, session: DatabaseSession) -> None:
         self._session: AsyncSession = session
@@ -96,15 +108,22 @@ class ReservasRepository:
 
         stmt = (
             select(Reservas.acomodacao_id)
-            .where(
-                Reservas.acomodacao_id.in_(acomodacao_ids),
-                Reservas.status != StatusReserva.CANCELADA,
-                Reservas.data_check_in < data_check_out,
-                Reservas.data_check_out > data_check_in,
-            )
+            .where(*ocupa(acomodacao_ids, inicio=data_check_in, fim=data_check_out))
             .distinct()
         )
         return set(await self._session.scalars(stmt))
+
+    async def listar_ocupacoes(
+        self, acomodacao_ids: Sequence[UUID], *, inicio: date, fim: date
+    ) -> list[Ocupacao]:
+        """Periods of the reservas not cancelled that cross [inicio, fim)."""
+
+        stmt = select(
+            Reservas.acomodacao_id, Reservas.data_check_in, Reservas.data_check_out
+        ).where(*ocupa(acomodacao_ids, inicio=inicio, fim=fim))
+
+        rows = await self._session.execute(stmt)
+        return [Ocupacao(*row) for row in rows]
 
     async def criar(
         self,

@@ -14,9 +14,11 @@ from aegir_hotel.modules.identidade.service import IdentidadeService
 from aegir_hotel.modules.pagamentos.domain import PagamentoPix
 from aegir_hotel.modules.pagamentos.service import PagamentosService
 from aegir_hotel.modules.reservas.domain import (
+    CheckIn,
     Reserva,
     StatusReserva,
     TipoAcomodacaoReservado,
+    check_ins_disponiveis,
     prazo_cancelamento,
 )
 from aegir_hotel.modules.reservas.emails import EmailConfirmacaoReservaService
@@ -30,7 +32,13 @@ from aegir_hotel.modules.reservas.errors import (
     TipoAcomodacaoNaoEncontrado,
 )
 from aegir_hotel.modules.reservas.repository import ReservasRepository, StoredReserva
-from aegir_hotel.modules.reservas.schemas import ReservasPage, SolicitacaoReserva
+from aegir_hotel.modules.reservas.schemas import (
+    CheckInDisponivel,
+    ConsultaDisponibilidade,
+    Disponibilidade,
+    ReservasPage,
+    SolicitacaoReserva,
+)
 
 PERIODO_CONSTRAINT = "ex_reservas_periodo_acomodacao"
 
@@ -81,6 +89,38 @@ class ReservasService:
             if is_periodo_conflict(exc):
                 raise AcomodacaoIndisponivel from exc
             raise
+
+    async def disponibilidade(
+        self, consulta: ConsultaDisponibilidade
+    ) -> Disponibilidade:
+        """The possible check-ins of the tipo in the period; it reserves nothing."""
+
+        tipo = await self._catalogo.buscar_tipo(consulta.tipo)
+
+        if tipo is None:
+            raise TipoAcomodacaoNaoEncontrado
+
+        acomodacao_ids = [
+            a.id for a in await self._catalogo.listar_acomodacoes(tipo.id)
+        ]
+        check_ins: list[CheckIn] = []
+        if acomodacao_ids:
+            ocupacoes = await self._repository.listar_ocupacoes(
+                acomodacao_ids, inicio=consulta.inicio, fim=consulta.fim
+            )
+            check_ins = check_ins_disponiveis(
+                acomodacao_ids, ocupacoes, inicio=consulta.inicio, fim=consulta.fim
+            )
+
+        return Disponibilidade(
+            tipo=tipo.codigo,
+            inicio=consulta.inicio,
+            fim=consulta.fim,
+            check_ins=[
+                CheckInDisponivel(data=c.data, check_out_maximo=c.check_out_maximo)
+                for c in check_ins
+            ],
+        )
 
     async def listar(
         self, cliente_id: UUID, *, tamanho: int, cursor: UUID | None

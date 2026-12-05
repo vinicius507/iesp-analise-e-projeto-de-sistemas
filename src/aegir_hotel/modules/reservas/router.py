@@ -18,8 +18,16 @@ from aegir_hotel.modules.reservas.errors import (
     ReservaNaoEncontrada,
     TipoAcomodacaoNaoEncontrado,
 )
-from aegir_hotel.modules.reservas.examples import RESERVA_EXAMPLE
-from aegir_hotel.modules.reservas.schemas import ReservasPage, SolicitacaoReserva
+from aegir_hotel.modules.reservas.examples import (
+    DISPONIBILIDADE_EXAMPLE,
+    RESERVA_EXAMPLE,
+)
+from aegir_hotel.modules.reservas.schemas import (
+    ConsultaDisponibilidade,
+    Disponibilidade,
+    ReservasPage,
+    SolicitacaoReserva,
+)
 from aegir_hotel.modules.reservas.service import ReservasService
 
 TAGS = [
@@ -72,6 +80,33 @@ async def listar_reservas(
     ] = None,
 ) -> ReservasPage:
     return await service.listar(sessao.usuario.id, tamanho=tamanho, cursor=cursor)
+
+
+@router.get(
+    "/disponibilidade",
+    summary="Consultar disponibilidade",
+    description=(
+        "Lista as datas de check-in possíveis num tipo de acomodação, de "
+        "`inicio` até o dia anterior a `fim`, e o check-out máximo de cada uma. "
+        "Não exige sessão. Uma data aparece quando ao menos uma acomodação do tipo "
+        "está livre naquela noite. O `check_out_maximo` é a data mais distante "
+        "até a qual uma dessas acomodações fica livre e não passa de `fim`. A "
+        "noite do check-out não conta: o check-out pode ser no dia do check-in de "
+        "outra reserva. `inicio` é hoje ou depois, no fuso do hotel, e o período "
+        "tem até 366 dias. A consulta não reserva a acomodação: se outra reserva "
+        "for criada antes, `POST /api/reservas` responde 409."
+    ),
+    response_description="Datas de check-in possíveis e o check-out máximo de cada uma.",
+    responses={
+        200: {"content": {"application/json": {"example": DISPONIBILIDADE_EXAMPLE}}}
+    },
+)
+@handles_exception(TipoAcomodacaoNaoEncontrado, status_code=404)
+async def consultar_disponibilidade(
+    consulta: Annotated[ConsultaDisponibilidade, Query()],
+    service: Annotated[ReservasService, Depends()],
+) -> Disponibilidade:
+    return await service.disponibilidade(consulta)
 
 
 @router.get(

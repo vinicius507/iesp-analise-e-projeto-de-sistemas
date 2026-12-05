@@ -14,6 +14,9 @@ from pydantic import (
 from aegir_hotel.core.errors import InvalidInput
 from aegir_hotel.modules.reservas.domain import Reserva, today
 
+# Longest period of a consulta de disponibilidade, in days from inicio to fim.
+JANELA_DISPONIBILIDADE = 366
+
 
 def validate_check_in(value: date) -> date:
     if value < today():
@@ -80,5 +83,73 @@ class ReservasPage(BaseModel):
         description=(
             "Identificador da última reserva da página, para pedir a próxima; "
             "nulo quando não há mais reservas."
+        )
+    )
+
+
+def validate_inicio(value: date) -> date:
+    if value < today():
+        raise InvalidInput(
+            "check_in_passado", "A data de início deve ser hoje ou depois."
+        )
+    return value
+
+
+class ConsultaDisponibilidade(BaseModel):
+    tipo: str = Field(description="Código do tipo de acomodação.")
+    inicio: Annotated[
+        date,
+        Field(
+            description=(
+                "Primeira data de check-in consultada, hoje ou depois, no fuso do "
+                "hotel."
+            )
+        ),
+        AfterValidator(validate_inicio),
+    ]
+    fim: date = Field(
+        description=(
+            "Fim do período, depois do início e até 366 dias depois dele. A última "
+            "data de check-in consultada é o dia anterior."
+        )
+    )
+
+    @field_validator("fim")
+    @classmethod
+    def validate_fim(cls, value: date, info: ValidationInfo) -> date:
+        inicio = info.data.get("inicio")
+
+        if not isinstance(inicio, date):
+            return value
+        if value <= inicio:
+            raise InvalidInput(
+                "periodo_invalido",
+                "A data de fim deve ser depois da data de início.",
+            )
+        if (value - inicio).days > JANELA_DISPONIBILIDADE:
+            raise InvalidInput(
+                "janela_excedida", "O período da consulta deve ter até 366 dias."
+            )
+        return value
+
+
+class CheckInDisponivel(BaseModel):
+    data: date = Field(description="Data de check-in possível.")
+    check_out_maximo: date = Field(
+        description=(
+            "Data de check-out mais distante a partir deste check-in, até o fim do "
+            "período consultado."
+        )
+    )
+
+
+class Disponibilidade(BaseModel):
+    tipo: str = Field(description="Código do tipo de acomodação consultado.")
+    inicio: date = Field(description="Primeira data de check-in consultada.")
+    fim: date = Field(description="Fim do período consultado.")
+    check_ins: list[CheckInDisponivel] = Field(
+        description=(
+            "Datas de check-in com ao menos uma acomodação livre na noite, em "
+            "ordem crescente."
         )
     )

@@ -1,7 +1,8 @@
+from collections.abc import Sequence
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from enum import StrEnum
-from typing import ClassVar
+from typing import ClassVar, NamedTuple
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -83,3 +84,65 @@ def prazo_cancelamento(data_check_in: date) -> datetime:
     """Until when the cliente cancels a confirmed reserva: 72 hours before check-in."""
 
     return horario_check_in(data_check_in).astimezone(UTC) - timedelta(hours=72)
+
+
+class Ocupacao(NamedTuple):
+    """The period a reserva not cancelled holds an acomodação: [check-in, check-out)."""
+
+    acomodacao_id: UUID
+    data_check_in: date
+    data_check_out: date
+
+
+class CheckIn(NamedTuple):
+    """A possible check-in date and the latest check-out from it."""
+
+    data: date
+    check_out_maximo: date
+
+
+def check_out_maximo(
+    ocupacoes: Sequence[Ocupacao], data: date, fim: date
+) -> date | None:
+    """
+    Latest check-out of one acomodação from the check-in on `data`: the start of
+    its next ocupação, up to `fim`; None when the night of `data` is occupied.
+    """
+
+    limite = fim
+    for ocupacao in ocupacoes:
+        if ocupacao.data_check_in <= data < ocupacao.data_check_out:
+            return None
+        if data < ocupacao.data_check_in < limite:
+            limite = ocupacao.data_check_in
+    return limite
+
+
+def check_ins_disponiveis(
+    acomodacao_ids: Sequence[UUID],
+    ocupacoes: Sequence[Ocupacao],
+    *,
+    inicio: date,
+    fim: date,
+) -> list[CheckIn]:
+    """
+    Each date in [inicio, fim) with a free acomodação that night, with the latest
+    check-out among the free ones, never after `fim`.
+    """
+
+    por_acomodacao: dict[UUID, list[Ocupacao]] = {id_: [] for id_ in acomodacao_ids}
+    for ocupacao in ocupacoes:
+        por_acomodacao.setdefault(ocupacao.acomodacao_id, []).append(ocupacao)
+
+    check_ins: list[CheckIn] = []
+    for n in range((fim - inicio).days):
+        data = inicio + timedelta(days=n)
+        limites = [
+            limite
+            for acomodacao_id in acomodacao_ids
+            if (limite := check_out_maximo(por_acomodacao[acomodacao_id], data, fim))
+            is not None
+        ]
+        if limites:
+            check_ins.append(CheckIn(data=data, check_out_maximo=max(limites)))
+    return check_ins

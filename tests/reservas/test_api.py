@@ -508,3 +508,147 @@ def test_proxima_without_session_returns_401(client):
 
 def test_proxima_as_recepcionista_returns_403(client, recepcionista):
     assert client.get(PROXIMA_ROUTE).status_code == 403
+
+
+DISPONIBILIDADE = "/api/reservas/disponibilidade"
+
+
+def consulta(hoje, *, tipo="tipo-teste", inicio=0, dias=4):
+    data_inicio = hoje + timedelta(days=inicio)
+    return {
+        "tipo": tipo,
+        "inicio": data_inicio.isoformat(),
+        "fim": (data_inicio + timedelta(days=dias)).isoformat(),
+    }
+
+
+def test_disponibilidade_without_session_lists_every_date_until_fim(
+    client, create_tipo, hoje
+):
+    create_tipo()
+    params = consulta(hoje, inicio=1, dias=3)
+
+    response = client.get(DISPONIBILIDADE, params=params)
+
+    assert response.status_code == 200
+    fim = params["fim"]
+    assert response.json() == {
+        "tipo": "tipo-teste",
+        "inicio": params["inicio"],
+        "fim": fim,
+        "check_ins": [
+            {"data": (hoje + timedelta(days=n)).isoformat(), "check_out_maximo": fim}
+            for n in (1, 2, 3)
+        ],
+    }
+
+
+def test_disponibilidade_skips_the_nights_of_the_only_acomodacao_reserved(
+    client, cliente, create_tipo, hoje
+):
+    create_tipo(numeros=("T-101",))
+    body = request_body(hoje, inicio=2, noites=4)
+    assert client.post(ROUTE, json=body).status_code == 201
+
+    response = client.get(DISPONIBILIDADE, params=consulta(hoje, inicio=1, dias=6))
+
+    datas = {c["data"]: c["check_out_maximo"] for c in response.json()["check_ins"]}
+    assert datas == {
+        (hoje + timedelta(days=1)).isoformat(): body["data_check_in"],
+        (hoje + timedelta(days=6)).isoformat(): (hoje + timedelta(days=7)).isoformat(),
+    }
+
+
+def test_disponibilidade_ignores_cancelled_reserva(client, cliente, create_tipo, hoje):
+    create_tipo(numeros=("T-101",))
+    reserva = client.post(ROUTE, json=request_body(hoje, inicio=0)).json()
+    cancelar = client.post(f"{ROUTE}/{reserva['id']}/cancelar")
+    assert cancelar.status_code == 200
+    params = consulta(hoje, dias=4)
+
+    response = client.get(DISPONIBILIDADE, params=params)
+
+    check_ins = response.json()["check_ins"]
+    assert len(check_ins) == 4
+    assert {c["check_out_maximo"] for c in check_ins} == {params["fim"]}
+
+
+def test_reserva_from_a_check_in_until_its_check_out_maximo_is_created(
+    client, cliente, create_tipo, hoje
+):
+    create_tipo(numeros=("T-101",))
+    assert client.post(ROUTE, json=request_body(hoje, inicio=3)).status_code == 201
+    disponibilidade = client.get(DISPONIBILIDADE, params=consulta(hoje, dias=10))
+    [primeiro, *_] = disponibilidade.json()["check_ins"]
+
+    response = client.post(
+        ROUTE,
+        json={
+            "codigo": "tipo-teste",
+            "data_check_in": primeiro["data"],
+            "data_check_out": primeiro["check_out_maximo"],
+            "quantidade_hospedes": 2,
+        },
+    )
+
+    assert primeiro["check_out_maximo"] == (hoje + timedelta(days=3)).isoformat()
+    assert response.status_code == 201
+
+
+def test_disponibilidade_of_unknown_tipo_returns_404(client, create_tipo, hoje):
+    create_tipo()
+
+    response = client.get(DISPONIBILIDADE, params=consulta(hoje, tipo="inexistente"))
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Tipo de acomodação não encontrado."}
+
+
+@pytest.mark.parametrize(
+    ("inicio", "dias", "loc", "code", "msg"),
+    [
+        (
+            -1,
+            4,
+            "inicio",
+            "check_in_passado",
+            "A data de início deve ser hoje ou depois.",
+        ),
+        (
+            0,
+            0,
+            "fim",
+            "periodo_invalido",
+            "A data de fim deve ser depois da data de início.",
+        ),
+        (
+            0,
+            367,
+            "fim",
+            "janela_excedida",
+            "O período da consulta deve ter até 366 dias.",
+        ),
+    ],
+)
+def test_disponibilidade_invalid_period_returns_422(
+    client, create_tipo, hoje, inicio, dias, loc, code, msg
+):
+    create_tipo()
+
+    response = client.get(
+        DISPONIBILIDADE, params=consulta(hoje, inicio=inicio, dias=dias)
+    )
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == [
+        {"loc": ["query", loc], "type": code, "msg": msg}
+    ]
+
+
+def test_disponibilidade_accepts_a_period_of_366_days(client, create_tipo, hoje):
+    create_tipo()
+
+    response = client.get(DISPONIBILIDADE, params=consulta(hoje, dias=366))
+
+    assert response.status_code == 200
+    assert len(response.json()["check_ins"]) == 366

@@ -1,4 +1,4 @@
-"""OpenAPI examples of the reserva, shared by the routes that respond with one."""
+"""OpenAPI examples of the reservas routes."""
 
 RESERVA_EXAMPLE = {
     "id": "0199a3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
@@ -13,4 +13,14 @@ RESERVA_EXAMPLE = {
         "nome": "Suíte Falésia",
         "foto_url": "/photos/suite-cliff.webp",
     },
+}
+
+DISPONIBILIDADE_EXAMPLE = {
+    "tipo": "suite-falesia",
+    "inicio": "2026-12-10",
+    "fim": "2027-03-10",
+    "check_ins": [
+        {"data": "2026-12-10", "check_out_maximo": "2026-12-14"},
+        {"data": "2026-12-11", "check_out_maximo": "2026-12-14"},
+    ],
 }
