@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from aegir_hotel.core.database import get_engine
 from aegir_hotel.http.routing import API_PREFIX
 from aegir_hotel.http.validation import register_validation_handler
+from aegir_hotel.modules.aparencia import router as aparencia
 from aegir_hotel.modules.catalogo import router as catalogo
 from aegir_hotel.modules.health import router as health
 from aegir_hotel.modules.identidade import router as identidade
@@ -31,7 +32,8 @@ cookies; o cliente não os lê nem os preenche. O navegador os envia automaticam
 
 ## Corpo das requisições
 
-Operações com corpo exigem `Content-Type: application/json`.
+Operações com corpo exigem `Content-Type: application/json`, exceto o envio
+de imagens da aparência, que recebe os bytes da imagem.
 
 ## Erros
 
@@ -45,6 +47,7 @@ Para documentar novas rotas, siga o
 
 TAGS = [
     *identidade.TAGS,
+    *aparencia.TAGS,
     *preferencias.TAGS,
     *catalogo.TAGS,
     *reservas.TAGS,
@@ -86,6 +89,7 @@ def create_app() -> FastAPI:
     register_validation_handler(app)
     app.include_router(health.router, prefix=API_PREFIX)
     app.include_router(identidade.router, prefix=API_PREFIX)
+    app.include_router(aparencia.router, prefix=API_PREFIX)
     app.include_router(preferencias.router, prefix=API_PREFIX)
     app.include_router(catalogo.router, prefix=API_PREFIX)
     app.include_router(reservas.router, prefix=API_PREFIX)

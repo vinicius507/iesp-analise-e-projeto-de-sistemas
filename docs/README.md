@@ -39,6 +39,7 @@ ADR aceito não é editado, exceto pela nota de substituição: mudar uma decis�
 - [ADR 0018 — Redefinição de senha recusa o refresh anterior](adr/0018-redefinicao-de-senha-recusa-refresh-anterior.md)
 - [ADR 0019 — Envio de e-mail sem garantia de entrega](adr/0019-envio-de-email-sem-garantia-de-entrega.md)
 - [ADR 0022 — Leitura do catálogo por serviço público](adr/0022-leitura-do-catalogo-por-servico-publico.md)
+- [ADR 0023 — Imagens da aparência em corpo binário](adr/0023-imagens-da-aparencia-em-corpo-binario.md)
 
 Requisitos, casos de uso e modelo lógico descrevem o produto planejado; o schema em vigor está nas [migrations](../migrations/versions/). ADRs registram decisões e consequências. Especificações e acompanhamento de tarefas ficam nas [issues](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/issues).
 

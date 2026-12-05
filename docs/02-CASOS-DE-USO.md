@@ -138,6 +138,14 @@ A rotina do sistema cancela a reserva pendente há 72 horas, junto com sua cobra
 
 **Requisitos:** RF-020
 
+### C-020: Personalizar Aparência
+
+O usuário escolhe uma imagem pronta do hotel para o avatar ou para a capa. Ele também pode enviar uma imagem para cada um. Ele escreve uma frase sobre si. Uma imagem enviada substitui a anterior do mesmo tipo. Voltar ao padrão apaga a escolha. Cliente e Recepcionista personalizam a própria aparência. Ninguém vê as imagens enviadas por outro usuário.
+
+**Ator(es):** Cliente, Recepcionista
+
+**Requisitos:** RF-021
+
 ### C-021: Ajustar Preferências
 
 O usuário consulta e altera suas preferências: tema, cursor, efeito de toque, foco, fonte, tamanho do texto, alto contraste, foco reforçado, rodapé e formato das fotos. Só as preferências enviadas mudam, e uma preferência apagada volta a seguir o aparelho. Cliente e Recepcionista ajustam as próprias preferências.
