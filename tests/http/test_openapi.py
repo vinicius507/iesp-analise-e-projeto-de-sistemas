@@ -97,15 +97,28 @@ def test_info_uses_package_version_and_describes_the_api(schema):
         assert topic in description
 
 
+BINARY = {"type": "string", "format": "binary"}
+
+
 def test_inputs_have_examples(schema):
     models = schema["components"]["schemas"]
-    inputs = [
-        media["schema"]["$ref"].rsplit("/", 1)[-1]
+    bodies = [
+        (media_type, media["schema"])
         for _, _, operation in operations(schema)
         if "requestBody" in operation
-        for media in operation["requestBody"]["content"].values()
+        for media_type, media in operation["requestBody"]["content"].items()
+    ]
+    # Imagens enviadas of the aparência are the only binary bodies (ADR 0023).
+    images = [body for media_type, body in bodies if media_type.startswith("image/")]
+    assert images
+    assert all(body == BINARY for body in images)
+    inputs = [
+        body["$ref"].rsplit("/", 1)[-1]
+        for media_type, body in bodies
+        if media_type == "application/json"
     ]
     assert inputs
+    assert len(inputs) + len(images) == len(bodies)
     for name in inputs:
         assert models[name].get("examples"), name
 
@@ -120,9 +133,14 @@ def test_success_responses_are_described(schema):
         assert success, (path, method)
         for status, response in success.items():
             assert response["description"], (path, method, status)
-            if status != "204":
-                content = response["content"]["application/json"]
-                assert content["example"], (path, method, status)
+            if status == "204":
+                continue
+            content = response["content"]
+            if "image/webp" in content:
+                # A binary response has no JSON example (ADR 0023).
+                assert content == {"image/webp": {"schema": BINARY}}, (path, method)
+            else:
+                assert content["application/json"]["example"], (path, method, status)
 
 
 def test_domain_fields_are_described(schema):
@@ -134,6 +152,9 @@ def test_domain_fields_are_described(schema):
         "Amenidade",
         "Reserva",
         "TipoAcomodacaoReservado",
+        "Aparencia",
+        "ImagemPronta",
+        "ImagemEnviada",
         "Preferencias",
     ):
         for field, definition in models[name]["properties"].items():
