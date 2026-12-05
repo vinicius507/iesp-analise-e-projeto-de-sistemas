@@ -85,6 +85,16 @@ class ReservasService:
         proximo_cursor = page[-1].id if len(rows) > tamanho else None
         return ReservasPage(itens=itens, proximo_cursor=proximo_cursor)
 
+    async def proxima(self, cliente_id: UUID) -> Reserva | None:
+        """The cliente's next stay, or None when there is none."""
+
+        stored = await self._repository.buscar_proxima(cliente_id)
+        if stored is None:
+            return None
+
+        [reserva] = await self._completar([stored])
+        return reserva
+
     async def cancelar(self, cliente_id: UUID, reserva_id: UUID) -> Reserva:
         """Cancel the cliente's reserva, which frees its period."""
 

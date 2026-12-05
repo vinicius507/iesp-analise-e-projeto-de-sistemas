@@ -1,7 +1,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import Depends, Path, Query
+from fastapi import Depends, Path, Query, Response
 from fastapi.exceptions import RequestValidationError
 
 from aegir_hotel.core.errors import InvalidInput
@@ -86,6 +86,32 @@ async def listar_reservas(
     ] = None,
 ) -> ReservasPage:
     return await service.listar(sessao.usuario.id, tamanho=tamanho, cursor=cursor)
+
+
+@router.get(
+    "/proxima",
+    summary="Consultar próxima estadia",
+    description=(
+        "Devolve a próxima estadia do cliente da sessão: a reserva pendente ou "
+        "confirmada com o check-in mais próximo, de hoje em diante, no fuso do "
+        "hotel. Responde 204 sem corpo quando não há próxima estadia. Valores "
+        "em dinheiro são strings decimais com 2 casas."
+    ),
+    response_model=Reserva,
+    response_description="Próxima estadia do cliente.",
+    responses={
+        200: {"content": {"application/json": {"example": RESERVA_EXAMPLE}}},
+        204: {"description": "O cliente não tem próxima estadia."},
+    },
+)
+async def consultar_proxima_estadia(
+    sessao: SessaoCliente,
+    service: Annotated[ReservasService, Depends()],
+) -> Reserva | Response:
+    reserva = await service.proxima(sessao.usuario.id)
+    if reserva is None:
+        return Response(status_code=204)
+    return reserva
 
 
 @router.post(

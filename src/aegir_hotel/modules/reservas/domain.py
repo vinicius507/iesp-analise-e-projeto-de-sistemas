@@ -10,6 +10,12 @@ from pydantic import BaseModel, ConfigDict, Field, computed_field
 HOTEL_TIMEZONE = ZoneInfo("Europe/Athens")
 
 
+def today() -> date:
+    """Today at the hotel."""
+
+    return datetime.now(HOTEL_TIMEZONE).date()
+
+
 class StatusReserva(StrEnum):
     PENDENTE = "PENDENTE"
     CONFIRMADA = "CONFIRMADA"

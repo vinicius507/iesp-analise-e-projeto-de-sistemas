@@ -76,6 +76,8 @@ Após a conclusão da reserva, o sistema envia um e-mail de confirmação ao cli
 
 O cliente consulta suas reservas e seus respectivos status, inclusive as canceladas, da mais recente para a mais antiga, em páginas.
 
+No painel da conta, o cliente vê a próxima estadia: a reserva `PENDENTE` ou `CONFIRMADA` com o check-in mais próximo, de hoje em diante, no fuso do hotel.
+
 **Ator(es):** Cliente
 
 **Requisitos:** RF-004
