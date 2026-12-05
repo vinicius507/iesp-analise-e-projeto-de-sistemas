@@ -5,6 +5,7 @@ import decimal
 import uuid
 
 from sqlalchemy import (
+    Boolean,
     Date,
     DateTime,
     Enum,
@@ -137,6 +138,31 @@ class EventosAuditoria(Base):
         DateTime(True), nullable=False, server_default=text("now()")
     )
     ator_usuario_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+
+
+class Preferencias(Base):
+    __tablename__ = "preferencias"
+
+    usuario_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    criado_em: Mapped[datetime.datetime] = mapped_column(
+        DateTime(True), nullable=False, server_default=text("now()")
+    )
+    atualizado_em: Mapped[datetime.datetime] = mapped_column(
+        DateTime(True), nullable=False, server_default=text("now()")
+    )
+    tema: Mapped[str | None] = mapped_column(String)
+    cursor: Mapped[str | None] = mapped_column(String)
+    cor_cursor: Mapped[str | None] = mapped_column(String)
+    efeito_toque: Mapped[str | None] = mapped_column(String)
+    cor_toque: Mapped[str | None] = mapped_column(String)
+    foco: Mapped[str | None] = mapped_column(String)
+    cor_foco: Mapped[str | None] = mapped_column(String)
+    fonte: Mapped[str | None] = mapped_column(String)
+    tamanho_texto: Mapped[str | None] = mapped_column(String)
+    alto_contraste: Mapped[bool | None] = mapped_column(Boolean)
+    foco_reforcado: Mapped[bool | None] = mapped_column(Boolean)
+    rodape: Mapped[str | None] = mapped_column(String)
+    formato_fotos: Mapped[str | None] = mapped_column(String)
 
 
 class RecuperacoesSenha(Base):

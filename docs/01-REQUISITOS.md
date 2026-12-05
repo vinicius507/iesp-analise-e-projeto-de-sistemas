@@ -93,6 +93,12 @@ O usuário deve poder escolher a foto de perfil e a capa, entre imagens prontas
 do hotel ou enviando uma imagem própria, e escrever uma frase sobre si. Só ele
 vê as imagens que enviou.
 
+### RF-022: Preferências do Usuário
+
+O usuário deve ter suas preferências de exibição e de acessibilidade do site
+guardadas na conta, para encontrá-las em qualquer aparelho. As escolhas de
+desempenho continuam no aparelho.
+
 ## Requisitos Não Funcionais
 
 ### RNF-002: Dados Reais
@@ -158,6 +164,7 @@ O sistema deve estar em conformidade com a LGPD.
 | RF-014    | Desejável  |
 | RF-020    | Desejável  |
 | RF-021    | Desejável  |
+| RF-022    | Desejável  |
 
 **Legenda:**
 

@@ -121,6 +121,22 @@ erDiagram
             tipo_imagem_aparencia tipo PK, FK "enum: FOTO_PERFIL, CAPA"
             varchar? imagem_pronta_codigo FK "Ou a imagem pronta, ou o conteúdo: nunca os dois"
             bytea? conteudo "WebP regravado pelo servidor; até 100 KB na foto de perfil e 300 KB na capa"
+            
+        preferencias {
+            uuid usuario_id PK, FK
+            varchar? tema "light, dark; nulo segue o aparelho"
+            varchar? cursor
+            varchar? cor_cursor
+            varchar? efeito_toque
+            varchar? cor_toque
+            varchar? foco
+            varchar? cor_foco
+            varchar? fonte
+            varchar? tamanho_texto
+            boolean? alto_contraste
+            boolean? foco_reforcado
+            varchar? rodape
+            varchar? formato_fotos "Cada coluna: códigos das opções do site; nula segue o aparelho"
             timestamptz criado_em
             timestamptz atualizado_em
         }
@@ -139,3 +155,4 @@ erDiagram
     usuarios ||--o| aparencias : personaliza
     aparencias ||--o{ imagens_aparencia : escolhe
     imagens_prontas ||--o{ imagens_aparencia : oferecida_em
+    usuarios ||--o|{ preferencias : prefere

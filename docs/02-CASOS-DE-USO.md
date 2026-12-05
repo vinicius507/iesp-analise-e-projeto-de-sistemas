@@ -143,3 +143,11 @@ O usuário escolhe a foto de perfil e a capa entre as imagens prontas do hotel o
 **Ator(es):** Cliente, Recepcionista
 
 **Requisitos:** RF-021
+
+### C-021: Ajustar Preferências
+
+O usuário consulta e altera suas preferências: tema, cursor, efeito de toque, foco, fonte, tamanho do texto, alto contraste, foco reforçado, rodapé e formato das fotos. Só as preferências enviadas mudam, e uma preferência apagada volta a seguir o aparelho. Cliente e Recepcionista ajustam as próprias preferências.
+
+**Ator(es):** Cliente, Recepcionista
+
+**Requisitos:** RF-022
