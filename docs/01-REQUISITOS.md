@@ -6,25 +6,39 @@ O dono do Aegir Hotel, percebeu que sua equipe de atendimento estava sendo
 sobrecarregada com um grande volume de solicitações de reservas. Ele solicitou
 o desenvolvimento de uma plataforma web de reservas que permita aos hóspedes
 consultar acomodações, realizar reservas e efetuar pagamentos de forma
-autônoma, além de oferecer ao recepcionista ferramentas para gerenciar as
-reservas e o fluxo de hóspedes.
+autônoma.
 
 ## Requisitos Funcionais
 
 ### RF-001: Catálogo de Acomodações
 
-O sistema deve exibir um catálogo de acomodações com descrição, fotos,
-capacidade e preço por diária.
+O sistema deve exibir um catálogo de acomodações com descrição, uma foto,
+capacidade e preço por diária de cada tipo de acomodação.
 
 ### RF-002: Reserva de Acomodação
 
-O cliente deve poder reservar acomodações selecionando datas de check-in e
-check-out, com cálculo automático do valor da estadia, mediante
-disponibilidade.
+O cliente deve poder reservar uma acomodação escolhendo um tipo de acomodação,
+as datas de check-in e check-out e a quantidade de hóspedes. O sistema escolhe
+uma acomodação livre do tipo no período e calcula automaticamente o valor da
+estadia.
 
 ### RF-003: Pagamento via PIX
 
 O cliente deve poder efetuar o pagamento da reserva via PIX.
+
+- O pagamento é simulado: não há prestador de pagamento real.
+- O cliente gera o PIX de uma reserva `PENDENTE`. O sistema mostra um QR code,
+  o link do QR code e o valor total.
+- O link abre uma página do site com o botão de confirmar o pagamento. A página
+  não exige sessão: o token do link é a credencial.
+- O token vale 30 minutos. Depois disso, o cliente gera um PIX novo.
+- Enquanto o token vale, gerar o PIX de novo mostra o mesmo QR code.
+- A confirmação marca a cobrança como `PAGA`, o pagamento PIX como
+  `CONFIRMADO` e a reserva como `CONFIRMADA`.
+- O reembolso (RF-009) também é simulado: ele marca a cobrança como
+  `REEMBOLSADA`, e nenhum valor é transferido.
+
+Só o pagamento confirmado leva a reserva para `CONFIRMADA`.
 
 ### RF-004: Consulta de Reservas
 
@@ -40,7 +54,7 @@ O cliente deve poder se autenticar no sistema.
 
 ### RF-007: Recuperação de Senha
 
-Qualquer usuário, seja qual for o perfil, deve poder recuperar sua senha via e-mail.
+O usuário deve poder recuperar sua senha via e-mail.
 
 ### RF-008: Confirmação de Reserva
 
@@ -48,58 +62,43 @@ O sistema deve enviar confirmação de reserva por e-mail ao cliente.
 
 ### RF-009: Cancelamento de Reserva
 
-O cliente deve poder cancelar suas reservas.
+O cliente deve poder cancelar suas reservas, conforme o status:
 
-### RF-010: Consulta de Reservas pelo Recepcionista
+- Reserva `PENDENTE`: a qualquer momento.
+- Reserva `CONFIRMADA`: o cliente cancela até o prazo de cancelamento, 72
+  horas antes do horário de check-in. Depois desse prazo, ninguém cancela a
+  reserva.
+- Reserva `CANCELADA` não é cancelada.
 
-O recepcionista deve poder visualizar as reservas dos hóspedes.
+O horário de check-in é às 15h da data de check-in, no fuso `Europe/Athens`.
+O horário de check-out é às 12h da data de check-out, no fuso `Europe/Athens`.
 
-### RF-011: Confirmação de Reserva pelo Recepcionista
+O reembolso segue o status:
 
-O recepcionista deve poder confirmar reservas dos hóspedes.
+- Quando o cliente cancela uma reserva `CONFIRMADA` até o prazo de
+  cancelamento, o cancelamento gera reembolso do valor total.
+- Uma reserva `PENDENTE` não tem pagamento confirmado. O cancelamento dela não
+  gera reembolso.
 
-### RF-012: Cancelamento de Reserva pelo Recepcionista
+### RF-020: Expiração de Reserva Pendente
 
-O recepcionista deve poder cancelar reservas dos hóspedes.
+O sistema deve cancelar automaticamente a reserva `PENDENTE` após 72 horas da
+criação ou no horário de check-in (15h, no fuso `Europe/Athens`), o que vier
+primeiro, com mínimo de 30 minutos a partir da criação, liberando a acomodação.
 
-### RF-013: Check-in
+### RF-021: Aparência do Usuário
 
-O recepcionista deve poder realizar o check-in dos hóspedes.
+O usuário deve poder escolher o avatar e a capa entre as imagens prontas do
+hotel ou as imagens enviadas por ele. Ele também deve poder escrever uma frase
+sobre si. Só ele vê as imagens que enviou.
 
-### RF-014: Check-out
+### RF-022: Preferências do Usuário
 
-O recepcionista deve poder realizar o check-out dos hóspedes.
-
-### RF-015: Consulta de Acomodações via Agente IA
-
-O agente de IA deve poder informar o cliente sobre as acomodações e amenidades
-do hotel.
-
-### RF-016: Consulta de Políticas via Agente IA
-
-O agente de IA deve poder informar o cliente sobre as políticas do hotel.
-
-### RF-017: Guia Turístico via Agente IA
-
-O agente de IA deve ser capaz de compartilhar com o cliente informações sobre
-atrações turísticas e serviços essenciais próximos ao hotel.
-
-### RF-018: Citação de Fontes
-
-O agente de IA deve fornecer referências para as fontes utilizadas em suas
-respostas.
-
-### RF-019: Escalonamento Humano
-
-O agente de IA deve poder escalar o atendimento para um atendente humano.
+O usuário deve ter suas preferências de exibição e de acessibilidade do site
+guardadas na conta, para encontrá-las em qualquer aparelho. As escolhas de
+desempenho continuam no aparelho.
 
 ## Requisitos Não Funcionais
-
-### RNF-001: Tempo de Resposta do Agente
-
-**Tipo:** Desempenho
-
-O agente de IA deve responder ao cliente em no máximo 5 segundos.
 
 ### RNF-002: Dados Reais
 
@@ -114,49 +113,18 @@ O sistema deve utilizar dados reais para basear suas informações.
 O sistema deve restringir o acesso a dados pessoais conforme o princípio do
 menor privilégio.
 
-### RNF-004: Alta Disponibilidade
-
-**Tipo:** Disponibilidade
-
-O sistema deve estar disponível 99,9% do tempo em um período de 365 dias.
-
-### RNF-005: Fallback de Provedor
-
-**Tipo:** Confiabilidade
-
-O sistema deve ter mecanismo de fallback caso o provedor de IA fique
-indisponível.
-
-### RNF-006: Escalabilidade
-
-**Tipo:** Desempenho
-
-O sistema deve suportar 10.000 usuários simultâneos.
-
-### RNF-007: Auditoria e Telemetria
+### RNF-007: Auditoria de Reservas
 
 **Tipo:** Observabilidade
 
-O sistema deve registrar logs para auditoria e telemetria.
+O sistema deve registrar um evento de auditoria quando uma reserva é criada ou
+muda de status.
 
 ### RNF-008: Mobile First
 
 **Tipo:** Usabilidade
 
 A interface deve ser mobile first.
-
-### RNF-009: Conformidade LGPD
-
-**Tipo:** Conformidade
-
-O sistema deve estar em conformidade com a LGPD.
-
-### RNF-010: Expiração de Sessão do Chat
-
-**Tipo:** Segurança
-
-As sessões do chat com o agente de IA devem expirar após 30 minutos de
-inatividade.
 
 ## Priorização
 
@@ -171,16 +139,9 @@ inatividade.
 | RF-007    | Desejável  |
 | RF-008    | Desejável  |
 | RF-009    | Desejável  |
-| RF-010    | Desejável  |
-| RF-011    | Desejável  |
-| RF-012    | Desejável  |
-| RF-013    | Desejável  |
-| RF-014    | Desejável  |
-| RF-015    | Essencial  |
-| RF-016    | Essencial  |
-| RF-017    | Essencial  |
-| RF-018    | Essencial  |
-| RF-019    | Essencial  |
+| RF-020    | Desejável  |
+| RF-021    | Desejável  |
+| RF-022    | Desejável  |
 
 **Legenda:**
 

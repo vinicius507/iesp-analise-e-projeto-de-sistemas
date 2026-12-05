@@ -1,11 +1,11 @@
 # Aegir Hotel
 
-Vocabulário do domínio de reservas e atendimento do hotel, extraído dos requisitos e do diagrama de classes. As extensões propostas para conhecimento e citações estão identificadas abaixo.
+Vocabulário do domínio de reservas do hotel, extraído dos requisitos e do diagrama de classes.
 
 ## Identidade
 
 **Usuário**:
-Pessoa cadastrada no sistema, com credenciais de acesso. Cada usuário tem um único perfil: Cliente ou Recepcionista.
+Pessoa cadastrada no sistema, com credenciais de acesso.
 
 **Credenciais**:
 E-mail e senha que comprovam a identidade de um usuário.
@@ -39,16 +39,42 @@ Etapa final da recuperação de senha, em que a nova senha substitui a anterior.
 **Token de recuperação**:
 Comprovante de uso único e prazo limitado, enviado ao e-mail do usuário, que autoriza a redefinição de senha.
 
+## Aparência
+
+**Aparência**:
+Avatar, capa e frase que o usuário escolhe para a própria conta. O que ele não escolheu fica com o padrão do site.
+_Evitar_: Perfil.
+
+**Avatar**:
+Imagem que identifica o usuário na conta: uma imagem pronta ou uma imagem enviada.
+_Evitar_: Foto de perfil.
+
+**Capa**:
+Imagem larga exibida atrás do avatar: uma imagem pronta ou uma imagem enviada.
+
+**Imagem pronta**:
+Imagem oferecida pelo hotel para o avatar ou para a capa, identificada por um código. O desenho e o nome ficam no site.
+
+**Imagem enviada**:
+Imagem que o próprio usuário envia para o avatar ou para a capa. Uma nova substitui a anterior do mesmo tipo.
+_Evitar_: Imagem própria.
+
+**Frase**:
+Texto curto, de até 80 caracteres, que o usuário escreve sobre si.
+
 ## Reservas e estadia
 
 **Cliente**:
-Pessoa cadastrada que solicita reservas e participa de conversas com o atendimento.
-
-**Recepcionista**:
-Funcionário que gerencia reservas, registra entradas e saídas e assume atendimentos escalados.
+Pessoa cadastrada que solicita reservas. Todo usuário é cliente.
 
 **Tipo de acomodação**:
-Categoria que reúne descrição, capacidade, diária de catálogo, fotos e amenidades de acomodações com as mesmas características.
+Categoria que reúne descrição, capacidade, diária de catálogo, uma foto e amenidades de acomodações com as mesmas características.
+
+**Código do tipo de acomodação**:
+Identificador estável de um tipo de acomodação, em letras minúsculas, números e hífen, como `suite-falesia`. Não muda depois de criado; o nome pode mudar.
+
+**Catálogo**:
+Vitrine pública dos tipos de acomodação oferecidos pelo hotel, com descrição, capacidade, diária de catálogo, uma foto e amenidades. Não exige sessão nem contém dados pessoais.
 
 **Acomodação**:
 Unidade física do hotel, identificada por um número e pertencente a um tipo de acomodação.
@@ -57,8 +83,30 @@ _Evitar_: Tipo de acomodação como sinônimo de unidade física.
 **Reserva**:
 Solicitação de um cliente para ocupar uma acomodação durante um período de estadia.
 
+**Disponibilidade**:
+Datas em que o check-in num tipo de acomodação é possível, cada uma com a data máxima de check-out. A noite do check-out não conta: o check-out pode ser no dia do check-in de outra reserva. É calculada no momento da consulta e não reserva a acomodação.
+_Evitar_: Disponibilidade no sentido de tempo em que o sistema fica no ar.
+
+**Quantidade de hóspedes**:
+Número de pessoas que ocupam a acomodação durante a estadia, limitado à capacidade do **Tipo de acomodação**.
+
+**Valor total**:
+Valor da estadia de uma **Reserva**: o número de noites vezes a **Diária contratada**. A noite do check-out não conta.
+
 **Diária contratada**:
 Preço por noite acordado na reserva, preservado mesmo quando a diária de catálogo muda. É uma explicitação proposta para manter o valor histórico da contratação.
+
+**Horário de check-in**:
+Hora a partir da qual o cliente ocupa a acomodação: 15h da data de check-in, no fuso `Europe/Athens`.
+
+**Horário de check-out**:
+Hora limite para o cliente deixar a acomodação: 12h da data de check-out, no fuso `Europe/Athens`.
+
+**Prazo de cancelamento**:
+Limite até o qual o cliente cancela uma reserva confirmada: 72 horas antes do **Horário de check-in**. Depois dele, ninguém cancela a reserva.
+
+**Prazo de expiração**:
+Limite até o qual uma reserva pendente pode ser paga antes de o sistema a cancelar: 72 horas após a criação ou no **Horário de check-in**, o que vier primeiro, com mínimo de 30 minutos.
 
 **Amenidade**:
 Comodidade oferecida por um tipo de acomodação, como ar-condicionado ou acesso à internet.
@@ -67,7 +115,7 @@ Comodidade oferecida por um tipo de acomodação, como ar-condicionado ou acesso
 Registro de uma ação realizada por um ator.
 
 **Ator**:
-Quem realizou a ação registrada em um evento de auditoria: um usuário ou o sistema. Uma ação só é do sistema quando nenhuma pessoa a realizou diretamente.
+Quem realizou a ação registrada em um evento de auditoria: um usuário ou o sistema. Uma ação só é do sistema quando nenhuma pessoa a realizou diretamente, como a expiração de uma reserva pendente.
 
 ## Cobrança e pagamento
 
@@ -79,25 +127,17 @@ _Evitar_: Pagamento como sinônimo de cobrança.
 Tentativa de quitar uma cobrança, atualmente realizada exclusivamente por PIX. Pode expirar ou ser cancelada sem que nenhum dinheiro tenha sido transferido.
 
 **Pagamento PIX**:
-Pagamento feito por meio de um código PIX com validade.
+Pagamento simulado de uma cobrança por um link com token, válido por 30 minutos.
 _Evitar_: Cobrança PIX.
 
-## Atendimento e conhecimento
+**Reembolso**:
+Devolução ao cliente do **Valor total** de uma reserva confirmada e cancelada até o **Prazo de cancelamento**. No pagamento simulado, o reembolso marca a cobrança como `REEMBOLSADA`. Nenhum valor é transferido.
 
-**Conversa**:
-Atendimento de um cliente, inicialmente conduzido pelo agente de IA e passível de transferência a um recepcionista.
+## Preferências
 
-**Mensagem**:
-Conteúdo enviado por um cliente, agente de IA ou recepcionista em uma conversa.
+**Preferências**:
+Escolhas de exibição e de acessibilidade do site que acompanham o usuário em qualquer aparelho: tema, cursor, efeito de toque, foco, fonte, tamanho do texto, alto contraste, rodapé e formato das fotos. Uma preferência que o usuário nunca escolheu fica com o valor do aparelho. As escolhas de desempenho, como a rolagem suave, dependem do aparelho e não são preferências.
+_Evitar_: Configurações, que são do servidor.
 
-**Fonte de conhecimento**:
-Origem identificável das informações sobre o hotel, suas políticas ou os arredores. Conceito proposto para dar sustentação às referências exigidas nas respostas.
-
-**Documento de conhecimento**:
-Conteúdo coletado de uma fonte em determinado instante, preservado como evidência do atendimento. Uma nova coleta pode substituir seu uso em novas respostas sem alterar o conteúdo anteriormente citado.
-
-**Fragmento de conhecimento**:
-Trecho de um documento que pode fundamentar uma resposta do agente. Conceito proposto para identificar precisamente a evidência utilizada.
-
-**Citação**:
-Vínculo entre uma resposta do agente e um fragmento que a fundamentou, permitindo identificar a origem e o conteúdo coletado que foi consultado.
+**Tema**:
+Paleta clara ou escura do site. Sem tema escolhido, o site segue o do aparelho.

@@ -1,17 +1,25 @@
 from importlib.metadata import version
 
 import pytest
+from fastapi.routing import APIRoute, iter_route_contexts
 
 from aegir_hotel.core.config import Settings
+from aegir_hotel.http.routing import collect_calls
+from aegir_hotel.modules.identidade.dependencies import get_sessao_atual
 
 
 @pytest.fixture
-def schema(make_app):
+def app(make_app):
     settings = Settings(
         database_url="postgresql+psycopg://test:test@localhost:1/test",
         _env_file=None,
     )
-    return make_app(settings).openapi()
+    return make_app(settings)
+
+
+@pytest.fixture
+def schema(app):
+    return app.openapi()
 
 
 def operations(schema):
@@ -46,7 +54,7 @@ def test_every_tag_is_described(schema):
     assert all(described.values())
 
 
-def test_authentication_uses_cookie_security_schemes(schema):
+def test_authentication_uses_cookie_security_schemes(app, schema):
     schemes = schema["components"]["securitySchemes"]
     cookies = {
         name: (scheme["type"], scheme["in"], scheme["name"])
@@ -63,8 +71,21 @@ def test_authentication_uses_cookie_security_schemes(schema):
         for path, method, operation in operations(schema)
         if "security" in operation
     }
+    # Every route that uses the session, directly or through a perfil, declares
+    # AccessCookie; only the renewal declares RefreshCookie.
+    with_sessao = {
+        (route.path, method.lower()): [{"AccessCookie": []}]
+        for route in iter_route_contexts(app.routes)
+        if isinstance(route.original_route, APIRoute)
+        and get_sessao_atual in collect_calls(route.dependant)
+        for method in route.methods
+    }
+    assert ("/api/reservas", "post") in with_sessao
+    assert ("/api/reservas", "get") in with_sessao
+    assert ("/api/reservas/{reserva_id}/cancelar", "post") in with_sessao
+    assert ("/api/reservas/{reserva_id}/pix", "post") in with_sessao
     assert secured == {
-        ("/api/auth/me", "get"): [{"AccessCookie": []}],
+        **with_sessao,
         ("/api/auth/refresh", "post"): [{"RefreshCookie": []}],
     }
     assert "bearer" not in str(schema).lower()
@@ -77,15 +98,28 @@ def test_info_uses_package_version_and_describes_the_api(schema):
         assert topic in description
 
 
+BINARY = {"type": "string", "format": "binary"}
+
+
 def test_inputs_have_examples(schema):
     models = schema["components"]["schemas"]
-    inputs = [
-        media["schema"]["$ref"].rsplit("/", 1)[-1]
+    bodies = [
+        (media_type, media["schema"])
         for _, _, operation in operations(schema)
         if "requestBody" in operation
-        for media in operation["requestBody"]["content"].values()
+        for media_type, media in operation["requestBody"]["content"].items()
+    ]
+    # Imagens enviadas of the aparência are the only binary bodies (ADR 0023).
+    images = [body for media_type, body in bodies if media_type.startswith("image/")]
+    assert images
+    assert all(body == BINARY for body in images)
+    inputs = [
+        body["$ref"].rsplit("/", 1)[-1]
+        for media_type, body in bodies
+        if media_type == "application/json"
     ]
     assert inputs
+    assert len(inputs) + len(images) == len(bodies)
     for name in inputs:
         assert models[name].get("examples"), name
 
@@ -100,13 +134,32 @@ def test_success_responses_are_described(schema):
         assert success, (path, method)
         for status, response in success.items():
             assert response["description"], (path, method, status)
-            if status != "204":
-                content = response["content"]["application/json"]
-                assert content["example"], (path, method, status)
+            if status == "204":
+                continue
+            content = response["content"]
+            if "image/webp" in content:
+                # A binary response has no JSON example (ADR 0023).
+                assert content == {"image/webp": {"schema": BINARY}}, (path, method)
+            else:
+                assert content["application/json"]["example"], (path, method, status)
 
 
 def test_domain_fields_are_described(schema):
     models = schema["components"]["schemas"]
-    for name in ("Usuario", "Sessao"):
+    for name in (
+        "Usuario",
+        "Sessao",
+        "TipoAcomodacao",
+        "Amenidade",
+        "Reserva",
+        "TipoAcomodacaoReservado",
+        "Aparencia",
+        "ImagemPronta",
+        "ImagemEnviada",
+        "Preferencias",
+        "PagamentoPix",
+        "Disponibilidade",
+        "CheckInDisponivel",
+    ):
         for field, definition in models[name]["properties"].items():
             assert definition.get("description"), (name, field)

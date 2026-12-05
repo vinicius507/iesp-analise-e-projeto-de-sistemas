@@ -26,9 +26,11 @@ erDiagram
         tipos_acomodacao {
             uuid id PK
             varchar nome
+            varchar codigo UK "Minusculas, numeros e hifen; nao muda"
             text descricao
             int capacidade
             numeric diaria_catalogo "BRL numeric 12-2"
+            text foto_url
             timestamptz criado_em
             timestamptz atualizado_em
         }
@@ -36,18 +38,9 @@ erDiagram
         amenidades_tipo {
             uuid id PK
             uuid tipo_acomodacao_id FK
-            varchar codigo "Único por tipo: UNIQUE (tipo_acomodacao_id, codigo)"
             varchar nome
+            varchar codigo "Único por tipo: UNIQUE (tipo_acomodacao_id, codigo)"
             text descricao
-            timestamptz criado_em
-            timestamptz atualizado_em
-        }
-
-        fotos_acomodacao {
-            uuid id PK
-            uuid tipo_acomodacao_id FK
-            text url
-            int ordem "Unica por tipo"
             timestamptz criado_em
             timestamptz atualizado_em
         }
@@ -67,6 +60,7 @@ erDiagram
             date data_check_in
             date data_check_out
             numeric diaria_contratada "BRL numeric 12-2"
+            int quantidade_hospedes "Maior que zero; até a capacidade do tipo, validado no caso de uso"
             status_reserva status "enum: PENDENTE, CONFIRMADA, CANCELADA, CHECK_IN_REALIZADO, CHECK_OUT_REALIZADO"
             timestamptz? check_in_realizado_em
             timestamptz? check_out_realizado_em
@@ -77,9 +71,10 @@ erDiagram
         cobrancas {
             uuid id PK
             uuid reserva_id FK, UK
-            status_cobranca status "enum: AGUARDANDO, PAGA, CANCELADA"
+            status_cobranca status "enum: AGUARDANDO, PAGA, CANCELADA, REEMBOLSADA"
             numeric valor "BRL numeric 12-2"
             timestamptz? paga_em
+            timestamptz? reembolsada_em "obrigatório com REEMBOLSADA"
             timestamptz criado_em
             timestamptz atualizado_em
         }
@@ -100,7 +95,7 @@ erDiagram
         eventos_auditoria {
             uuid id PK
             uuid? ator_usuario_id FK "Nulo para sistema"
-            tipo_evento_auditoria tipo_evento "enum: RESERVA; CONVERSA entra com o agente"
+            tipo_evento_auditoria tipo_evento "enum: RESERVA"
             timestamptz ocorrido_em
         }
 
@@ -109,66 +104,43 @@ erDiagram
             uuid reserva_id FK
             acao_evento_reserva acao "enum: CRIADA, CONFIRMADA, CANCELADA, CHECK_IN_REALIZADO, CHECK_OUT_REALIZADO"
         }
-    end
 
-    subgraph ESSENCIAL["Essencial — RF-015 a RF-019"]
-        direction TB
-
-        eventos_auditoria_conversa {
-            uuid evento_auditoria_id PK, FK
-            uuid conversa_id FK
-            varchar acao "Valores definidos com o agente"
-        }
-
-        conversas {
-            uuid id PK
-            uuid cliente_id FK "usuarios.id; perfil CLIENTE validado no caso de uso"
-            uuid? recepcionista_id FK "usuarios.id; perfil RECEPCIONISTA validado no caso de uso"
-            varchar status
-            timestamptz iniciada_em
-            timestamptz ultima_atividade_em
-            timestamptz? encerrada_em
+        aparencias {
+            uuid usuario_id PK, FK
+            varchar? frase "Até 80 caracteres; nula volta ao padrão"
             timestamptz criado_em
             timestamptz atualizado_em
         }
 
-        mensagens {
-            uuid id PK
-            uuid conversa_id FK
-            uuid? autor_usuario_id FK "Nulo somente para IA"
-            varchar remetente
-            text conteudo
-            timestamptz enviada_em
+        imagens_prontas {
+            tipo_imagem_aparencia tipo PK "enum: AVATAR, CAPA"
+            varchar codigo PK "Desenho e nome ficam no site"
+        }
+
+        imagens_aparencia {
+            uuid usuario_id PK, FK
+            tipo_imagem_aparencia tipo PK, FK "enum: AVATAR, CAPA"
+            varchar? imagem_pronta_codigo FK "Ou a imagem pronta, ou o conteúdo: nunca os dois"
+            bytea? conteudo "WebP regravado pelo servidor, sem metadados"
             timestamptz criado_em
             timestamptz atualizado_em
         }
 
-        documentos_conhecimento {
-            uuid id PK
-            varchar titulo
-            text url_fonte "Nao unica - permite novas coletas"
-            varchar categoria "ACOMODACOES AMENIDADES POLITICAS TURISMO SERVICOS"
-            boolean ativo "Disponivel para recuperacao"
-            timestamptz coletado_em
-            timestamptz criado_em
-            timestamptz atualizado_em
-        }
-
-        fragmentos_conhecimento {
-            uuid id PK
-            uuid documento_id FK
-            int ordem "Unica por documento"
-            text localizador "Pagina ou secao"
-            text conteudo
-            vector embedding "pgvector vector D - dimensao fixa a definir"
-            timestamptz criado_em
-            timestamptz atualizado_em
-        }
-
-        citacoes {
-            uuid mensagem_id PK, FK
-            uuid fragmento_id PK, FK
-            int ordem "Unica por mensagem"
+        preferencias {
+            uuid usuario_id PK, FK
+            varchar? tema "light, dark; nulo segue o aparelho"
+            varchar? cursor
+            varchar? cor_cursor
+            varchar? efeito_toque
+            varchar? cor_toque
+            varchar? foco
+            varchar? cor_foco
+            varchar? fonte
+            varchar? tamanho_texto
+            boolean? alto_contraste
+            boolean? foco_reforcado
+            varchar? rodape
+            varchar? formato_fotos "Cada coluna: códigos das opções do site; nula segue o aparelho"
             timestamptz criado_em
             timestamptz atualizado_em
         }
@@ -176,21 +148,15 @@ erDiagram
 
     usuarios ||--o{ recuperacoes_senha : solicita
     usuarios ||--o{ reservas : solicita_como_cliente
-    tipos_acomodacao ||--o{ fotos_acomodacao : apresenta
     tipos_acomodacao ||--o{ amenidades_tipo : oferece
     tipos_acomodacao ||--o{ acomodacoes : descreve
     acomodacoes ||--o{ reservas : recebe
     reservas ||--o| cobrancas : gera
     cobrancas ||--o{ pagamentos_pix : quitada_por
-    usuarios ||--o{ conversas : participa_como_cliente
-    usuarios o|--o{ conversas : assume_como_recepcionista
-    conversas ||--o{ mensagens : contem
-    usuarios o|--o{ mensagens : envia
-    mensagens ||--o{ citacoes : apresenta
-    documentos_conhecimento ||--|{ fragmentos_conhecimento : contem
-    fragmentos_conhecimento ||--o{ citacoes : fundamenta
     usuarios o|--o{ eventos_auditoria : executa
     eventos_auditoria ||--o| eventos_auditoria_reserva : especializa
-    eventos_auditoria ||--o| eventos_auditoria_conversa : especializa
     reservas ||--o{ eventos_auditoria_reserva : possui_evento
-    conversas ||--o{ eventos_auditoria_conversa : possui_evento
+    usuarios ||--o| aparencias : personaliza
+    aparencias ||--o{ imagens_aparencia : escolhe
+    imagens_prontas ||--o{ imagens_aparencia : oferecida_em
+    usuarios ||--o| preferencias : prefere

@@ -1,4 +1,5 @@
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import Depends
 
@@ -34,6 +35,15 @@ class IdentidadeService:
         self._transactions: TransactionService = transactions
         self._senhas: SenhaService = senhas
         self._tokens: TokensService = tokens
+
+    async def buscar_usuario(self, usuario_id: UUID) -> Usuario | None:
+        """
+        Public read of a usuário for other modules (ADR 0022).
+
+        Read only: the caller's transaction, if any, covers the query.
+        """
+
+        return await self._repository.buscar_por_id(usuario_id)
 
     async def cadastrar(self, data: CadastroUsuario) -> Usuario:
         senha_hash = await self._senhas.gerar_hash(data.senha)

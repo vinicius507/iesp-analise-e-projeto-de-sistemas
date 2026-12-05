@@ -33,16 +33,18 @@ async def create_reserva(session: AsyncSession, cliente_id: UUID) -> UUID:
     tipo_id = await session.scalar(
         insert(TiposAcomodacao)
         .values(
-            nome="Suíte",
+            codigo="teste",
+            nome="Tipo de teste",
             descricao="Suíte de casal.",
             capacidade=2,
             diaria_catalogo=Decimal("300.00"),
+            foto_url="/photos/suite.webp",
         )
         .returning(TiposAcomodacao.id)
     )
     acomodacao_id = await session.scalar(
         insert(Acomodacoes)
-        .values(numero="101", tipo_acomodacao_id=tipo_id)
+        .values(numero="T-101", tipo_acomodacao_id=tipo_id)
         .returning(Acomodacoes.id)
     )
     reserva_id = await session.scalar(
@@ -53,6 +55,7 @@ async def create_reserva(session: AsyncSession, cliente_id: UUID) -> UUID:
             data_check_in=date(2027, 1, 10),
             data_check_out=date(2027, 1, 12),
             diaria_contratada=Decimal("300.00"),
+            quantidade_hospedes=2,
         )
         .returning(Reservas.id)
     )

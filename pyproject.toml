@@ -10,11 +10,13 @@ requires-python = ">=3.15"
 dependencies = [
   "alembic>=1.20.0",
   "fastapi[standard]>=0.150.0",
+  "pillow>=13.0.0",
   "psycopg[binary]>=3.2",
   "pwdlib[argon2]>=0.3.1",
   "pydantic>=2.14.1",
   "pydantic-settings>=2.16.0",
   "pyjwt>=2.15.1",
+  "segno>=1.6.6",
   "sqlalchemy[asyncio]>=2.0",
 ]
 

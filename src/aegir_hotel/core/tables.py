@@ -4,10 +4,31 @@ import datetime
 import decimal
 import uuid
 
-from sqlalchemy import Date, DateTime, Enum, Integer, Numeric, String, Text, Uuid, text
+from sqlalchemy import (
+    Boolean,
+    Date,
+    DateTime,
+    Enum,
+    Integer,
+    LargeBinary,
+    Numeric,
+    String,
+    Text,
+    Uuid,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from aegir_hotel.core.database import Base
+
+
+class ImagensProntas(Base):
+    __tablename__ = "imagens_prontas"
+
+    tipo: Mapped[str] = mapped_column(
+        Enum("AVATAR", "CAPA", name="tipo_imagem_aparencia"), primary_key=True
+    )
+    codigo: Mapped[str] = mapped_column(String, primary_key=True)
 
 
 class TiposAcomodacao(Base):
@@ -28,6 +49,8 @@ class TiposAcomodacao(Base):
     atualizado_em: Mapped[datetime.datetime] = mapped_column(
         DateTime(True), nullable=False, server_default=text("now()")
     )
+    codigo: Mapped[str] = mapped_column(String, nullable=False)
+    foto_url: Mapped[str] = mapped_column(Text, nullable=False)
 
 
 class Usuarios(Base):
@@ -89,6 +112,19 @@ class AmenidadesTipo(Base):
     )
 
 
+class Aparencias(Base):
+    __tablename__ = "aparencias"
+
+    usuario_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    criado_em: Mapped[datetime.datetime] = mapped_column(
+        DateTime(True), nullable=False, server_default=text("now()")
+    )
+    atualizado_em: Mapped[datetime.datetime] = mapped_column(
+        DateTime(True), nullable=False, server_default=text("now()")
+    )
+    frase: Mapped[str | None] = mapped_column(String(80))
+
+
 class EventosAuditoria(Base):
     __tablename__ = "eventos_auditoria"
 
@@ -104,21 +140,29 @@ class EventosAuditoria(Base):
     ator_usuario_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
 
 
-class FotosAcomodacao(Base):
-    __tablename__ = "fotos_acomodacao"
+class Preferencias(Base):
+    __tablename__ = "preferencias"
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        Uuid, primary_key=True, server_default=text("uuidv7()")
-    )
-    tipo_acomodacao_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
-    url: Mapped[str] = mapped_column(Text, nullable=False)
-    ordem: Mapped[int] = mapped_column(Integer, nullable=False)
+    usuario_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
     criado_em: Mapped[datetime.datetime] = mapped_column(
         DateTime(True), nullable=False, server_default=text("now()")
     )
     atualizado_em: Mapped[datetime.datetime] = mapped_column(
         DateTime(True), nullable=False, server_default=text("now()")
     )
+    tema: Mapped[str | None] = mapped_column(String)
+    cursor: Mapped[str | None] = mapped_column(String)
+    cor_cursor: Mapped[str | None] = mapped_column(String)
+    efeito_toque: Mapped[str | None] = mapped_column(String)
+    cor_toque: Mapped[str | None] = mapped_column(String)
+    foco: Mapped[str | None] = mapped_column(String)
+    cor_foco: Mapped[str | None] = mapped_column(String)
+    fonte: Mapped[str | None] = mapped_column(String)
+    tamanho_texto: Mapped[str | None] = mapped_column(String)
+    alto_contraste: Mapped[bool | None] = mapped_column(Boolean)
+    foco_reforcado: Mapped[bool | None] = mapped_column(Boolean)
+    rodape: Mapped[str | None] = mapped_column(String)
+    formato_fotos: Mapped[str | None] = mapped_column(String)
 
 
 class RecuperacoesSenha(Base):
@@ -131,6 +175,23 @@ class RecuperacoesSenha(Base):
     token_hash: Mapped[str] = mapped_column(Text, nullable=False)
     expira_em: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False)
     utilizado_em: Mapped[datetime.datetime | None] = mapped_column(DateTime(True))
+
+
+class ImagensAparencia(Base):
+    __tablename__ = "imagens_aparencia"
+
+    usuario_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    tipo: Mapped[str] = mapped_column(
+        Enum("AVATAR", "CAPA", name="tipo_imagem_aparencia"), primary_key=True
+    )
+    criado_em: Mapped[datetime.datetime] = mapped_column(
+        DateTime(True), nullable=False, server_default=text("now()")
+    )
+    atualizado_em: Mapped[datetime.datetime] = mapped_column(
+        DateTime(True), nullable=False, server_default=text("now()")
+    )
+    imagem_pronta_codigo: Mapped[str | None] = mapped_column(String)
+    conteudo: Mapped[bytes | None] = mapped_column(LargeBinary)
 
 
 class Reservas(Base):
@@ -164,6 +225,7 @@ class Reservas(Base):
     atualizado_em: Mapped[datetime.datetime] = mapped_column(
         DateTime(True), nullable=False, server_default=text("now()")
     )
+    quantidade_hospedes: Mapped[int] = mapped_column(Integer, nullable=False)
     check_in_realizado_em: Mapped[datetime.datetime | None] = mapped_column(
         DateTime(True)
     )
@@ -180,7 +242,7 @@ class Cobrancas(Base):
     )
     reserva_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
     status: Mapped[str] = mapped_column(
-        Enum("AGUARDANDO", "PAGA", "CANCELADA", name="status_cobranca"),
+        Enum("AGUARDANDO", "PAGA", "CANCELADA", "REEMBOLSADA", name="status_cobranca"),
         nullable=False,
         server_default=text("'AGUARDANDO'::status_cobranca"),
     )
@@ -192,6 +254,7 @@ class Cobrancas(Base):
         DateTime(True), nullable=False, server_default=text("now()")
     )
     paga_em: Mapped[datetime.datetime | None] = mapped_column(DateTime(True))
+    reembolsada_em: Mapped[datetime.datetime | None] = mapped_column(DateTime(True))
 
 
 class EventosAuditoriaReserva(Base):

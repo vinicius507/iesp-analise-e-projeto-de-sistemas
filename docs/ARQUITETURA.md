@@ -8,6 +8,7 @@ As regras em vigor no código, por assunto. Os [ADRs](README.md#decisões) dão 
 - `http/`: mecanismos HTTP reutilizáveis, como o `APIRouter`, a declaração de exceções e a validação. Não conhece módulos.
 - `modules/`: fatias verticais, uma pasta por módulo, com seus adaptadores. A dependência vai de módulo para infraestrutura, nunca o contrário ([ADR 0006](adr/0006-fronteiras-de-dominio-seguranca-e-http.md)).
 - `app.py`: compõe a aplicação, incluindo os routers e as tags de cada módulo.
+- `scripts/`: processos administrativos executados fora da API. Esses scripts podem escrever diretamente no banco, mas devem reaproveitar validações e mecanismos dos módulos, não virar casos de uso HTTP nem modificar `src/aegir_hotel/modules/`. Um script administrativo não recebe o comportamento HTTP nem a coordenação transacional por ser um endpoint ausente.
 
 Todo módulo tem um `router.py` que exporta `router` e `TAGS`, e uma pasta `tests/<módulo>/`; `tests/test_conventions.py` verifica os dois.
 
@@ -29,8 +30,22 @@ Hash de senha, tokens e recuperações são arquivos da identidade, não um paco
                                         TransactionService, EmailRecuperacaoSenhaService
   get_sessao_atual ── AuthCookiesService, TokensService   (sem banco)
   ```
-- A forma dos contratos entre módulos continua aberta ([ADR 0005](adr/0005-fronteiras-modulares-e-transacoes.md)). Hoje identidade expõe apenas `Sessao` e `SessaoAtual`; o `service.py` é candidato a superfície pública quando surgir o primeiro consumidor.
+- Um módulo lê os dados de outro por um serviço público, recebido por `Depends`, que devolve objetos de domínio; nunca pelos repositories ou tabelas dele ([ADR 0005](adr/0005-fronteiras-modulares-e-transacoes.md), [ADR 0022](adr/0022-leitura-do-catalogo-por-servico-publico.md)). O serviço público não abre transação: a leitura e a escrita correm na transação de quem chama. Hoje há três contratos:
+  - identidade expõe `Sessao`, `SessaoAtual`, `SessaoCliente` e `SessaoRecepcionista`, e o `IdentidadeService.buscar_usuario`, que busca um usuário pelo id; a confirmação da reserva o chama depois do commit, para enviar o e-mail ao cliente;
+  - catálogo expõe o `CatalogoService`, em `catalogo/service.py`, que busca o tipo de acomodação pelo código, lista as acomodações de um tipo, por número em ordem de bytes, e busca de uma vez o tipo de cada acomodação de uma lista, usado para montar uma página de reservas sem uma consulta por reserva;
+  - pagamentos expõe o `PagamentosService`, em `pagamentos/service.py`, que gera o pagamento PIX simulado de uma reserva, acha a reserva pelo token do link e confirma o PIX, marcando a cobrança como paga. No cancelamento da reserva, cancela a cobrança e o PIX pendentes, ou reembolsa a cobrança paga ([ADR 0024](adr/0024-pagamento-pix-simulado-em-modulo-proprio.md)).
+
+  ```
+  reservas/router ──┐
+  pagamentos/router ┴─ ReservasService ─┬─ CatalogoService ─── TiposAcomodacaoRepository, AcomodacoesRepository
+                                        ├─ PagamentosService ─ CobrancasRepository, PagamentosPixRepository
+                                        ├─ IdentidadeService ─ UsuariosRepository
+                                        ├─ EmailConfirmacaoReservaService ─ EmailService
+                                        ├─ ReservasRepository
+                                        └─ TransactionService
+  ```
 - Cada módulo é dono das alterações dos seus dados. Repositories são internos e só escrevem nas tabelas do próprio módulo, mesmo com o arquivo de tabelas compartilhado. Integrações usam contratos explícitos e preferem referências por ID ([ADR 0005](adr/0005-fronteiras-modulares-e-transacoes.md)).
+- `pagamentos` é dono de `cobrancas` e `pagamentos_pix`. Todo caso de uso que muda o status da reserva fica no `ReservasService`, que abre a transação e chama o `PagamentosService`. Em todo fluxo, a reserva é travada antes da cobrança e do PIX ([ADR 0024](adr/0024-pagamento-pix-simulado-em-modulo-proprio.md)).
 - O caso de uso coordenador delimita a transação, com o `TransactionService` de `core/transactions.py`. A dependência de sessão não faz commit automático, e repositories podem fazer `flush`, mas não commit.
 
 O exemplo vigente da composição é o módulo [`health`](../src/aegir_hotel/modules/health/), testado em [`tests/health/test_api.py`](../tests/health/test_api.py). O arquivo `test_health.py` citado no ADR 0004 não existe mais. A troca de uma dependência por override aparece em [`tests/identidade/test_api.py`](../tests/identidade/test_api.py).
@@ -46,13 +61,15 @@ O exemplo vigente da composição é o módulo [`health`](../src/aegir_hotel/mod
 ## Autenticação e sessão
 
 - Access token de 5 minutos e refresh de 7 dias, em JWTs sem estado no servidor. Cada renovação emite um novo par, e nenhum token é revogado: o logout só remove os cookies ([ADR 0001](adr/0001-autenticacao-jwt-stateless.md)). A exceção é a redefinição de senha: a renovação recusa o refresh emitido antes dela, comparando o `iat` com `senha_alterada_em` truncada em segundos, e o access token já emitido vale até expirar ([ADR 0018](adr/0018-redefinicao-de-senha-recusa-refresh-anterior.md)).
-- Os tokens trafegam só em cookies `HttpOnly`, na mesma origem, restritos a `Path=/api/auth`. Não há Bearer nem CORS permissivo ([ADR 0002](adr/0002-autenticacao-exclusiva-por-cookies.md)). Rotas protegidas fora de `/api/auth` só recebem o cookie depois que esse caminho for revisto.
-- O access token é a **Sessão**: carrega o `Usuario` e é lido sem consultar o banco. Rotas protegidas de qualquer módulo declaram `sessao: SessaoAtual`, de `identidade/dependencies.py` ([ADR 0011](adr/0011-sessao-no-access-token.md)).
+- Os tokens trafegam só em cookies `HttpOnly`, na mesma origem. O access vale para `Path=/api` e chega às rotas protegidas de qualquer módulo; o refresh fica restrito a `Path=/api/auth`. O logout apaga cada cookie no seu próprio caminho. Não há Bearer nem CORS permissivo ([ADR 0002](adr/0002-autenticacao-exclusiva-por-cookies.md), [ADR 0021](adr/0021-perfil-na-sessao.md)). A exceção é a confirmação do pagamento PIX, sem sessão: o token do link, enviado no corpo de um `POST`, é a credencial ([ADR 0024](adr/0024-pagamento-pix-simulado-em-modulo-proprio.md)).
+- O access token é a **Sessão**: carrega o `Usuario` e é lido sem consultar o banco. Rotas protegidas de qualquer módulo declaram `sessao: SessaoAtual`, de `identidade/dependencies.py` ([ADR 0011](adr/0011-sessao-no-access-token.md)). As rotas restritas a um perfil declaram `SessaoCliente` ou `SessaoRecepcionista`, que leem o perfil da sessão e respondem 403 quando ele não confere ([ADR 0021](adr/0021-perfil-na-sessao.md)).
 - Só a renovação consulta o banco. Por isso, dados alterados podem ficar defasados por até 5 minutos, e o payload só leva o que o próprio usuário pode ler ([ADR 0009](adr/0009-usuario-autenticado-no-access-token.md)).
 
 ## E-mail
 
 O `EmailService` de `core/emails.py` agenda o envio em `BackgroundTasks`, e o caso de uso só o chama depois do commit. A entrega não é garantida: a falha fica no log, só com o tipo da exceção, sem reenvio nem outbox. Não há autenticação nem TLS no SMTP atual, destinado ao Mailpit local ([ADR 0019](adr/0019-envio-de-email-sem-garantia-de-entrega.md)).
+
+Há dois usos do `EmailService`: a recuperação de senha, na identidade, e a confirmação da reserva, em `reservas/emails.py`, enviada depois do commit da confirmação pelo pagamento. Para obter o nome e o e-mail do cliente, `reservas` usa `IdentidadeService.buscar_usuario`, uma leitura pública da identidade que não abre transação, como o `CatalogoService` ([ADR 0022](adr/0022-leitura-do-catalogo-por-servico-publico.md)).
 
 ## Estado no processo
 
@@ -66,7 +83,9 @@ Nos repositories, consulte as classes geradas com SQLAlchemy 2 e devolva objetos
 
 - padrão: `select(Tabela)` + `scalars()` e `Dominio.model_validate(obj, from_attributes=True)`;
 - projeções pequenas e agregações (`count`, `exists`): desempacote a tupla (`id, email = row`), pois `row.atributo` não é tipado;
-- projeção validada direto para o domínio só quando trazer a linha inteira for caro de verdade.
+- projeção validada direto para o domínio só quando trazer a linha inteira for caro de verdade;
+- objeto de domínio com parte que pertence a outro módulo: o repository devolve uma `NamedTuple` tipada com os campos próprios e o ID da referência, e o service completa o objeto com o serviço público do outro módulo, como `StoredReserva` em `reservas/repository.py`;
+- objeto com coleções de filhos: uma query só, com cada coleção agregada e ordenada no PostgreSQL por `jsonb_agg` numa subquery correlacionada, e a linha validada direto para o domínio, como em `catalogo/repository.py`. O `jsonb` não preserva `numeric`, `uuid` nem `timestamptz`: dinheiro e instantes ficam fora das coleções agregadas, e um teste com filhos confere o payload completo, pois as chaves do JSON não são checadas pelo tipo.
 
 Todo `UPDATE` em uma tabela com `atualizado_em` define `atualizado_em = func.now()`; não há trigger para esse campo. A regra não se aplica a tabelas sem essa coluna, como `recuperacoes_senha`.
 
@@ -78,6 +97,7 @@ O teste do ciclo da sessão citado no ADR 0003 está hoje em [`tests/core/test_d
 
 Respostas usam o objeto de domínio diretamente quando o contrato coincide com ele; um schema de resposta só existe quando o contrato diverge. Entradas ficam em schemas próprios, e as regras de validação de valores definidos pelo usuário ficam só neles. Campos sensíveis nunca entram em objetos de domínio expostos ([ADR 0010](adr/0010-objetos-de-dominio-como-saida-http.md)).
 
+Valores em dinheiro, como a diária de catálogo, são `numeric(12, 2)` no banco, `Decimal` no domínio e uma string decimal com duas casas no JSON, como `"1280.00"`, nunca `float`. A string vem da serialização padrão do Pydantic para `Decimal`, sem serializer próprio.
 A documentação OpenAPI, publicada em `/api/docs` e `/api/redoc`, é gerada das próprias rotas. Ao criar uma rota:
 
 1. Use o `APIRouter` de `aegir_hotel.http.routing`, não o do FastAPI. Ele trata e documenta as exceções declaradas e o 422 de validação. Dependências comuns ficam no router do módulo: as passadas em `app.include_router(..., dependencies=...)` não são tratadas.
@@ -99,11 +119,15 @@ A documentação OpenAPI, publicada em `/api/docs` e `/api/redoc`, é gerada das
 async def register(...) -> Usuario: ...
 ```
 
+Listas que crescem sem limite são paginadas por cursor, não por número de página. A resposta é `{"itens": [...], "proximo_cursor": ...}`. O parâmetro `tamanho` vai de 1 a 50, com padrão 10. O cursor é o `id` do último item da página, e a página seguinte traz os itens com `id` menor que ele, em ordem de `id` decrescente. Como o `id` é `uuidv7`, essa ordem equivale a `criado_em` decrescente, e um item criado entre duas páginas não desloca as seguintes. O `proximo_cursor` é nulo quando não há mais itens; para saber isso, o repository busca `tamanho + 1` linhas. A primeira rota paginada é `GET /api/reservas`.
+
 Tags novas são descritas em `TAGS`, no `router.py` do módulo, e incluídas em `TAGS`, em `app.py`.
 
-[`tests/http/test_openapi.py`](../tests/http/test_openapi.py) e [`tests/http/test_errors.py`](../tests/http/test_errors.py) falham se uma operação ficar sem resumo, descrição, tag única ou exemplo de sucesso, se restar uma descrição padrão em inglês do FastAPI, se uma tag usada não for descrita ou uma descrita não for usada, se uma rota não usar o `APIRouter` do projeto ou se uma exceção declarada não aparecer no schema. Só `/api/auth/me` e `/api/auth/refresh` declaram `security`.
+[`tests/http/test_openapi.py`](../tests/http/test_openapi.py) e [`tests/http/test_errors.py`](../tests/http/test_errors.py) falham se uma operação ficar sem resumo, descrição, tag única ou exemplo de sucesso, se restar uma descrição padrão em inglês do FastAPI, se uma tag usada não for descrita ou uma descrita não for usada, se uma rota não usar o `APIRouter` do projeto ou se uma exceção declarada não aparecer no schema. Toda rota que usa a sessão, direto ou por `SessaoCliente` e `SessaoRecepcionista`, declara `security` com `AccessCookie`, e só `/api/auth/refresh` declara `RefreshCookie`.
 
 Todas as rotas, inclusive health e a documentação, ficam sob o prefixo global `/api` (`API_PREFIX`, em `http/routing.py`). O `app.py` aplica o prefixo ao incluir cada router; o `router.py` do módulo declara só o próprio caminho, como `/auth` ([ADR 0020](adr/0020-prefixo-global-api.md)).
+
+As imagens enviadas da aparência são a única exceção ao JSON: o envio recebe os bytes da imagem no corpo, e a leitura devolve `image/webp`. O servidor abre a imagem com o Pillow, reduz o tamanho e regrava a imagem em WebP, sem metadados. Só então guarda o resultado. O corpo é documentado como `string` `binary`, sem exemplo, e a resposta `image/webp` dispensa o exemplo JSON ([ADR 0023](adr/0023-imagens-da-aparencia-em-corpo-binario.md)).
 
 ## Idioma
 

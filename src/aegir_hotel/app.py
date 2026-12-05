@@ -9,8 +9,13 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from aegir_hotel.core.database import get_engine
 from aegir_hotel.http.routing import API_PREFIX
 from aegir_hotel.http.validation import register_validation_handler
+from aegir_hotel.modules.aparencia import router as aparencia
+from aegir_hotel.modules.catalogo import router as catalogo
 from aegir_hotel.modules.health import router as health
 from aegir_hotel.modules.identidade import router as identidade
+from aegir_hotel.modules.pagamentos import router as pagamentos
+from aegir_hotel.modules.preferencias import router as preferencias
+from aegir_hotel.modules.reservas import router as reservas
 
 DESCRIPTION = """
 API de reservas e atendimento do Aegir Hotel.
@@ -21,14 +26,15 @@ A API e o frontend compartilham a mesma origem, incluindo a porta. Não há CORS
 
 ## Autenticação
 
-A autenticação emite a sessão em cookies `HttpOnly`, restritos ao caminho
-`/api/auth`: `access_token`, de curta duração, e `refresh_token`, usado na
-renovação. O servidor emite e remove os cookies; o cliente não os lê nem os
-preenche. O navegador os envia automaticamente, inclusive pelo "Try it out".
+A autenticação emite a sessão em cookies `HttpOnly`: `access_token`, de curta
+duração, enviado a todas as rotas sob `/api`, e `refresh_token`, usado na
+renovação e restrito ao caminho `/api/auth`. O servidor emite e remove os
+cookies; o cliente não os lê nem os preenche. O navegador os envia automaticamente, inclusive pelo "Try it out".
 
 ## Corpo das requisições
 
-Operações com corpo exigem `Content-Type: application/json`.
+Operações com corpo exigem `Content-Type: application/json`, exceto o envio
+de imagens da aparência, que recebe os bytes da imagem.
 
 ## Erros
 
@@ -40,7 +46,15 @@ Para documentar novas rotas, siga o
 [guia de arquitetura](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/blob/develop/docs/ARQUITETURA.md#http-e-openapi).
 """
 
-TAGS = [*identidade.TAGS, *health.TAGS]
+TAGS = [
+    *identidade.TAGS,
+    *aparencia.TAGS,
+    *preferencias.TAGS,
+    *catalogo.TAGS,
+    *reservas.TAGS,
+    *pagamentos.TAGS,
+    *health.TAGS,
+]
 
 
 def operation_id(route: APIRoute) -> str:
@@ -77,4 +91,9 @@ def create_app() -> FastAPI:
     register_validation_handler(app)
     app.include_router(health.router, prefix=API_PREFIX)
     app.include_router(identidade.router, prefix=API_PREFIX)
+    app.include_router(aparencia.router, prefix=API_PREFIX)
+    app.include_router(preferencias.router, prefix=API_PREFIX)
+    app.include_router(catalogo.router, prefix=API_PREFIX)
+    app.include_router(reservas.router, prefix=API_PREFIX)
+    app.include_router(pagamentos.router, prefix=API_PREFIX)
     return app

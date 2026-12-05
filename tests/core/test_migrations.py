@@ -73,6 +73,34 @@ def test_migrations_upgrade_downgrade_and_upgrade_again(migration_heads):
     assert migration_heads() == heads
 
 
+def test_catalogo_milos_replaces_and_restores_catalogo_inicial(
+    migration_heads, migrations_database
+):
+    def count_catalogo():
+        engine = create_engine(migrations_database)
+        try:
+            with engine.connect() as connection:
+                return connection.execute(
+                    text(
+                        "SELECT"
+                        " (SELECT count(*) FROM tipos_acomodacao),"
+                        " (SELECT count(*) FROM amenidades_tipo),"
+                        " (SELECT count(*) FROM acomodacoes)"
+                    )
+                ).one()
+        finally:
+            engine.dispose()
+
+    alembic("upgrade", "head")
+    assert count_catalogo() == (6, 45, 60)
+    alembic("downgrade", "0005_quantidade_hospedes_reserva")
+    assert count_catalogo() == (3, 18, 10)
+    alembic("downgrade", "0003_foto_tipo_acomodacao")
+    assert count_catalogo() == (0, 0, 0)
+    alembic("upgrade", "head")
+    assert count_catalogo() == (6, 45, 60)
+
+
 def test_offline_mode_renders_migration_sql(migrations_database, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", migrations_database)
     sql = alembic("upgrade", "head", "--sql").stdout
@@ -129,16 +157,18 @@ def create_acomodacao(connection):
     tipo_id = connection.scalars(
         insert(TiposAcomodacao)
         .values(
-            nome="Suíte",
+            codigo="teste",
+            nome="Tipo de teste",
             descricao="Suíte de casal.",
             capacidade=2,
             diaria_catalogo=Decimal("300.00"),
+            foto_url="/photos/suite.webp",
         )
         .returning(TiposAcomodacao.id)
     ).one()
     return connection.scalars(
         insert(Acomodacoes)
-        .values(numero="101", tipo_acomodacao_id=tipo_id)
+        .values(numero="T-101", tipo_acomodacao_id=tipo_id)
         .returning(Acomodacoes.id)
     ).one()
 
@@ -158,6 +188,7 @@ def create_reserva(
             data_check_in=check_in,
             data_check_out=check_out,
             diaria_contratada=Decimal("300.00"),
+            quantidade_hospedes=2,
         )
         .returning(Reservas.id)
     ).one()
@@ -194,6 +225,52 @@ def test_usuario_without_perfil_defaults_to_cliente(connection):
     ).one()
 
     assert perfil == "CLIENTE"
+
+
+def insert_tipo_acomodacao(connection, *, codigo, nome):
+    connection.execute(
+        insert(TiposAcomodacao).values(
+            codigo=codigo,
+            nome=nome,
+            descricao="Tipo de teste.",
+            capacidade=2,
+            diaria_catalogo=Decimal("300.00"),
+            foto_url="/photos/tipo.webp",
+        )
+    )
+
+
+def test_duplicate_codigo_tipo_acomodacao_is_rejected(connection):
+    insert_tipo_acomodacao(connection, codigo="teste", nome="Tipo de teste")
+
+    with pytest.raises(IntegrityError, match="uq_tipos_acomodacao_codigo"):
+        insert_tipo_acomodacao(connection, codigo="teste", nome="Outra suíte")
+
+
+@pytest.mark.parametrize(
+    "codigo",
+    ["Suíte Duna", "Duna", "suite duna", "suíte", "-duna", "duna-", "duna--mar", ""],
+)
+def test_invalid_codigo_tipo_acomodacao_is_rejected(connection, codigo):
+    with pytest.raises(IntegrityError, match="ck_tipos_acomodacao_codigo"):
+        insert_tipo_acomodacao(connection, codigo=codigo, nome="Tipo de teste")
+
+
+def test_valid_codigo_tipo_acomodacao_is_accepted(connection):
+    insert_tipo_acomodacao(connection, codigo="suite-duna-2", nome="Tipo de teste")
+
+
+def test_tipo_acomodacao_without_foto_url_is_rejected(connection):
+    with pytest.raises(IntegrityError, match="foto_url"):
+        connection.execute(
+            insert(TiposAcomodacao).values(
+                codigo="teste",
+                nome="Tipo de teste",
+                descricao="Tipo de teste.",
+                capacidade=2,
+                diaria_catalogo=Decimal("300.00"),
+            )
+        )
 
 
 def test_generated_class_writes_status_enum(connection, cliente_and_acomodacao):
@@ -259,6 +336,22 @@ def test_second_pending_pagamento_is_rejected(connection, cliente_and_acomodacao
 
     with pytest.raises(IntegrityError, match="uq_pagamentos_pix_pendente_por_cobranca"):
         connection.execute(insert(PagamentosPix).values(txid="txid-2", **pagamento))
+
+
+def test_reembolsada_cobranca_without_reembolsada_em_is_rejected(
+    connection, cliente_and_acomodacao
+):
+    reserva_id = create_reserva(connection, *cliente_and_acomodacao)
+
+    with pytest.raises(IntegrityError, match="ck_cobrancas_reembolsada"):
+        connection.execute(
+            insert(Cobrancas).values(
+                reserva_id=reserva_id,
+                valor=Decimal("600.00"),
+                status="REEMBOLSADA",
+                paga_em=datetime(2027, 1, 1, tzinfo=UTC),
+            )
+        )
 
 
 def test_reserva_creation_and_status_change_record_eventos(

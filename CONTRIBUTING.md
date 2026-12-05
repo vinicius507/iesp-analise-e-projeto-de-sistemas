@@ -71,6 +71,20 @@
 Para encerrar, use `Ctrl+C` no terminal da API e `make db-down` para parar o
 banco e o Mailpit, preservando o volume do banco.
 
+### Criar um recepcionista
+
+Com o banco migrado, crie um usuário administrativo pelo comando:
+
+```sh
+make recepcionista nome="Maria Silva" email="maria@example.com"
+```
+
+O comando pede a senha duas vezes, sem aceitá-la como argumento nem variável de
+ambiente. Em execuções sem terminal interativo, use o stdin. A senha deve seguir
+a política de senha forte de cadastro. O comando retorna sucesso somente depois
+de inserir o usuário com o perfil `RECEPCIONISTA`; e-mails existentes não criam
+outro usuário.
+
 ### API em container
 
 O `Dockerfile` empacota a API numa imagem distroless (`cc-debian13:nonroot`),
@@ -80,11 +94,17 @@ Python não oferecem a versão 3.15. A imagem não tem dependências de
 desenvolvimento nem segredos e é configurada somente por variáveis de ambiente.
 O `compose.yaml` é só para desenvolvimento (banco e Mailpit). O deploy de
 produção, feito pelo Dokploy, usa o `compose.deploy.yaml`, independente do
-primeiro: `postgres`, `migrator` e `api`, sem portas publicadas (o Dokploy
-roteia o domínio para a porta 8000 da `api`) e sem valores padrão. O
-Dokploy precisa fornecer `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`,
-`JWT_SECRET`, `AUTH_ORIGIN` (HTTPS), `SMTP_HOST`, `SMTP_PORT` e
-`EMAIL_REMETENTE`.
+primeiro: `postgres`, `migrator`, `api` e `mailpit`, sem portas publicadas
+(o Dokploy roteia o domínio para a porta 8000 da `api`) e sem valores padrão.
+O Dokploy precisa fornecer `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`,
+`JWT_SECRET`, `AUTH_ORIGIN` (HTTPS), `SMTP_HOST`, `SMTP_PORT`,
+`EMAIL_REMETENTE` e `MAILPIT_UI_AUTH`.
+
+O `mailpit` captura os e-mails da apresentação: com `SMTP_HOST=mailpit` e
+`SMTP_PORT=1025`, nenhum e-mail sai do servidor. Para lê-los, roteie um domínio
+do Dokploy para a porta 8025 do `mailpit`. A interface exige login, definido
+em `MAILPIT_UI_AUTH` no formato `usuario:senha`, pois os e-mails trazem dados
+dos hóspedes. As mensagens ficam só no container e se perdem ao recriá-lo.
 
 O serviço `migrator` executa `alembic upgrade head` uma vez e encerra. A
 `api` só inicia depois que ele termina com sucesso, e as migrations nunca
