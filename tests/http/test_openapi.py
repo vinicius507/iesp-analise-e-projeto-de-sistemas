@@ -158,6 +158,8 @@ def test_domain_fields_are_described(schema):
         "ImagemEnviada",
         "Preferencias",
         "PagamentoPix",
+        "Disponibilidade",
+        "CheckInDisponivel",
     ):
         for field, definition in models[name]["properties"].items():
             assert definition.get("description"), (name, field)
