@@ -13,6 +13,7 @@ from aegir_hotel.modules.aparencia import router as aparencia
 from aegir_hotel.modules.catalogo import router as catalogo
 from aegir_hotel.modules.health import router as health
 from aegir_hotel.modules.identidade import router as identidade
+from aegir_hotel.modules.pagamentos import router as pagamentos
 from aegir_hotel.modules.preferencias import router as preferencias
 from aegir_hotel.modules.reservas import router as reservas
 
@@ -51,6 +52,7 @@ TAGS = [
     *preferencias.TAGS,
     *catalogo.TAGS,
     *reservas.TAGS,
+    *pagamentos.TAGS,
     *health.TAGS,
 ]
 
@@ -93,4 +95,5 @@ def create_app() -> FastAPI:
     app.include_router(preferencias.router, prefix=API_PREFIX)
     app.include_router(catalogo.router, prefix=API_PREFIX)
     app.include_router(reservas.router, prefix=API_PREFIX)
+    app.include_router(pagamentos.router, prefix=API_PREFIX)
     return app

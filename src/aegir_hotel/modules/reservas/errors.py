@@ -28,6 +28,11 @@ class ReservaNaoCancelavel(DomainError):
         super().__init__("A reserva não pode ser cancelada.")
 
 
+class ReservaNaoPendente(DomainError):
+    def __init__(self) -> None:
+        super().__init__("A reserva não está pendente.")
+
+
 class PrazoCancelamentoEncerrado(DomainError):
     def __init__(self) -> None:
         super().__init__("Prazo de cancelamento encerrado. Fale com a recepção.")

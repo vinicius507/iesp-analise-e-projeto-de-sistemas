@@ -14,6 +14,7 @@ from aegir_hotel.modules.reservas.domain import (
     StatusReserva,
     TipoAcomodacaoReservado,
     today,
+    valor_total,
 )
 
 # Status of a reserva that is still an upcoming stay.
@@ -30,6 +31,12 @@ class StoredReserva(NamedTuple):
     quantidade_hospedes: int
     diaria_contratada: Decimal
     acomodacao_id: UUID
+
+    @property
+    def valor_total(self) -> Decimal:
+        return valor_total(
+            self.diaria_contratada, self.data_check_in, self.data_check_out
+        )
 
 
 def select_stored():
@@ -166,6 +173,14 @@ class ReservasRepository:
             .where(Reservas.id == reserva_id, Reservas.cliente_id == cliente_id)
             .with_for_update()
         )
+
+        row = (await self._session.execute(stmt)).one_or_none()
+        return None if row is None else to_stored(row)
+
+    async def buscar_para_atualizar(self, reserva_id: UUID) -> StoredReserva | None:
+        """Any cliente's reserva, locked until the end of the transaction."""
+
+        stmt = select_stored().where(Reservas.id == reserva_id).with_for_update()
 
         row = (await self._session.execute(stmt)).one_or_none()
         return None if row is None else to_stored(row)

@@ -83,6 +83,7 @@ def test_authentication_uses_cookie_security_schemes(app, schema):
     assert ("/api/reservas", "post") in with_sessao
     assert ("/api/reservas", "get") in with_sessao
     assert ("/api/reservas/{reserva_id}/cancelar", "post") in with_sessao
+    assert ("/api/reservas/{reserva_id}/pix", "post") in with_sessao
     assert secured == {
         **with_sessao,
         ("/api/auth/refresh", "post"): [{"RefreshCookie": []}],
@@ -156,6 +157,7 @@ def test_domain_fields_are_described(schema):
         "ImagemPronta",
         "ImagemEnviada",
         "Preferencias",
+        "PagamentoPix",
     ):
         for field, definition in models[name]["properties"].items():
             assert definition.get("description"), (name, field)

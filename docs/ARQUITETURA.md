@@ -30,16 +30,20 @@ Hash de senha, tokens e recuperações são arquivos da identidade, não um paco
                                         TransactionService, EmailRecuperacaoSenhaService
   get_sessao_atual ── AuthCookiesService, TokensService   (sem banco)
   ```
-- Um módulo lê os dados de outro por um serviço público, recebido por `Depends`, que devolve objetos de domínio; nunca pelos repositories ou tabelas dele ([ADR 0005](adr/0005-fronteiras-modulares-e-transacoes.md), [ADR 0022](adr/0022-leitura-do-catalogo-por-servico-publico.md)). O serviço público não abre transação: a leitura corre na transação de quem chama. Hoje há dois contratos:
+- Um módulo lê os dados de outro por um serviço público, recebido por `Depends`, que devolve objetos de domínio; nunca pelos repositories ou tabelas dele ([ADR 0005](adr/0005-fronteiras-modulares-e-transacoes.md), [ADR 0022](adr/0022-leitura-do-catalogo-por-servico-publico.md)). O serviço público não abre transação: a leitura e a escrita correm na transação de quem chama. Hoje há três contratos:
   - identidade expõe `Sessao`, `SessaoAtual`, `SessaoCliente` e `SessaoRecepcionista`;
-  - catálogo expõe o `CatalogoService`, em `catalogo/service.py`, que busca o tipo de acomodação pelo código, lista as acomodações de um tipo, por número em ordem de bytes, e busca de uma vez o tipo de cada acomodação de uma lista, usado para montar uma página de reservas sem uma consulta por reserva.
+  - catálogo expõe o `CatalogoService`, em `catalogo/service.py`, que busca o tipo de acomodação pelo código, lista as acomodações de um tipo, por número em ordem de bytes, e busca de uma vez o tipo de cada acomodação de uma lista, usado para montar uma página de reservas sem uma consulta por reserva;
+  - pagamentos expõe o `PagamentosService`, em `pagamentos/service.py`, que gera o pagamento PIX simulado de uma reserva, acha a reserva pelo token do link e confirma o PIX, marcando a cobrança como paga ([ADR 0024](adr/0024-pagamento-pix-simulado-em-modulo-proprio.md)).
 
   ```
-  reservas/router ── ReservasService ─┬─ CatalogoService ── TiposAcomodacaoRepository, AcomodacoesRepository
-                                      ├─ ReservasRepository
-                                      └─ TransactionService
+  reservas/router ──┐
+  pagamentos/router ┴─ ReservasService ─┬─ CatalogoService ─── TiposAcomodacaoRepository, AcomodacoesRepository
+                                        ├─ PagamentosService ─ CobrancasRepository, PagamentosPixRepository
+                                        ├─ ReservasRepository
+                                        └─ TransactionService
   ```
 - Cada módulo é dono das alterações dos seus dados. Repositories são internos e só escrevem nas tabelas do próprio módulo, mesmo com o arquivo de tabelas compartilhado. Integrações usam contratos explícitos e preferem referências por ID ([ADR 0005](adr/0005-fronteiras-modulares-e-transacoes.md)).
+- `pagamentos` é dono de `cobrancas` e `pagamentos_pix`. Todo caso de uso que muda o status da reserva fica no `ReservasService`, que abre a transação e chama o `PagamentosService`. Em todo fluxo, a reserva é travada antes da cobrança e do PIX ([ADR 0024](adr/0024-pagamento-pix-simulado-em-modulo-proprio.md)).
 - O caso de uso coordenador delimita a transação, com o `TransactionService` de `core/transactions.py`. A dependência de sessão não faz commit automático, e repositories podem fazer `flush`, mas não commit.
 
 O exemplo vigente da composição é o módulo [`health`](../src/aegir_hotel/modules/health/), testado em [`tests/health/test_api.py`](../tests/health/test_api.py). O arquivo `test_health.py` citado no ADR 0004 não existe mais. A troca de uma dependência por override aparece em [`tests/identidade/test_api.py`](../tests/identidade/test_api.py).
@@ -55,7 +59,7 @@ O exemplo vigente da composição é o módulo [`health`](../src/aegir_hotel/mod
 ## Autenticação e sessão
 
 - Access token de 5 minutos e refresh de 7 dias, em JWTs sem estado no servidor. Cada renovação emite um novo par, e nenhum token é revogado: o logout só remove os cookies ([ADR 0001](adr/0001-autenticacao-jwt-stateless.md)). A exceção é a redefinição de senha: a renovação recusa o refresh emitido antes dela, comparando o `iat` com `senha_alterada_em` truncada em segundos, e o access token já emitido vale até expirar ([ADR 0018](adr/0018-redefinicao-de-senha-recusa-refresh-anterior.md)).
-- Os tokens trafegam só em cookies `HttpOnly`, na mesma origem. O access vale para `Path=/api` e chega às rotas protegidas de qualquer módulo; o refresh fica restrito a `Path=/api/auth`. O logout apaga cada cookie no seu próprio caminho. Não há Bearer nem CORS permissivo ([ADR 0002](adr/0002-autenticacao-exclusiva-por-cookies.md), [ADR 0021](adr/0021-perfil-na-sessao.md)).
+- Os tokens trafegam só em cookies `HttpOnly`, na mesma origem. O access vale para `Path=/api` e chega às rotas protegidas de qualquer módulo; o refresh fica restrito a `Path=/api/auth`. O logout apaga cada cookie no seu próprio caminho. Não há Bearer nem CORS permissivo ([ADR 0002](adr/0002-autenticacao-exclusiva-por-cookies.md), [ADR 0021](adr/0021-perfil-na-sessao.md)). A exceção é a confirmação do pagamento PIX, sem sessão: o token do link, enviado no corpo de um `POST`, é a credencial ([ADR 0024](adr/0024-pagamento-pix-simulado-em-modulo-proprio.md)).
 - O access token é a **Sessão**: carrega o `Usuario` e é lido sem consultar o banco. Rotas protegidas de qualquer módulo declaram `sessao: SessaoAtual`, de `identidade/dependencies.py` ([ADR 0011](adr/0011-sessao-no-access-token.md)). As rotas restritas a um perfil declaram `SessaoCliente` ou `SessaoRecepcionista`, que leem o perfil da sessão e respondem 403 quando ele não confere ([ADR 0021](adr/0021-perfil-na-sessao.md)).
 - Só a renovação consulta o banco. Por isso, dados alterados podem ficar defasados por até 5 minutos, e o payload só leva o que o próprio usuário pode ler ([ADR 0009](adr/0009-usuario-autenticado-no-access-token.md)).
 
