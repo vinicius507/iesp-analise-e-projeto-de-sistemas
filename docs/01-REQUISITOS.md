@@ -89,9 +89,9 @@ após sua criação, liberando a acomodação.
 
 ### RF-021: Aparência do Usuário
 
-O usuário deve poder escolher a foto de perfil e a capa, entre imagens prontas
-do hotel ou enviando uma imagem própria, e escrever uma frase sobre si. Só ele
-vê as imagens que enviou.
+O usuário deve poder escolher o avatar e a capa entre as imagens prontas do
+hotel ou as imagens enviadas por ele. Ele também deve poder escrever uma frase
+sobre si. Só ele vê as imagens que enviou.
 
 ### RF-022: Preferências do Usuário
 

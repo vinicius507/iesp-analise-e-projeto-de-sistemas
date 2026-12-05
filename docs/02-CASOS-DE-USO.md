@@ -138,7 +138,7 @@ A rotina do sistema cancela a reserva pendente há 72 horas, junto com sua cobra
 
 ### C-020: Personalizar Aparência
 
-O usuário escolhe a foto de perfil e a capa entre as imagens prontas do hotel ou envia uma imagem própria, e escreve uma frase sobre si. Uma imagem enviada substitui a anterior do mesmo tipo, e voltar ao padrão apaga a escolha. Cliente e Recepcionista personalizam a própria aparência, e ninguém vê as imagens enviadas por outro usuário.
+O usuário escolhe uma imagem pronta do hotel para o avatar ou para a capa. Ele também pode enviar uma imagem para cada um. Ele escreve uma frase sobre si. Uma imagem enviada substitui a anterior do mesmo tipo. Voltar ao padrão apaga a escolha. Cliente e Recepcionista personalizam a própria aparência. Ninguém vê as imagens enviadas por outro usuário.
 
 **Ator(es):** Cliente, Recepcionista
 

@@ -119,7 +119,7 @@ Tags novas são descritas em `TAGS`, no `router.py` do módulo, e incluídas em 
 
 Todas as rotas, inclusive health e a documentação, ficam sob o prefixo global `/api` (`API_PREFIX`, em `http/routing.py`). O `app.py` aplica o prefixo ao incluir cada router; o `router.py` do módulo declara só o próprio caminho, como `/auth` ([ADR 0020](adr/0020-prefixo-global-api.md)).
 
-As imagens enviadas da aparência são a única exceção ao JSON: o envio recebe os bytes da imagem no corpo, e a leitura devolve `image/webp`. O servidor reabre a imagem com o Pillow, reduz e grava de novo em WebP, sem metadados, e só então guarda o resultado. O corpo é documentado como `string` `binary`, sem exemplo, e a resposta `image/webp` dispensa o exemplo JSON ([ADR 0023](adr/0023-imagens-da-aparencia-em-corpo-binario.md)).
+As imagens enviadas da aparência são a única exceção ao JSON: o envio recebe os bytes da imagem no corpo, e a leitura devolve `image/webp`. O servidor abre a imagem com o Pillow, reduz o tamanho e regrava a imagem em WebP, sem metadados. Só então guarda o resultado. O corpo é documentado como `string` `binary`, sem exemplo, e a resposta `image/webp` dispensa o exemplo JSON ([ADR 0023](adr/0023-imagens-da-aparencia-em-corpo-binario.md)).
 
 ## Idioma
 

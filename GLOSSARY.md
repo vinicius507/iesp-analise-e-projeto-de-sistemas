@@ -46,21 +46,22 @@ Comprovante de uso único e prazo limitado, enviado ao e-mail do usuário, que a
 ## Aparência
 
 **Aparência**:
-Como um usuário se apresenta no site: uma foto de perfil, uma capa e uma frase. O que ele não escolheu fica com o padrão do site.
+Avatar, capa e frase que o usuário escolhe para a própria conta. O que ele não escolheu fica com o padrão do site.
 _Evitar_: Perfil, que é o papel do usuário no hotel.
 
-**Foto de perfil**:
-Imagem que identifica o usuário: uma imagem pronta ou uma imagem enviada.
-_Evitar_: Avatar.
+**Avatar**:
+Imagem que identifica o usuário na conta: uma imagem pronta ou uma imagem enviada.
+_Evitar_: Foto de perfil.
 
 **Capa**:
-Imagem larga exibida atrás da foto de perfil: uma imagem pronta ou uma imagem enviada.
+Imagem larga exibida atrás do avatar: uma imagem pronta ou uma imagem enviada.
 
 **Imagem pronta**:
-Imagem oferecida pelo hotel para a foto de perfil ou para a capa, identificada por um código. O desenho e o nome ficam no site.
+Imagem oferecida pelo hotel para o avatar ou para a capa, identificada por um código. O desenho e o nome ficam no site.
 
 **Imagem enviada**:
-Imagem que o próprio usuário envia para a foto de perfil ou para a capa. Uma nova substitui a anterior do mesmo tipo.
+Imagem que o próprio usuário envia para o avatar ou para a capa. Uma nova substitui a anterior do mesmo tipo.
+_Evitar_: Imagem própria.
 
 **Frase**:
 Texto curto, de até 80 caracteres, que o usuário escreve sobre si.

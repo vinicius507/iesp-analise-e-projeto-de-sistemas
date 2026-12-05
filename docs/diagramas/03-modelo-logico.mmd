@@ -112,16 +112,19 @@ erDiagram
         }
 
         imagens_prontas {
-            tipo_imagem_aparencia tipo PK "enum: FOTO_PERFIL, CAPA"
+            tipo_imagem_aparencia tipo PK "enum: AVATAR, CAPA"
             varchar codigo PK "Desenho e nome ficam no site"
         }
 
         imagens_aparencia {
             uuid usuario_id PK, FK
-            tipo_imagem_aparencia tipo PK, FK "enum: FOTO_PERFIL, CAPA"
+            tipo_imagem_aparencia tipo PK, FK "enum: AVATAR, CAPA"
             varchar? imagem_pronta_codigo FK "Ou a imagem pronta, ou o conteúdo: nunca os dois"
-            bytea? conteudo "WebP regravado pelo servidor; até 100 KB na foto de perfil e 300 KB na capa"
-            
+            bytea? conteudo "WebP regravado pelo servidor, sem metadados"
+            timestamptz criado_em
+            timestamptz atualizado_em
+        }
+
         preferencias {
             uuid usuario_id PK, FK
             varchar? tema "light, dark; nulo segue o aparelho"
@@ -155,4 +158,4 @@ erDiagram
     usuarios ||--o| aparencias : personaliza
     aparencias ||--o{ imagens_aparencia : escolhe
     imagens_prontas ||--o{ imagens_aparencia : oferecida_em
-    usuarios ||--o|{ preferencias : prefere
+    usuarios ||--o| preferencias : prefere
