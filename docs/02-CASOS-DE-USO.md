@@ -2,14 +2,13 @@
 
 ## Diagrama de Casos de Uso
 
-[🔗 Link](https://mermaid.live/edit#pako:eNp9VUtv2zAM_iuETxswF7bzanwolmXBusOAoL1t3kG1mUSrLRl6bOmK_vdRttooiL1LYpEfP5If9XiOSllhlENkNZZMY_yAhhUCgJVGKljXHIXBk-EOS2xLLgXXIe4e1W9eyk3DeP2uiLplYZMEFxIqhE3sHEX0Hj4-g3lqMYeDrGv5B14Camm4YPdEjA0jkn4NlQRvG4l3DPrJIT5JKyqmnmBbM8N2UjVstfny9Q5-FNHJBCvccwW30iCV9LMnAFgnSUpZ1zH957BmFdNGMRVrBBGW8IbOPDrLYWUNycTL_8EnHj7JnYi2RSIn3cThDDX1qCmVIIW2tSHUmplOzLSW-07PVSkbWbFeYfe7m6EOaWaeZuaSaZoGsVwE4USGMXMfM3cxrOZ_KWbL9qyh1s6ACw9cdJ3gAypX646TtmfkrlKfPQy_9uHXYYsed9bE0gOXbhyixPqEC2Bp0sPSZIiPto-G206iiW6xOpMp9SNMs8sMrvgwLgzzo0wngVLrA5aPMRchzg8znV7gpDUh0HeaUqebY8tVUMYWRdUdwRM88x1n1PEWlZbCc69apjrtqRceapT5nZ3Rzl79stoptFW4wwDeC-MiKGP_4U8_xPFNdzwGbNmAbTpgmw3Yrgdsy0tblgzY0r7Cs-volWMy5kmTUU826hlnm455stE8r3W7KjtTeHF6x2LA0fGF9-NrDcs3vhlcXd1ADlyUtaXN6060d80vXYugjt6JR7rDqtNMaRYXHppY9AGiveIVvRlGWaRVg3TwO0P07CKLyBywoQ2b06fCyh5jupQf41LWUhVRIV4cR8vEdymbE42Sdn-g5Y7V2q1tWzGDnznbKxbAsOL0WHzzr1b3er38A3nrDUk)
+[🔗 Link](https://mermaid.live/edit#pako:eNp9VE2PmzAQ_SsjTq1UVoR8c1iVplHbQ6Uoe2vpwQsT4tbYyNht0ij_fcdgLUShvQDz5s2bD8a-BLkqMEggsA3mrMHwGQ3LJADLjdKwERylwR54Qv2b52pbMS7eZEFrZjaKcKmgQNiGzpEFb-H9Bcy5xgSOSgj1B669xl4ZLtkTbwxWjEQ6GwoFHvtHvFNozo7xQVlZMH2GnWCGHZSuWLr99GUP37OghyDFkmv4rAxSST86AYBNFE0o6yakdwIbVrDGaKbDBkEOS3hlx54dJ5BaQ_Pg-f_oU0-fJrDH3NZI4jQ3ebxhzTxrRiUo2VhhiLVhph3mRKiynWeaq0oVrJuwex7m2Axl5l5m7pI19DdI5S4Ip2oYs_AxCxfDBP9LMTtWsopauyEuPXHZdoLPqF2tB06zvRF3lfrsw_CVD18NW_S8mybWnrh2v0PmKHregDbxtAnRtqea654FO5RFu6g9PY46ehwl5NaNkr7VtGa6LZxS8WGC2K9FTGuR_rSNK3en8YADele3i6CM3Yc_IxCGj-1ujWDxCDYdwWYj2HwEW41g63ssjkawia-aKmih4Yn2juWIw7luDq7Xm6xf9ebw8PAICXCZC0sr4VbNuxb3ruWgjs6JJzpcRT8v6unOQ50H7yAoNS_o1jLaIlkV0ka2QHBxkVlgjljRMiT0qbGwp5Bui19hroTSWZDJq9OomfymVNXLaGXLI5kHJhpn27pgBj9yVmo2oGHB6Rb76u_N9v68vgBKhZi3)
 
 Código-fonte: [`diagramas/01-casos-de-uso.mmd`](diagramas/01-casos-de-uso.mmd)
 
 ## Atores
 
 - **Cliente:** Hóspede que utiliza a plataforma para consultar acomodações, realizar reservas e efetuar pagamentos.
-- **Recepcionista:** Funcionário do hotel responsável por gerenciar reservas e o fluxo de hóspedes (check-in/check-out).
 - **Serviço de E-mail:** Sistema externo responsável pelo envio de e-mails de confirmação de reserva e recuperação de senha.
 - **Rotina do Sistema:** Processo automático da plataforma que executa ações agendadas, sem intervenção de pessoa.
 
@@ -33,9 +32,9 @@ O cliente faz login na plataforma.
 
 ### C-003: Recuperar Senha
 
-O usuário, seja qual for o perfil, solicita a recuperação de senha, e o sistema envia um e-mail com instruções para redefinição.
+O cliente solicita a recuperação de senha, e o sistema envia um e-mail com instruções para redefinição.
 
-**Ator(es):** Cliente, Recepcionista, Serviço de E-mail
+**Ator(es):** Cliente, Serviço de E-mail
 
 **Requisitos:** RF-007
 
@@ -97,43 +96,11 @@ No painel da conta, o cliente vê a próxima estadia: a reserva `PENDENTE` ou `C
 
 ### C-009: Cancelar Reserva
 
-O cliente cancela uma reserva `PENDENTE` a qualquer momento, ou uma reserva `CONFIRMADA` até o prazo de cancelamento, 72 horas antes do horário de check-in. Reservas `CANCELADA`, `CHECK_IN_REALIZADO` e `CHECK_OUT_REALIZADO` não são canceladas. O cancelamento libera o período da acomodação para novas reservas. O cancelamento de uma reserva `CONFIRMADA` gera reembolso do valor total.
+O cliente cancela uma reserva `PENDENTE` a qualquer momento, ou uma reserva `CONFIRMADA` até o prazo de cancelamento, 72 horas antes do horário de check-in. Reserva `CANCELADA` não é cancelada. Depois do prazo de cancelamento, ninguém cancela a reserva. O cancelamento libera o período da acomodação para novas reservas. O cancelamento de uma reserva `PENDENTE` cancela também a cobrança e o pagamento PIX em aberto. O cancelamento de uma reserva `CONFIRMADA` gera reembolso do valor total.
 
 **Ator(es):** Cliente
 
 **Requisitos:** RF-009
-
-### C-010: Consultar Reservas dos Hóspedes
-
-O recepcionista visualiza as reservas registradas na plataforma.
-
-**Ator(es):** Recepcionista
-
-**Requisitos:** RF-010
-
-### C-012: Cancelar Reserva de Hóspede
-
-O recepcionista cancela a reserva de um hóspede.
-
-**Ator(es):** Recepcionista
-
-**Requisitos:** RF-012
-
-### C-013: Realizar Check-in
-
-O recepcionista registra a entrada do hóspede no hotel.
-
-**Ator(es):** Recepcionista
-
-**Requisitos:** RF-013
-
-### C-014: Realizar Check-out
-
-O recepcionista registra a saída do hóspede do hotel.
-
-**Ator(es):** Recepcionista
-
-**Requisitos:** RF-014
 
 ### C-019: Expirar Reserva Pendente
 
@@ -145,16 +112,16 @@ A rotina do sistema cancela a reserva pendente há 72 horas, junto com sua cobra
 
 ### C-020: Personalizar Aparência
 
-O usuário escolhe uma imagem pronta do hotel para o avatar ou para a capa. Ele também pode enviar uma imagem para cada um. Ele escreve uma frase sobre si. Uma imagem enviada substitui a anterior do mesmo tipo. Voltar ao padrão apaga a escolha. Cliente e Recepcionista personalizam a própria aparência. Ninguém vê as imagens enviadas por outro usuário.
+O usuário escolhe uma imagem pronta do hotel para o avatar ou para a capa. Ele também pode enviar uma imagem para cada um. Ele escreve uma frase sobre si. Uma imagem enviada substitui a anterior do mesmo tipo. Voltar ao padrão apaga a escolha. O cliente personaliza a própria aparência. Ninguém vê as imagens enviadas por outro usuário.
 
-**Ator(es):** Cliente, Recepcionista
+**Ator(es):** Cliente
 
 **Requisitos:** RF-021
 
 ### C-021: Ajustar Preferências
 
-O usuário consulta e altera suas preferências: tema, cursor, efeito de toque, foco, fonte, tamanho do texto, alto contraste, foco reforçado, rodapé e formato das fotos. Só as preferências enviadas mudam, e uma preferência apagada volta a seguir o aparelho. Cliente e Recepcionista ajustam as próprias preferências.
+O usuário consulta e altera suas preferências: tema, cursor, efeito de toque, foco, fonte, tamanho do texto, alto contraste, foco reforçado, rodapé e formato das fotos. Só as preferências enviadas mudam, e uma preferência apagada volta a seguir o aparelho.
 
-**Ator(es):** Cliente, Recepcionista
+**Ator(es):** Cliente
 
 **Requisitos:** RF-022

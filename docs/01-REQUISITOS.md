@@ -6,8 +6,7 @@ O dono do Aegir Hotel, percebeu que sua equipe de atendimento estava sendo
 sobrecarregada com um grande volume de solicitações de reservas. Ele solicitou
 o desenvolvimento de uma plataforma web de reservas que permita aos hóspedes
 consultar acomodações, realizar reservas e efetuar pagamentos de forma
-autônoma, além de oferecer ao recepcionista ferramentas para gerenciar as
-reservas e o fluxo de hóspedes.
+autônoma.
 
 ## Requisitos Funcionais
 
@@ -55,7 +54,7 @@ O cliente deve poder se autenticar no sistema.
 
 ### RF-007: Recuperação de Senha
 
-Qualquer usuário, seja qual for o perfil, deve poder recuperar sua senha via e-mail.
+O usuário deve poder recuperar sua senha via e-mail.
 
 ### RF-008: Confirmação de Reserva
 
@@ -66,11 +65,13 @@ O sistema deve enviar confirmação de reserva por e-mail ao cliente.
 O cliente deve poder cancelar suas reservas, conforme o status:
 
 - Reserva `PENDENTE`: a qualquer momento.
-- Reserva `CONFIRMADA`: até o prazo de cancelamento, 72 horas antes do
-  horário de check-in (RF-013). Depois desse prazo, só o recepcionista cancela
-  a reserva (RF-012).
-- Reservas `CANCELADA`, `CHECK_IN_REALIZADO` e `CHECK_OUT_REALIZADO` não são
-  canceladas.
+- Reserva `CONFIRMADA`: o cliente cancela até o prazo de cancelamento, 72
+  horas antes do horário de check-in. Depois desse prazo, ninguém cancela a
+  reserva.
+- Reserva `CANCELADA` não é cancelada.
+
+O horário de check-in é às 15h da data de check-in, no fuso `Europe/Athens`.
+O horário de check-out é às 12h da data de check-out, no fuso `Europe/Athens`.
 
 O reembolso segue o status:
 
@@ -78,24 +79,6 @@ O reembolso segue o status:
   cancelamento, o cancelamento gera reembolso do valor total.
 - Uma reserva `PENDENTE` não tem pagamento confirmado. O cancelamento dela não
   gera reembolso.
-
-### RF-010: Consulta de Reservas pelo Recepcionista
-
-O recepcionista deve poder visualizar as reservas dos hóspedes.
-
-### RF-012: Cancelamento de Reserva pelo Recepcionista
-
-O recepcionista deve poder cancelar reservas dos hóspedes.
-
-### RF-013: Check-in
-
-O recepcionista deve poder realizar o check-in dos hóspedes.
-
-O horário de check-in é às 14h da data de check-in, no fuso `Europe/Athens`.
-
-### RF-014: Check-out
-
-O recepcionista deve poder realizar o check-out dos hóspedes.
 
 ### RF-020: Expiração de Reserva Pendente
 
@@ -172,10 +155,6 @@ O sistema deve estar em conformidade com a LGPD.
 | RF-007    | Desejável  |
 | RF-008    | Desejável  |
 | RF-009    | Desejável  |
-| RF-010    | Desejável  |
-| RF-012    | Desejável  |
-| RF-013    | Desejável  |
-| RF-014    | Desejável  |
 | RF-020    | Desejável  |
 | RF-021    | Desejável  |
 | RF-022    | Desejável  |

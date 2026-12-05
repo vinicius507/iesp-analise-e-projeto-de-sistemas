@@ -5,13 +5,11 @@ stateDiagram-v2
     [*] --> PENDENTE : cliente reserva (C-005)
 
     PENDENTE --> CONFIRMADA : pagamento (C-006)
-    PENDENTE --> CANCELADA : cliente (C-009), recepcionista (C-012)<br>ou expiração 72 horas após a criação (C-019)
-    CONFIRMADA --> CANCELADA : cliente até o prazo de cancelamento (C-009)<br>ou recepcionista (C-012)
-    CONFIRMADA --> CHECK_IN_REALIZADO : recepcionista (C-013)
-    CHECK_IN_REALIZADO --> CHECK_OUT_REALIZADO : recepcionista (C-014)
+    PENDENTE --> CANCELADA : cliente (C-009)<br>ou expiração 72 horas após a criação (C-019)
+    CONFIRMADA --> CANCELADA : cliente até o prazo de cancelamento (C-009)
 
     CANCELADA --> [*]
-    CHECK_OUT_REALIZADO --> [*]
+    CONFIRMADA --> [*]
 
     note right of CONFIRMADA
         Prazo de cancelamento: 72 horas antes

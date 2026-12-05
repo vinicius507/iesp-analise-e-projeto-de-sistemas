@@ -1,6 +1,5 @@
 usecase-beta
   actor Cliente
-  actor Recepcionista
   actor ServicoEmail("Serviço de E-mail") @{ type: hollow }
   actor RotinaSistema("Rotina do Sistema") @{ type: hollow }
 
@@ -15,10 +14,6 @@ usecase-beta
     C007("C-007: Receber Confirmação de Reserva")
     C008("C-008: Consultar Reservas")
     C009("C-009: Cancelar Reserva")
-    C010("C-010: Consultar Reservas dos Hóspedes")
-    C012("C-012: Cancelar Reserva de Hóspede")
-    C013("C-013: Realizar Check-in")
-    C014("C-014: Realizar Check-out")
     C019("C-019: Expirar Reserva Pendente")
     C020("C-020: Personalizar Aparência")
     C021("C-021: Ajustar Preferências")
@@ -27,20 +22,13 @@ usecase-beta
 
   Cliente --> C001
   Cliente --> C002
+  Cliente --> C003
   Cliente --> C004
   Cliente --> C005
   Cliente --> C008
   Cliente --> C009
   Cliente --> C020
   Cliente --> C021
-
-  Recepcionista --> C003
-  Recepcionista --> C010
-  Recepcionista --> C012
-  Recepcionista --> C013
-  Recepcionista --> C014
-  Recepcionista --> C020
-  Recepcionista --> C021
 
   C003 --> ServicoEmail
   C007 --> ServicoEmail

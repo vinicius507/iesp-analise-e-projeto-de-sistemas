@@ -5,12 +5,7 @@ Vocabulário do domínio de reservas do hotel, extraído dos requisitos e do dia
 ## Identidade
 
 **Usuário**:
-Pessoa cadastrada no sistema, com credenciais de acesso. Cada usuário tem um único perfil: Cliente ou Recepcionista.
-
-**Perfil**:
-Papel de um usuário no hotel, que determina as ações que ele pode realizar: Cliente ou Recepcionista. Um perfil não acumula as ações de outro.
-_Evitar_: Role, Papel, Tipo de usuário.
-
+Pessoa cadastrada no sistema, com credenciais de acesso.
 **Credenciais**:
 E-mail e senha que comprovam a identidade de um usuário.
 
@@ -69,10 +64,7 @@ Texto curto, de até 80 caracteres, que o usuário escreve sobre si.
 ## Reservas e estadia
 
 **Cliente**:
-Pessoa cadastrada que solicita reservas.
-
-**Recepcionista**:
-Funcionário que gerencia reservas e registra entradas e saídas. É criado por comando administrativo, não pelo cadastro público de usuários.
+Pessoa cadastrada que solicita reservas. Todo usuário é cliente.
 
 **Tipo de acomodação**:
 Categoria que reúne descrição, capacidade, diária de catálogo, uma foto e amenidades de acomodações com as mesmas características.
@@ -103,7 +95,7 @@ Preço por noite acordado na reserva, preservado mesmo quando a diária de catá
 Hora a partir da qual o cliente ocupa a acomodação: 14h da data de check-in, no fuso `Europe/Athens`.
 
 **Prazo de cancelamento**:
-Limite até o qual o cliente cancela uma reserva confirmada: 72 horas antes do **Horário de check-in**. Depois dele, só o recepcionista cancela a reserva.
+Limite até o qual o cliente cancela uma reserva confirmada: 72 horas antes do **Horário de check-in**. Depois dele, ninguém cancela a reserva.
 
 **Amenidade**:
 Comodidade oferecida por um tipo de acomodação, como ar-condicionado ou acesso à internet.
