@@ -321,7 +321,11 @@ def test_cancelling_pending_reserva_cancels_cobranca_and_pix(
     response = client.post(cancel_route(reserva["id"]))
 
     assert response.status_code == 200
-    assert cobranca(reserva["id"]) == ("CANCELADA", False, ["CANCELADO"])
+    assert cobranca(reserva["id"]) == {
+        "status": "CANCELADA",
+        "reembolsada": False,
+        "pix": ["CANCELADO"],
+    }
     confirmacao = client.post("/api/pagamentos/pix/confirmar", json={"token": token})
     assert confirmacao.status_code == 409
     assert confirmacao.json() == {"detail": "A reserva não está pendente."}
@@ -387,7 +391,11 @@ def test_cancelling_confirmed_reserva_after_prazo_returns_409(
 
     assert response.status_code == 409
     assert response.json() == {"detail": "Prazo de cancelamento encerrado."}
-    assert cobranca(reserva["id"]) == ("PAGA", False, ["CONFIRMADO"])
+    assert cobranca(reserva["id"]) == {
+        "status": "PAGA",
+        "reembolsada": False,
+        "pix": ["CONFIRMADO"],
+    }
 
 
 def test_cliente_cancels_confirmed_reserva_before_prazo_with_reembolso(
@@ -401,7 +409,11 @@ def test_cliente_cancels_confirmed_reserva_before_prazo_with_reembolso(
 
     assert response.status_code == 200
     assert response.json() == reserva | {"status": "CANCELADA"}
-    assert cobranca(reserva["id"]) == ("REEMBOLSADA", True, ["CONFIRMADO"])
+    assert cobranca(reserva["id"]) == {
+        "status": "REEMBOLSADA",
+        "reembolsada": True,
+        "pix": ["CONFIRMADO"],
+    }
 
 
 def test_cancelled_period_is_reserved_again_in_the_same_acomodacao(

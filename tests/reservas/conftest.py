@@ -73,10 +73,7 @@ def pagar(client, gerar_pix):
 
 @pytest.fixture
 def cobranca(database):
-    """
-    The stored cobrança of a reserva, as (status, reembolsada, status of each
-    PIX), or None without cobrança.
-    """
+    """The stored cobrança of a reserva, with the status of each PIX, or None."""
 
     def read(reserva_id):
         row = database.execute(
@@ -89,6 +86,9 @@ def cobranca(database):
             {"id": reserva_id},
         ).one_or_none()
         database.commit()
-        return None if row is None else (row[0], row[1], list(row[2]))
+        if row is None:
+            return None
+        status, reembolsada, pix = row
+        return {"status": status, "reembolsada": reembolsada, "pix": list(pix)}
 
     return read

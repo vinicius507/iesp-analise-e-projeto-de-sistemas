@@ -1,5 +1,6 @@
 -- A refunded cobrança was paid before: it keeps paga_em, as ck_cobrancas_paga requires.
-UPDATE cobrancas SET status = 'PAGA' WHERE status = 'REEMBOLSADA';
+UPDATE cobrancas SET status = 'PAGA', atualizado_em = now()
+WHERE status = 'REEMBOLSADA';
 
 ALTER TABLE cobrancas DROP CONSTRAINT ck_cobrancas_reembolsada;
 

@@ -128,7 +128,7 @@ class ReservasService:
 
             if stored.status == StatusReserva.PENDENTE:
                 await self._pagamentos.cancelar_da_reserva(stored.id)
-            else:
+            elif stored.status == StatusReserva.CONFIRMADA:
                 await self._pagamentos.reembolsar_da_reserva(stored.id)
 
             cancelada = stored._replace(status=StatusReserva.CANCELADA)
