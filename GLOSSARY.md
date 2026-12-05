@@ -124,7 +124,7 @@ _Evitar_: Pagamento como sinônimo de cobrança.
 Tentativa de quitar uma cobrança, atualmente realizada exclusivamente por PIX. Pode expirar ou ser cancelada sem que nenhum dinheiro tenha sido transferido.
 
 **Pagamento PIX**:
-Pagamento feito por meio de um código PIX com validade.
+Pagamento simulado de uma cobrança por um link com token, válido por 30 minutos.
 _Evitar_: Cobrança PIX.
 
 **Reembolso**:

@@ -2,7 +2,7 @@
 
 ## Diagrama de Casos de Uso
 
-[🔗 Link](https://mermaid.live/edit#pako:eNqFVUtz0zAQ_isan2AGd_xImsSHDiFkKAdmMuUG5qBam0TUljx6QEun_70rW0kUYsMlsXa_79uXvH6OKskgKkhkNVRUQ3wPhpaCEFoZqciq5iAMnAx3UEFbcSm4DnFf8QgN3dAdbZAg35SRNxEG5Gguo7fk_TMxTy0UZC_rWv4mL4EKqF-8kuuG8topuGNpkwRm0smsY-f4j8adNFxQHxxF-jNh8pDjCN8p6CeH-CCtYFQ9kU1NDd1K1dDl-tPnO_K9jE4msoQdV-RWGsCUfvQChKySJMWoqxj_C7KijGqjqIo1EBGmcERnHp0VZGkNNolX_4LnHp4XbhS2BRTHvon9GWriURNMQQpta4OoFTVdM9Na7rp-LivZSEb7Drvf7RR0KDP1MlMXTOM0UOWCBLkMOdeec-04tOZ_kBPO_wiceeCsqwTuQblctxx7eybuMvXRQ_rc0-dhiR53VsTCAxduHKKC-oQLYGnSw9JkSA-vjya3XYty3QI7a1PqR5hmlxFc8iEvpPlRpnnQqdUeqoeYixDnh5lOLnDSmhDoK02x0vVjy1WQxgYE617kEzzzFWdY8QaUlsJrL1uqut5jLTzsUeZvdoY3e_nTatehjYItBPC-MY6BEfsHv0NIHN90r8eALRuwTQZs0wHbfMC2uLRlyYAt7TM8W2oHjXzMkyajnmzUM642GfNko3EOebvXrTP9vX69M--dwVb1jtmAowsWLs9DgotjsCm5urohBeGiqi3ebBf_mMeFa3bk5d4Jj7jg2GngOKgLD44zekeineIMP0tGWcBTA7gVOkP07JhlZPbQ4G0u8FEBs48xbuyHuJK1VGVUihen0VLxTcrmJKOk3e3xuKW1dmfbMmrgI6c7RQMYMI5fki_-w9h9IF9eAUIJLzw)
+[🔗 Link](https://mermaid.live/edit#pako:eNp9VUtv2zAM_iuETxswF7bzanwolmXBusOAoL1t3kG1mUSrLRl6bOmK_vdRttooiL1LYpEfP5If9XiOSllhlENkNZZMY_yAhhUCgJVGKljXHIXBk-EOS2xLLgXXIe4e1W9eyk3DeP2uiLplYZMEFxIqhE3sHEX0Hj4-g3lqMYeDrGv5B14Camm4YPdEjA0jkn4NlQRvG4l3DPrJIT5JKyqmnmBbM8N2UjVstfny9Q5-FNHJBCvccwW30iCV9LMnAFgnSUpZ1zH957BmFdNGMRVrBBGW8IbOPDrLYWUNycTL_8EnHj7JnYi2RSIn3cThDDX1qCmVIIW2tSHUmplOzLSW-07PVSkbWbFeYfe7m6EOaWaeZuaSaZoGsVwE4USGMXMfM3cxrOZ_KWbL9qyh1s6ACw9cdJ3gAypX646TtmfkrlKfPQy_9uHXYYsed9bE0gOXbhyixPqEC2Bp0sPSZIiPto-G206iiW6xOpMp9SNMs8sMrvgwLgzzo0wngVLrA5aPMRchzg8znV7gpDUh0HeaUqebY8tVUMYWRdUdwRM88x1n1PEWlZbCc69apjrtqRceapT5nZ3Rzl79stoptFW4wwDeC-MiKGP_4U8_xPFNdzwGbNmAbTpgmw3Yrgdsy0tblgzY0r7Cs-volWMy5kmTUU826hlnm455stE8r3W7KjtTeHF6x2LA0fGF9-NrDcs3vhlcXd1ADlyUtaXN6060d80vXYugjt6JR7rDqtNMaRYXHppY9AGiveIVvRlGWaRVg3TwO0P07CKLyBywoQ2b06fCyh5jupQf41LWUhVRIV4cR8vEdymbE42Sdn-g5Y7V2q1tWzGDnznbKxbAsOL0WHzzr1b3er38A3nrDUk)
 
 Código-fonte: [`diagramas/01-casos-de-uso.mmd`](diagramas/01-casos-de-uso.mmd)
 
@@ -10,7 +10,6 @@ Código-fonte: [`diagramas/01-casos-de-uso.mmd`](diagramas/01-casos-de-uso.mmd)
 
 - **Cliente:** Hóspede que utiliza a plataforma para consultar acomodações, realizar reservas e efetuar pagamentos.
 - **Recepcionista:** Funcionário do hotel responsável por gerenciar reservas e o fluxo de hóspedes (check-in/check-out).
-- **Sistema de Pagamento:** Sistema externo que processa pagamentos via PIX.
 - **Serviço de E-mail:** Sistema externo responsável pelo envio de e-mails de confirmação de reserva e recuperação de senha.
 - **Rotina do Sistema:** Processo automático da plataforma que executa ações agendadas, sem intervenção de pessoa.
 
@@ -58,9 +57,23 @@ O cliente escolhe um tipo de acomodação, as datas de check-in e check-out e a 
 
 ### C-006: Realizar Pagamento
 
-O cliente efetua o pagamento da reserva via PIX. Só o pagamento confirmado leva a reserva para `CONFIRMADA`.
+O cliente paga uma reserva `PENDENTE` via PIX simulado. Só o pagamento confirmado leva a reserva para `CONFIRMADA`.
 
-**Ator(es):** Cliente, Sistema de Pagamento
+**Fluxo principal:**
+
+1. O cliente gera o PIX da reserva.
+2. O sistema mostra o QR code, o link do QR code e o valor total. O link vale 30 minutos; enquanto vale, gerar o PIX de novo mostra o mesmo QR code.
+3. O cliente lê o QR code com o celular e abre o link, sem precisar de sessão.
+4. O cliente confirma o pagamento.
+5. O sistema marca a cobrança como `PAGA`, o pagamento PIX como `CONFIRMADO` e a reserva como `CONFIRMADA`.
+
+**Fluxos alternativos:**
+
+- **Link inválido:** o token do link não existe. O sistema informa que o link é inválido e não confirma o pagamento.
+- **Link expirado:** o token passou dos 30 minutos. O sistema informa que o link expirou e não confirma o pagamento. O cliente gera um PIX novo.
+- **Reserva que já não está `PENDENTE`:** a reserva foi confirmada ou cancelada. O sistema informa o status da reserva e não confirma o pagamento.
+
+**Ator(es):** Cliente
 
 **Requisitos:** RF-003
 

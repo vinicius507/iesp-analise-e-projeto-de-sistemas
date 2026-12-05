@@ -1,7 +1,6 @@
 usecase-beta
   actor Cliente
   actor Recepcionista
-  actor SistemaPagamento("Sistema de Pagamento") @{ type: hollow }
   actor ServicoEmail("Serviço de E-mail") @{ type: hollow }
   actor RotinaSistema("Rotina do Sistema") @{ type: hollow }
 
@@ -43,7 +42,6 @@ usecase-beta
   Recepcionista --> C020
   Recepcionista --> C021
 
-  C006 --> SistemaPagamento
   C003 --> ServicoEmail
   C007 --> ServicoEmail
 

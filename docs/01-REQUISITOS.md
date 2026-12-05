@@ -27,6 +27,18 @@ estadia.
 
 O cliente deve poder efetuar o pagamento da reserva via PIX.
 
+- O pagamento é simulado: não há prestador de pagamento real.
+- O cliente gera o PIX de uma reserva `PENDENTE`. O sistema mostra um QR code,
+  o link do QR code e o valor total.
+- O link abre uma página do site com o botão de confirmar o pagamento. A página
+  não exige sessão: o token do link é a credencial.
+- O token vale 30 minutos. Depois disso, o cliente gera um PIX novo.
+- Enquanto o token vale, gerar o PIX de novo mostra o mesmo QR code.
+- A confirmação marca a cobrança como `PAGA`, o pagamento PIX como
+  `CONFIRMADO` e a reserva como `CONFIRMADA`.
+- O reembolso (RF-009) também é simulado: ele marca a cobrança como
+  `REEMBOLSADA`, e nenhum valor é transferido.
+
 Só o pagamento confirmado leva a reserva para `CONFIRMADA`.
 
 ### RF-004: Consulta de Reservas
