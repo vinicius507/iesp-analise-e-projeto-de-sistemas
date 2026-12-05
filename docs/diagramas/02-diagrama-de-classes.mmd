@@ -16,7 +16,6 @@ classDiagram
 
     class Recepcionista {
         +consultarReservas()
-        +confirmarReserva(reserva)
         +cancelarReserva(reserva)
         +realizarCheckIn(reserva)
         +realizarCheckOut(reserva)
@@ -102,7 +101,7 @@ classDiagram
     Usuario <|-- Recepcionista
 
     Cliente "1" -- "0..*" Reserva : solicita
-    Recepcionista ..> Reserva : confirma, cancela, registra check-in/out
+    Recepcionista ..> Reserva : cancela, registra check-in/out
 
     TipoAcomodacao "1" *-- "0..*" Amenidade : oferece
     TipoAcomodacao "1" -- "0..*" Acomodacao : descreve

@@ -27,6 +27,8 @@ estadia.
 
 O cliente deve poder efetuar o pagamento da reserva via PIX.
 
+Só o pagamento confirmado leva a reserva para `CONFIRMADA`.
+
 ### RF-004: Consulta de Reservas
 
 O cliente deve poder consultar suas reservas.
@@ -63,10 +65,6 @@ O cancelamento não gera reembolso.
 ### RF-010: Consulta de Reservas pelo Recepcionista
 
 O recepcionista deve poder visualizar as reservas dos hóspedes.
-
-### RF-011: Confirmação de Reserva pelo Recepcionista
-
-O recepcionista deve poder confirmar reservas dos hóspedes.
 
 ### RF-012: Cancelamento de Reserva pelo Recepcionista
 
@@ -158,7 +156,6 @@ O sistema deve estar em conformidade com a LGPD.
 | RF-008    | Desejável  |
 | RF-009    | Desejável  |
 | RF-010    | Desejável  |
-| RF-011    | Desejável  |
 | RF-012    | Desejável  |
 | RF-013    | Desejável  |
 | RF-014    | Desejável  |

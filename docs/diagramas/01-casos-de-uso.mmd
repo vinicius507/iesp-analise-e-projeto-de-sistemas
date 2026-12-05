@@ -17,7 +17,6 @@ usecase-beta
     C008("C-008: Consultar Reservas")
     C009("C-009: Cancelar Reserva")
     C010("C-010: Consultar Reservas dos Hóspedes")
-    C011("C-011: Confirmar Reserva")
     C012("C-012: Cancelar Reserva de Hóspede")
     C013("C-013: Realizar Check-in")
     C014("C-014: Realizar Check-out")
@@ -38,7 +37,6 @@ usecase-beta
 
   Recepcionista --> C003
   Recepcionista --> C010
-  Recepcionista --> C011
   Recepcionista --> C012
   Recepcionista --> C013
   Recepcionista --> C014
@@ -53,7 +51,6 @@ usecase-beta
 
   C005 ..> : include C006
   C006 ..> : include C007
-  C011 ..> : include C007
 
   C003 ..> : extend C002
   C009 ..> : extend C008

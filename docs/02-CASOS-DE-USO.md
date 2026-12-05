@@ -2,7 +2,7 @@
 
 ## Diagrama de Casos de Uso
 
-[🔗 Link](https://mermaid.live/edit#pako:eNqFVcFu2zAM_RXCpw2YCytOmsaHYlkWrDsMKLrb5h1Ui0mE2pIhy1uyov8-ylYdZXG2S2LyPT5SpEw_R4UWGGUQtQ0WvMH4ES3PFQAvrDawKiUqi0fHAxZYF1Ir2YS8r2Rixe_5llcUoN_kkXeBQBjcefQW3j-DPdSYwU6Xpf4FL4EKmp-y0OuKy9IpODNvkwTn2smsYwf8R-NBW6m4T04ivQ1Cv9Z4Id4pNAfH-KBbJbg5wH3JLd9oU_Hl-tPnB_ieR0cXLHErDdxpi1TSj14AYJUkjLKuYvrPYMUFb6zhJm4QVFjCwJ549iSDZWupSbL4Fz319DRzo2hrJHHqm9qdsKaeNaUStGra0hJrxW3XTFbqbdfPZaErLXjfYfe7mWETysy8zMwla2gapHIWhKkOY659zLWL4aX8TTHh_Afi3BPn3UnwEY2rdSOptyfirlKfPQy_8eE34RE97-QQC09cuHGoAssjL6CxpKexZEyPrk8Dd12L0qZGcdIm5gfOWDacYDSFHzWbnFfiDhnqh2F-5CwNOrraYfEUSxXy_NDZ9IynWxsSfUcYdWS9r6UJyrhHJboX3tFdANn9g98EEMe33SUf8U1GfNMR32zEdzPiW_SZT1bOK5ZeQlhyEWEXkclF5HKeqe8LXfXO9fcK9GDag8Fm88B8BOiShQvsNdliSDaDq6tbyECqomzp1rj8Qx1n0LyHGBuFhhJ7EPe0f8RxkjSBM4TmFL2DaGukoK-GNS2SVSFd-c4RPbvIPLI7rOgSZfRoULT7mBbqU1zoUps8ytWL06i5-qZ1dZQxut3uyNzwsnF2Wwtu8aPkW8MDGgpJi_6L_25136-XP23OEXE)
+[🔗 Link](https://mermaid.live/edit#pako:eNqFVUtz0zAQ_isan2AGd_xImsSHDiFkKAdmMuUG5qBam0TUljx6QEun_70rW0kUYsMlsXa_79uXvH6OKskgKkhkNVRUQ3wPhpaCEFoZqciq5iAMnAx3UEFbcSm4DnFf8QgN3dAdbZAg35SRNxEG5Gguo7fk_TMxTy0UZC_rWv4mL4EKqF-8kuuG8topuGNpkwRm0smsY-f4j8adNFxQHxxF-jNh8pDjCN8p6CeH-CCtYFQ9kU1NDd1K1dDl-tPnO_K9jE4msoQdV-RWGsCUfvQChKySJMWoqxj_C7KijGqjqIo1EBGmcERnHp0VZGkNNolX_4LnHp4XbhS2BRTHvon9GWriURNMQQpta4OoFTVdM9Na7rp-LivZSEb7Drvf7RR0KDP1MlMXTOM0UOWCBLkMOdeec-04tOZ_kBPO_wiceeCsqwTuQblctxx7eybuMvXRQ_rc0-dhiR53VsTCAxduHKKC-oQLYGnSw9JkSA-vjya3XYty3QI7a1PqR5hmlxFc8iEvpPlRpnnQqdUeqoeYixDnh5lOLnDSmhDoK02x0vVjy1WQxgYE617kEzzzFWdY8QaUlsJrL1uqut5jLTzsUeZvdoY3e_nTatehjYItBPC-MY6BEfsHv0NIHN90r8eALRuwTQZs0wHbfMC2uLRlyYAt7TM8W2oHjXzMkyajnmzUM642GfNko3EOebvXrTP9vX69M--dwVb1jtmAowsWLs9DgotjsCm5urohBeGiqi3ebBf_mMeFa3bk5d4Jj7jg2GngOKgLD44zekeineIMP0tGWcBTA7gVOkP07JhlZPbQ4G0u8FEBs48xbuyHuJK1VGVUihen0VLxTcrmJKOk3e3xuKW1dmfbMmrgI6c7RQMYMI5fki_-w9h9IF9eAUIJLzw)
 
 Código-fonte: [`diagramas/01-casos-de-uso.mmd`](diagramas/01-casos-de-uso.mmd)
 
@@ -58,7 +58,7 @@ O cliente escolhe um tipo de acomodação, as datas de check-in e check-out e a 
 
 ### C-006: Realizar Pagamento
 
-O cliente efetua o pagamento da reserva via PIX.
+O cliente efetua o pagamento da reserva via PIX. Só o pagamento confirmado leva a reserva para `CONFIRMADA`.
 
 **Ator(es):** Cliente, Sistema de Pagamento
 
@@ -97,14 +97,6 @@ O recepcionista visualiza as reservas registradas na plataforma.
 **Ator(es):** Recepcionista
 
 **Requisitos:** RF-010
-
-### C-011: Confirmar Reserva
-
-O recepcionista confirma uma reserva pendente.
-
-**Ator(es):** Recepcionista
-
-**Requisitos:** RF-011
 
 ### C-012: Cancelar Reserva de Hóspede
 
