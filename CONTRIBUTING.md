@@ -71,20 +71,6 @@
 Para encerrar, use `Ctrl+C` no terminal da API e `make db-down` para parar o
 banco e o Mailpit, preservando o volume do banco.
 
-### Criar um recepcionista
-
-Com o banco migrado, crie um usuário administrativo pelo comando:
-
-```sh
-make recepcionista nome="Maria Silva" email="maria@example.com"
-```
-
-O comando pede a senha duas vezes, sem aceitá-la como argumento nem variável de
-ambiente. Em execuções sem terminal interativo, use o stdin. A senha deve seguir
-a política de senha forte de cadastro. O comando retorna sucesso somente depois
-de inserir o usuário com o perfil `RECEPCIONISTA`; e-mails existentes não criam
-outro usuário.
-
 ### API em container
 
 O `Dockerfile` empacota a API numa imagem distroless (`cc-debian13:nonroot`),

@@ -178,19 +178,13 @@ def numero_acomodacao(database):
     return read
 
 
-def autenticar(client, *, perfil="CLIENTE", database=None):
+def autenticar(client):
     cadastro = {
         "nome": "Ana Souza",
         "email": f"ana-{uuid4()}@example.com",
         "senha": "Senha-de-teste1",
     }
     usuario = client.post("/api/auth/register", json=cadastro).json()
-    if perfil != "CLIENTE":
-        database.execute(
-            text("UPDATE usuarios SET perfil = :perfil WHERE id = :id"),
-            {"perfil": perfil, "id": usuario["id"]},
-        )
-        database.commit()
     assert client.post("/api/auth/login", json=cadastro).status_code == 204
     return usuario
 
@@ -210,19 +204,14 @@ def outro_cliente(client):
 @pytest.fixture
 def alterar_status(database):
     """
-    Write the status of a reserva directly in the database, as the sistema,
-    with the check-in and check-out instants that the status requires.
+    Write the status of a reserva directly in the database, as the sistema.
     """
 
     def write(reserva_id, status):
         database.execute(text("SELECT set_config('app.ator', 'sistema', true)"))
         database.execute(
             text(
-                "UPDATE reservas SET status = CAST(:status AS status_reserva),"
-                " check_in_realizado_em = CASE WHEN CAST(:status AS status_reserva)"
-                " IN ('CHECK_IN_REALIZADO', 'CHECK_OUT_REALIZADO') THEN now() END,"
-                " check_out_realizado_em = CASE WHEN CAST(:status AS status_reserva)"
-                " = 'CHECK_OUT_REALIZADO' THEN now() END"
+                "UPDATE reservas SET status = CAST(:status AS status_reserva)"
                 " WHERE id = :id"
             ),
             {"status": status, "id": reserva_id},
@@ -230,8 +219,3 @@ def alterar_status(database):
         database.commit()
 
     return write
-
-
-@pytest.fixture
-def recepcionista(client, database):
-    return autenticar(client, perfil="RECEPCIONISTA", database=database)

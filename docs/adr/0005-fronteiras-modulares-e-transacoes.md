@@ -1,5 +1,7 @@
 # Propriedade modular dos dados com transação coordenada
 
+> **Nota:** o recepcionista saiu do domínio; todo usuário é cliente ([ADR 0025](0025-sem-perfil-na-sessao.md)). A decisão continua válida.
+
 Organizamos o backend em fatias verticais, não em pastas globais por camada: cada módulo é proprietário das alterações de seus dados, enquanto PostgreSQL, base, metadata, histórico de migrations e o arquivo gerado de classes de tabela ([ADR 0014](0014-migrations-em-sql-e-tabelas-geradas.md)) são compartilhados. Estar no arquivo compartilhado não autoriza um módulo a escrever nas tabelas de outro. Para operações que exijam atomicidade entre etapas ou módulos, o caso de uso coordenador delimita uma única transação; repositories podem fazer `flush`, mas não commits independentes.
 
 ## Trade-off e consequências

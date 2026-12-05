@@ -1,5 +1,7 @@
 # Auditoria de reserva por trigger, com contexto obrigatório
 
+> **Nota:** o recepcionista saiu do domínio ([ADR 0025](0025-sem-perfil-na-sessao.md)); a alternativa descartada valeria do mesmo jeito para a ação de um cliente. A decisão continua válida.
+
 Criar uma reserva ou mudar seu status gera um evento de auditoria por trigger em `reservas`, na mesma transação da escrita. O registro não depende de cada caso de uso lembrar de gravá-lo, inclusive quando o status muda por um fluxo automático, como a confirmação de um pagamento. O trigger vê a linha alterada, mas não quem a alterou, então o caso de uso informa o ator com `TransactionService.begin(ator=...)`. Esse método grava `app.ator` com `set_config(nome, valor, true)`, que vale só para a transação: o UUID do usuário, ou `sistema` para ações automáticas, que grava `ator_usuario_id` nulo.
 
 ## Consequências
