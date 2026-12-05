@@ -6,6 +6,7 @@ Vocabulário do domínio de reservas do hotel, extraído dos requisitos e do dia
 
 **Usuário**:
 Pessoa cadastrada no sistema, com credenciais de acesso.
+
 **Credenciais**:
 E-mail e senha que comprovam a identidade de um usuário.
 
