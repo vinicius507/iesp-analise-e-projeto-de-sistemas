@@ -103,6 +103,27 @@ erDiagram
             uuid reserva_id FK
             acao_evento_reserva acao "enum: CRIADA, CONFIRMADA, CANCELADA, CHECK_IN_REALIZADO, CHECK_OUT_REALIZADO"
         }
+
+        aparencias {
+            uuid usuario_id PK, FK
+            varchar? frase "Até 80 caracteres; nula volta ao padrão"
+            timestamptz criado_em
+            timestamptz atualizado_em
+        }
+
+        imagens_prontas {
+            tipo_imagem_aparencia tipo PK "enum: FOTO_PERFIL, CAPA"
+            varchar codigo PK "Desenho e nome ficam no site"
+        }
+
+        imagens_aparencia {
+            uuid usuario_id PK, FK
+            tipo_imagem_aparencia tipo PK, FK "enum: FOTO_PERFIL, CAPA"
+            varchar? imagem_pronta_codigo FK "Ou a imagem pronta, ou o conteúdo: nunca os dois"
+            bytea? conteudo "WebP regravado pelo servidor; até 100 KB na foto de perfil e 300 KB na capa"
+            timestamptz criado_em
+            timestamptz atualizado_em
+        }
     end
 
     usuarios ||--o{ recuperacoes_senha : solicita
@@ -115,3 +136,6 @@ erDiagram
     usuarios o|--o{ eventos_auditoria : executa
     eventos_auditoria ||--o| eventos_auditoria_reserva : especializa
     reservas ||--o{ eventos_auditoria_reserva : possui_evento
+    usuarios ||--o| aparencias : personaliza
+    aparencias ||--o{ imagens_aparencia : escolhe
+    imagens_prontas ||--o{ imagens_aparencia : oferecida_em
