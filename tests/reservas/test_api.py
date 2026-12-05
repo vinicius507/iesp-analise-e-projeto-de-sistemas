@@ -176,14 +176,6 @@ def test_without_session_returns_401(client, create_tipo, hoje):
     assert response.status_code == 401
 
 
-def test_recepcionista_returns_403(client, recepcionista, create_tipo, hoje):
-    create_tipo()
-
-    response = client.post(ROUTE, json=request_body(hoje))
-
-    assert response.status_code == 403
-
-
 def test_quantidade_hospedes_must_be_a_json_integer(client, cliente, create_tipo, hoje):
     create_tipo()
     body = request_body(hoje) | {"quantidade_hospedes": "2"}
@@ -280,10 +272,6 @@ def test_listing_without_session_returns_401(client):
     assert client.get(ROUTE).status_code == 401
 
 
-def test_listing_as_recepcionista_returns_403(client, recepcionista):
-    assert client.get(ROUTE).status_code == 403
-
-
 def cancel_route(reserva_id):
     return f"{ROUTE}/{reserva_id}/cancelar"
 
@@ -351,15 +339,12 @@ def test_cancelling_reserva_of_another_cliente_returns_404(
     assert response.json() == {"detail": "Reserva não encontrada."}
 
 
-@pytest.mark.parametrize(
-    "status", ["CANCELADA", "CHECK_IN_REALIZADO", "CHECK_OUT_REALIZADO"]
-)
-def test_cancelling_reserva_in_final_or_used_status_returns_409(
-    client, cliente, create_tipo, hoje, alterar_status, status
+def test_cancelling_cancelled_reserva_returns_409(
+    client, cliente, create_tipo, hoje, alterar_status
 ):
     create_tipo()
     reserva = client.post(ROUTE, json=request_body(hoje)).json()
-    alterar_status(reserva["id"], status)
+    alterar_status(reserva["id"], "CANCELADA")
 
     response = client.post(cancel_route(reserva["id"]))
 
@@ -435,12 +420,6 @@ def test_cancelling_without_session_returns_401(client):
     assert response.status_code == 401
 
 
-def test_cancelling_as_recepcionista_returns_403(client, recepcionista):
-    response = client.post(cancel_route("0199a3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d"))
-
-    assert response.status_code == 403
-
-
 PROXIMA_ROUTE = f"{ROUTE}/proxima"
 
 
@@ -494,15 +473,12 @@ def test_proxima_on_the_same_check_in_is_the_first_created(
     assert response.json() == primeira
 
 
-@pytest.mark.parametrize(
-    "status", ["CANCELADA", "CHECK_IN_REALIZADO", "CHECK_OUT_REALIZADO"]
-)
-def test_proxima_ignores_cancelled_or_used_reserva(
-    client, cliente, create_tipo, hoje, alterar_status, status
+def test_proxima_ignores_cancelled_reserva(
+    client, cliente, create_tipo, hoje, alterar_status
 ):
     create_tipo()
     reserva = client.post(ROUTE, json=request_body(hoje)).json()
-    alterar_status(reserva["id"], status)
+    alterar_status(reserva["id"], "CANCELADA")
 
     response = client.get(PROXIMA_ROUTE)
 
@@ -544,10 +520,6 @@ def test_proxima_without_reservas_returns_204(client, cliente):
 
 def test_proxima_without_session_returns_401(client):
     assert client.get(PROXIMA_ROUTE).status_code == 401
-
-
-def test_proxima_as_recepcionista_returns_403(client, recepcionista):
-    assert client.get(PROXIMA_ROUTE).status_code == 403
 
 
 DISPONIBILIDADE = "/api/reservas/disponibilidade"

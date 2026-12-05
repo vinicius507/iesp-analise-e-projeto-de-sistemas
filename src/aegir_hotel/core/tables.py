@@ -65,11 +65,6 @@ class Usuarios(Base):
     senha_alterada_em: Mapped[datetime.datetime] = mapped_column(
         DateTime(True), nullable=False, server_default=text("now()")
     )
-    perfil: Mapped[str] = mapped_column(
-        Enum("CLIENTE", "RECEPCIONISTA", name="perfil_usuario"),
-        nullable=False,
-        server_default=text("'CLIENTE'::perfil_usuario"),
-    )
     criado_em: Mapped[datetime.datetime] = mapped_column(
         DateTime(True), nullable=False, server_default=text("now()")
     )
@@ -208,14 +203,7 @@ class Reservas(Base):
         Numeric(12, 2), nullable=False
     )
     status: Mapped[str] = mapped_column(
-        Enum(
-            "PENDENTE",
-            "CONFIRMADA",
-            "CANCELADA",
-            "CHECK_IN_REALIZADO",
-            "CHECK_OUT_REALIZADO",
-            name="status_reserva",
-        ),
+        Enum("PENDENTE", "CONFIRMADA", "CANCELADA", name="status_reserva"),
         nullable=False,
         server_default=text("'PENDENTE'::status_reserva"),
     )
@@ -226,12 +214,6 @@ class Reservas(Base):
         DateTime(True), nullable=False, server_default=text("now()")
     )
     quantidade_hospedes: Mapped[int] = mapped_column(Integer, nullable=False)
-    check_in_realizado_em: Mapped[datetime.datetime | None] = mapped_column(
-        DateTime(True)
-    )
-    check_out_realizado_em: Mapped[datetime.datetime | None] = mapped_column(
-        DateTime(True)
-    )
 
 
 class Cobrancas(Base):
@@ -263,14 +245,7 @@ class EventosAuditoriaReserva(Base):
     evento_auditoria_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
     reserva_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
     acao: Mapped[str] = mapped_column(
-        Enum(
-            "CRIADA",
-            "CONFIRMADA",
-            "CANCELADA",
-            "CHECK_IN_REALIZADO",
-            "CHECK_OUT_REALIZADO",
-            name="acao_evento_reserva",
-        ),
+        Enum("CRIADA", "CONFIRMADA", "CANCELADA", name="acao_evento_reserva"),
         nullable=False,
     )
 

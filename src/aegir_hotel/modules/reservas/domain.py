@@ -29,8 +29,6 @@ class StatusReserva(StrEnum):
     PENDENTE = "PENDENTE"
     CONFIRMADA = "CONFIRMADA"
     CANCELADA = "CANCELADA"
-    CHECK_IN_REALIZADO = "CHECK_IN_REALIZADO"
-    CHECK_OUT_REALIZADO = "CHECK_OUT_REALIZADO"
 
 
 class TipoAcomodacaoReservado(BaseModel):

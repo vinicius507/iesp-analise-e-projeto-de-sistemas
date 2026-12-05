@@ -101,6 +101,73 @@ def test_catalogo_milos_replaces_and_restores_catalogo_inicial(
     assert count_catalogo() == (6, 45, 60)
 
 
+def test_removing_perfil_keeps_reservas_and_deletes_recepcionistas(
+    migration_heads, migrations_database
+):
+    engine = create_engine(migrations_database)
+
+    def execute(sql, **params):
+        with engine.begin() as connection:
+            connection.execute(text("SELECT set_config('app.ator', 'sistema', true)"))
+            result = connection.execute(text(sql), params)
+            return result.all() if result.returns_rows else []
+
+    try:
+        alembic("upgrade", "head")
+        alembic("downgrade", "0010_reembolso_cobranca")
+        [(cliente_id,)] = execute(
+            "INSERT INTO usuarios (nome, email, senha_hash)"
+            " VALUES ('Ana', 'ana@example.com', 'hash') RETURNING id"
+        )
+        execute(
+            "INSERT INTO usuarios (nome, email, senha_hash, perfil)"
+            " VALUES ('Maria', 'maria@example.com', 'hash', 'RECEPCIONISTA')"
+        )
+        reservas = [
+            row.id
+            for row in execute(
+                "INSERT INTO reservas (cliente_id, acomodacao_id, data_check_in,"
+                " data_check_out, diaria_contratada, quantidade_hospedes)"
+                " SELECT :cliente_id, id, :check_in, :check_out, 300, 1"
+                " FROM acomodacoes ORDER BY numero LIMIT 2 RETURNING id",
+                cliente_id=cliente_id,
+                check_in=date(2027, 1, 10),
+                check_out=date(2027, 1, 12),
+            )
+        ]
+        execute(
+            "UPDATE reservas SET status = 'CANCELADA' WHERE id = :id", id=reservas[0]
+        )
+
+        alembic("upgrade", "head")
+
+        status = dict(execute("SELECT id, status::text FROM reservas"))
+        acoes = execute(
+            "SELECT reserva_id, acao::text FROM eventos_auditoria_reserva"
+            " ORDER BY evento_auditoria_id"
+        )
+        emails = execute("SELECT email FROM usuarios")
+        alembic("downgrade", "0010_reembolso_cobranca")
+        alembic("upgrade", "head")
+    finally:
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "TRUNCATE eventos_auditoria_reserva, eventos_auditoria,"
+                    " reservas, usuarios CASCADE"
+                )
+            )
+        engine.dispose()
+
+    assert status == {reservas[0]: "CANCELADA", reservas[1]: "PENDENTE"}
+    assert [tuple(acao) for acao in acoes] == [
+        (reservas[0], "CRIADA"),
+        (reservas[1], "CRIADA"),
+        (reservas[0], "CANCELADA"),
+    ]
+    assert [email for (email,) in emails] == ["ana@example.com"]
+
+
 def test_offline_mode_renders_migration_sql(migrations_database, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", migrations_database)
     sql = alembic("upgrade", "head", "--sql").stdout
@@ -217,14 +284,23 @@ def cliente_and_acomodacao(connection):
     return cliente_id, acomodacao_id
 
 
-def test_usuario_without_perfil_defaults_to_cliente(connection):
-    usuario_id = create_usuario(connection)
+def test_usuarios_has_no_perfil(connection):
+    columns = connection.scalars(
+        text(
+            "SELECT column_name FROM information_schema.columns"
+            " WHERE table_name = 'usuarios'"
+        )
+    ).all()
 
-    perfil = connection.scalars(
-        select(Usuarios.perfil).where(Usuarios.id == usuario_id)
-    ).one()
+    assert "perfil" not in columns
 
-    assert perfil == "CLIENTE"
+
+def test_status_reserva_has_only_pendente_confirmada_and_cancelada(connection):
+    status = connection.scalars(
+        text("SELECT unnest(enum_range(NULL::status_reserva))::text")
+    ).all()
+
+    assert status == ["PENDENTE", "CONFIRMADA", "CANCELADA"]
 
 
 def insert_tipo_acomodacao(connection, *, codigo, nome):

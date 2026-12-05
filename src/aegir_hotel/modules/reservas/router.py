@@ -8,7 +8,7 @@ from aegir_hotel.core.errors import InvalidInput
 from aegir_hotel.http.dependencies import require_json
 from aegir_hotel.http.errors import handles_exception
 from aegir_hotel.http.routing import APIRouter
-from aegir_hotel.modules.identidade.dependencies import SessaoCliente
+from aegir_hotel.modules.identidade.dependencies import SessaoAtual
 from aegir_hotel.modules.reservas.domain import Reserva
 from aegir_hotel.modules.reservas.errors import (
     AcomodacaoIndisponivel,
@@ -65,7 +65,7 @@ router = APIRouter(prefix="/reservas", tags=[tag["name"] for tag in TAGS])
     },
 )
 async def listar_reservas(
-    sessao: SessaoCliente,
+    sessao: SessaoAtual,
     service: Annotated[ReservasService, Depends()],
     tamanho: Annotated[
         int, Query(ge=1, le=50, description="Quantidade de reservas por página.")
@@ -126,7 +126,7 @@ async def consultar_disponibilidade(
     },
 )
 async def consultar_proxima_estadia(
-    sessao: SessaoCliente,
+    sessao: SessaoAtual,
     service: Annotated[ReservasService, Depends()],
 ) -> Reserva | Response:
     reserva = await service.proxima(sessao.usuario.id)
@@ -162,7 +162,7 @@ async def consultar_proxima_estadia(
 @handles_exception(PrazoCancelamentoEncerrado, status_code=409)
 async def cancelar_reserva(
     reserva_id: Annotated[UUID, Path(description="Identificador da reserva.")],
-    sessao: SessaoCliente,
+    sessao: SessaoAtual,
     service: Annotated[ReservasService, Depends()],
 ) -> Reserva:
     return await service.cancelar(sessao.usuario.id, reserva_id)
@@ -190,7 +190,7 @@ async def cancelar_reserva(
 @handles_exception(AcomodacaoIndisponivel, status_code=409)
 async def solicitar_reserva(
     data: SolicitacaoReserva,
-    sessao: SessaoCliente,
+    sessao: SessaoAtual,
     service: Annotated[ReservasService, Depends()],
 ) -> Reserva:
     try:

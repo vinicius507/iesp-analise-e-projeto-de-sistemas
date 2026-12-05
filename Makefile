@@ -1,4 +1,4 @@
-.PHONY: setup dev db-up db-down db-reset migration migrate downgrade migration-status schema recepcionista lint format typecheck check test test-unit
+.PHONY: setup dev db-up db-down db-reset migration migrate downgrade migration-status schema lint format typecheck check test test-unit
 
 setup:
 	uv sync --locked
@@ -41,11 +41,6 @@ migration-status:
 
 schema:
 	uv run --locked python scripts/generate_tables.py
-
-recepcionista:
-	@test -n "$(nome)" || (echo 'Informe nome="...".' >&2; exit 1)
-	@test -n "$(email)" || (echo 'Informe email="...".' >&2; exit 1)
-	uv run --locked --env-file .env python scripts/criar_recepcionista.py --nome "$(nome)" --email "$(email)"
 
 lint:
 	uv run --locked ruff check .

@@ -1,5 +1,4 @@
 from datetime import datetime
-from enum import StrEnum
 from typing import ClassVar
 from uuid import UUID
 
@@ -13,16 +12,10 @@ SENHA_MAX_LENGTH = 128
 Senha = SecretStr
 
 
-class Perfil(StrEnum):
-    CLIENTE = "CLIENTE"
-    RECEPCIONISTA = "RECEPCIONISTA"
-
-
 class Usuario(BaseModel):
     id: UUID = Field(description="Identificador do usuário.")
     nome: str = Field(description="Nome do usuário.")
     email: EmailStr = Field(description="E-mail das credenciais, em minúsculas.")
-    perfil: Perfil = Field(description="Perfil do usuário no hotel.")
     criado_em: datetime = Field(description="Instante do cadastro.")
     atualizado_em: datetime = Field(
         description="Instante da última alteração dos dados do usuário."
