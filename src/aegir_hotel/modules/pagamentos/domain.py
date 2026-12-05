@@ -10,6 +10,7 @@ class StatusCobranca(StrEnum):
     AGUARDANDO = "AGUARDANDO"
     PAGA = "PAGA"
     CANCELADA = "CANCELADA"
+    REEMBOLSADA = "REEMBOLSADA"
 
 
 class StatusPagamentoPix(StrEnum):

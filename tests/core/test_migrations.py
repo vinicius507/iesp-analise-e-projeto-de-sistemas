@@ -338,6 +338,22 @@ def test_second_pending_pagamento_is_rejected(connection, cliente_and_acomodacao
         connection.execute(insert(PagamentosPix).values(txid="txid-2", **pagamento))
 
 
+def test_reembolsada_cobranca_without_reembolsada_em_is_rejected(
+    connection, cliente_and_acomodacao
+):
+    reserva_id = create_reserva(connection, *cliente_and_acomodacao)
+
+    with pytest.raises(IntegrityError, match="ck_cobrancas_reembolsada"):
+        connection.execute(
+            insert(Cobrancas).values(
+                reserva_id=reserva_id,
+                valor=Decimal("600.00"),
+                status="REEMBOLSADA",
+                paga_em=datetime(2027, 1, 1, tzinfo=UTC),
+            )
+        )
+
+
 def test_reserva_creation_and_status_change_record_eventos(
     connection, cliente_and_acomodacao
 ):

@@ -112,6 +112,21 @@ class PagamentosService:
         await self._pix.confirmar(pix.id, gerar_end_to_end_id())
         await self._cobrancas.marcar_paga(pix.cobranca_id)
 
+    async def cancelar_da_reserva(self, reserva_id: UUID) -> None:
+        """Cancel the awaiting cobrança of the reserva and its pending PIX."""
+
+        cobranca_id = await self._cobrancas.cancelar_aguardando(reserva_id)
+        if cobranca_id is not None:
+            await self._pix.cancelar_pendente(cobranca_id)
+
+    async def reembolsar_da_reserva(self, reserva_id: UUID) -> None:
+        """
+        Refund the paid cobrança of the reserva. The refund is simulated: no
+        value is transferred, and the confirmed PIX does not change.
+        """
+
+        await self._cobrancas.reembolsar_paga(reserva_id)
+
     def _pagamento(
         self, link: str, valor: Decimal, expira_em: datetime
     ) -> PagamentoPix:

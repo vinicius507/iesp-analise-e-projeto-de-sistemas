@@ -299,6 +299,34 @@ def test_cliente_cancels_pending_reserva(client, cliente, create_tipo, hoje):
     assert client.get(ROUTE).json()["itens"] == [reserva | {"status": "CANCELADA"}]
 
 
+def test_cancelling_pending_reserva_without_cobranca_succeeds(
+    client, cliente, create_tipo, hoje, cobranca
+):
+    create_tipo()
+    reserva = client.post(ROUTE, json=request_body(hoje)).json()
+
+    response = client.post(cancel_route(reserva["id"]))
+
+    assert response.status_code == 200
+    assert cobranca(reserva["id"]) is None
+
+
+def test_cancelling_pending_reserva_cancels_cobranca_and_pix(
+    client, cliente, create_tipo, hoje, gerar_pix, cobranca
+):
+    create_tipo()
+    reserva = client.post(ROUTE, json=request_body(hoje)).json()
+    token = gerar_pix(reserva["id"])
+
+    response = client.post(cancel_route(reserva["id"]))
+
+    assert response.status_code == 200
+    assert cobranca(reserva["id"]) == ("CANCELADA", False, ["CANCELADO"])
+    confirmacao = client.post("/api/pagamentos/pix/confirmar", json={"token": token})
+    assert confirmacao.status_code == 409
+    assert confirmacao.json() == {"detail": "A reserva não está pendente."}
+
+
 def test_cancelling_unknown_reserva_returns_404(client, cliente):
     response = client.post(cancel_route("0199a3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d"))
 
@@ -349,31 +377,31 @@ def test_cancelling_the_same_reserva_twice_returns_409(
 
 
 def test_cancelling_confirmed_reserva_after_prazo_returns_409(
-    client, cliente, create_tipo, hoje, alterar_status
+    client, cliente, create_tipo, hoje, pagar, cobranca
 ):
     create_tipo()
     reserva = client.post(ROUTE, json=request_body(hoje, inicio=1)).json()
-    alterar_status(reserva["id"], "CONFIRMADA")
+    pagar(reserva["id"])
 
     response = client.post(cancel_route(reserva["id"]))
 
     assert response.status_code == 409
-    assert response.json() == {
-        "detail": "Prazo de cancelamento encerrado. Fale com a recepção."
-    }
+    assert response.json() == {"detail": "Prazo de cancelamento encerrado."}
+    assert cobranca(reserva["id"]) == ("PAGA", False, ["CONFIRMADO"])
 
 
-def test_cliente_cancels_confirmed_reserva_before_prazo(
-    client, cliente, create_tipo, hoje, alterar_status
+def test_cliente_cancels_confirmed_reserva_before_prazo_with_reembolso(
+    client, cliente, create_tipo, hoje, pagar, cobranca
 ):
     create_tipo()
     reserva = client.post(ROUTE, json=request_body(hoje, inicio=10)).json()
-    alterar_status(reserva["id"], "CONFIRMADA")
+    pagar(reserva["id"])
 
     response = client.post(cancel_route(reserva["id"]))
 
     assert response.status_code == 200
     assert response.json() == reserva | {"status": "CANCELADA"}
+    assert cobranca(reserva["id"]) == ("REEMBOLSADA", True, ["CONFIRMADO"])
 
 
 def test_cancelled_period_is_reserved_again_in_the_same_acomodacao(

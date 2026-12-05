@@ -242,7 +242,7 @@ class Cobrancas(Base):
     )
     reserva_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
     status: Mapped[str] = mapped_column(
-        Enum("AGUARDANDO", "PAGA", "CANCELADA", name="status_cobranca"),
+        Enum("AGUARDANDO", "PAGA", "CANCELADA", "REEMBOLSADA", name="status_cobranca"),
         nullable=False,
         server_default=text("'AGUARDANDO'::status_cobranca"),
     )
@@ -254,6 +254,7 @@ class Cobrancas(Base):
         DateTime(True), nullable=False, server_default=text("now()")
     )
     paga_em: Mapped[datetime.datetime | None] = mapped_column(DateTime(True))
+    reembolsada_em: Mapped[datetime.datetime | None] = mapped_column(DateTime(True))
 
 
 class EventosAuditoriaReserva(Base):

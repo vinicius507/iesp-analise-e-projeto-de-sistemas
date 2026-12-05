@@ -35,4 +35,4 @@ class ReservaNaoPendente(DomainError):
 
 class PrazoCancelamentoEncerrado(DomainError):
     def __init__(self) -> None:
-        super().__init__("Prazo de cancelamento encerrado. Fale com a recepção.")
+        super().__init__("Prazo de cancelamento encerrado.")
