@@ -4,6 +4,7 @@ from uuid import UUID
 
 from fastapi import Depends
 from psycopg.errors import ExclusionViolation
+from pydantic import SecretStr
 from sqlalchemy.exc import IntegrityError
 
 from aegir_hotel.core.transactions import TransactionService
@@ -16,7 +17,6 @@ from aegir_hotel.modules.reservas.domain import (
     StatusReserva,
     TipoAcomodacaoReservado,
     prazo_cancelamento,
-    valor_total,
 )
 from aegir_hotel.modules.reservas.errors import (
     AcomodacaoIndisponivel,
@@ -135,12 +135,9 @@ class ReservasService:
             if stored.status != StatusReserva.PENDENTE:
                 raise ReservaNaoPendente
 
-            valor = valor_total(
-                stored.diaria_contratada, stored.data_check_in, stored.data_check_out
-            )
-            return await self._pagamentos.gerar_pix(stored.id, valor)
+            return await self._pagamentos.gerar_pix(stored.id, stored.valor_total)
 
-    async def confirmar_pelo_pagamento(self, token: str) -> Reserva:
+    async def confirmar_pelo_pagamento(self, token: SecretStr) -> Reserva:
         """Confirm the pending reserva paid by the PIX of the token."""
 
         async with self._transactions.begin(ator="sistema"):

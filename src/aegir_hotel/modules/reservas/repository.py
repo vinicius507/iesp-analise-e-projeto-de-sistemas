@@ -14,6 +14,7 @@ from aegir_hotel.modules.reservas.domain import (
     StatusReserva,
     TipoAcomodacaoReservado,
     today,
+    valor_total,
 )
 
 # Status of a reserva that is still an upcoming stay.
@@ -30,6 +31,12 @@ class StoredReserva(NamedTuple):
     quantidade_hospedes: int
     diaria_contratada: Decimal
     acomodacao_id: UUID
+
+    @property
+    def valor_total(self) -> Decimal:
+        return valor_total(
+            self.diaria_contratada, self.data_check_in, self.data_check_out
+        )
 
 
 def select_stored():

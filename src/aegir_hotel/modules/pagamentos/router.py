@@ -16,7 +16,7 @@ from aegir_hotel.modules.pagamentos.errors import (
 from aegir_hotel.modules.pagamentos.schemas import ConfirmacaoPix
 from aegir_hotel.modules.reservas.domain import Reserva
 from aegir_hotel.modules.reservas.errors import ReservaNaoEncontrada, ReservaNaoPendente
-from aegir_hotel.modules.reservas.router import RESERVA_EXAMPLE
+from aegir_hotel.modules.reservas.examples import RESERVA_EXAMPLE
 from aegir_hotel.modules.reservas.service import ReservasService
 
 PAGAMENTO_PIX_EXAMPLE = {
@@ -94,4 +94,4 @@ async def confirmar_pagamento_pix(
     data: ConfirmacaoPix,
     service: Annotated[ReservasService, Depends()],
 ) -> Reserva:
-    return await service.confirmar_pelo_pagamento(data.token.get_secret_value())
+    return await service.confirmar_pelo_pagamento(data.token)

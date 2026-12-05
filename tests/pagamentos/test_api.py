@@ -60,6 +60,20 @@ def expirar(database):
 
 
 @pytest.fixture
+def cancelar_pix(database):
+    """Cancel the PIX of a token directly in the database, keeping the reserva."""
+
+    def write(token):
+        database.execute(
+            text("UPDATE pagamentos_pix SET status = 'CANCELADO' WHERE txid = :txid"),
+            {"txid": token},
+        )
+        database.commit()
+
+    return write
+
+
+@pytest.fixture
 def pagamento(database):
     """The stored status of the cobrança and of the PIX of a token."""
 
@@ -230,6 +244,20 @@ def test_confirmar_for_cancelled_reserva_returns_409(
     assert response.status_code == 409
     assert response.json() == NAO_PENDENTE
     assert pagamento(token) == ("AGUARDANDO", False, "PENDENTE", False, False)
+
+
+def test_confirmar_cancelled_pix_of_pending_reserva_returns_409(
+    client, reserva, pix, cancelar_pix, pagamento, eventos
+):
+    token = token_of(pix["link"])
+    cancelar_pix(token)
+
+    response = client.post(CONFIRMAR, json={"token": token})
+
+    assert response.status_code == 409
+    assert response.json() == NAO_PENDENTE
+    assert pagamento(token) == ("AGUARDANDO", False, "CANCELADO", False, False)
+    assert [acao for acao, _ in eventos(reserva["id"])] == ["CRIADA"]
 
 
 def test_confirmar_requires_json(client):

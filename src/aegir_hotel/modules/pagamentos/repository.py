@@ -1,8 +1,9 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import NamedTuple
 from uuid import UUID
 
+from pydantic import SecretStr
 from sqlalchemy import Row, func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -22,10 +23,14 @@ class StoredPagamentoPix(NamedTuple):
     status: StatusPagamentoPix
     codigo: str
     expira_em: datetime
+    vencido: bool
 
 
 def select_pix():
-    """The columns of a `StoredPagamentoPix`, in the order of its fields."""
+    """
+    The columns of a `StoredPagamentoPix`, in the order of its fields. The
+    expiry is compared with the clock of the database, which also writes it.
+    """
 
     return select(
         PagamentosPix.id,
@@ -33,6 +38,7 @@ def select_pix():
         PagamentosPix.status,
         PagamentosPix.codigo,
         PagamentosPix.expira_em,
+        (PagamentosPix.expira_em <= func.now()).label("vencido"),
     )
 
 
@@ -92,32 +98,42 @@ class PagamentosPixRepository:
         row = (await self._session.execute(stmt)).one_or_none()
         return None if row is None else to_stored(row)
 
-    async def buscar_reserva_do_txid(self, txid: str) -> UUID | None:
+    async def buscar_reserva_do_txid(self, txid: SecretStr) -> UUID | None:
         stmt = (
             select(Cobrancas.reserva_id)
             .join(PagamentosPix, PagamentosPix.cobranca_id == Cobrancas.id)
-            .where(PagamentosPix.txid == txid)
+            .where(PagamentosPix.txid == txid.get_secret_value())
         )
         return (await self._session.scalars(stmt)).one_or_none()
 
-    async def buscar_por_txid(self, txid: str) -> StoredPagamentoPix | None:
+    async def buscar_por_txid(self, txid: SecretStr) -> StoredPagamentoPix | None:
         """The PIX of the txid, locked until the end of the transaction."""
 
-        stmt = select_pix().where(PagamentosPix.txid == txid).with_for_update()
+        stmt = (
+            select_pix()
+            .where(PagamentosPix.txid == txid.get_secret_value())
+            .with_for_update()
+        )
         row = (await self._session.execute(stmt)).one_or_none()
         return None if row is None else to_stored(row)
 
     async def criar(
-        self, *, cobranca_id: UUID, txid: str, codigo: str, expira_em: datetime
-    ) -> None:
-        stmt = insert(PagamentosPix).values(
-            cobranca_id=cobranca_id,
-            txid=txid,
-            codigo=codigo,
-            expira_em=expira_em,
-            status=StatusPagamentoPix.PENDENTE,
+        self, *, cobranca_id: UUID, txid: str, codigo: str, validade: timedelta
+    ) -> datetime:
+        """Create a pending PIX that expires after `validade`; return its expiry."""
+
+        stmt = (
+            insert(PagamentosPix)
+            .values(
+                cobranca_id=cobranca_id,
+                txid=txid,
+                codigo=codigo,
+                expira_em=func.now() + validade,
+                status=StatusPagamentoPix.PENDENTE,
+            )
+            .returning(PagamentosPix.expira_em)
         )
-        _ = await self._session.execute(stmt)
+        return (await self._session.scalars(stmt)).one()
 
     async def marcar_expirado(self, pix_id: UUID) -> None:
         stmt = (
@@ -141,12 +157,15 @@ class PagamentosPixRepository:
         _ = await self._session.execute(stmt)
 
 
-def to_stored(row: Row[UUID, UUID, str, str, datetime]) -> StoredPagamentoPix:
-    pix_id, cobranca_id, status, codigo, expira_em = row
+def to_stored(
+    row: Row[UUID, UUID, str, str, datetime, bool],
+) -> StoredPagamentoPix:
+    pix_id, cobranca_id, status, codigo, expira_em, vencido = row
     return StoredPagamentoPix(
         id=pix_id,
         cobranca_id=cobranca_id,
         status=StatusPagamentoPix(status),
         codigo=codigo,
         expira_em=expira_em,
+        vencido=vencido,
     )

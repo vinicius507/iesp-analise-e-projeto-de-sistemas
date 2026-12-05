@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 from secrets import token_urlsafe
 from typing import Annotated
@@ -6,6 +6,7 @@ from uuid import UUID, uuid4
 
 import segno
 from fastapi import Depends
+from pydantic import SecretStr
 
 from aegir_hotel.core.config import AppSettings
 from aegir_hotel.modules.pagamentos.domain import PagamentoPix, StatusPagamentoPix
@@ -40,7 +41,7 @@ def gerar_qr_code(link: str) -> str:
 
 def is_expired(pix: StoredPagamentoPix) -> bool:
     return pix.status == StatusPagamentoPix.EXPIRADO or (
-        pix.status == StatusPagamentoPix.PENDENTE and pix.expira_em <= datetime.now(UTC)
+        pix.status == StatusPagamentoPix.PENDENTE and pix.vencido
     )
 
 
@@ -58,6 +59,8 @@ class PagamentosService:
     ) -> None:
         self._cobrancas: CobrancasRepository = cobrancas
         self._pix: PagamentosPixRepository = pix
+        # The link opens a page of the site, like the link of the recuperação de
+        # senha; both use the origin of the site from the settings.
         self._origin: str = settings.auth_origin
 
     async def gerar_pix(self, reserva_id: UUID, valor: Decimal) -> PagamentoPix:
@@ -77,13 +80,12 @@ class PagamentosService:
 
         token = gerar_token()
         link = f"{self._origin}/pix?token={token}"
-        expira_em = datetime.now(UTC) + VALIDADE_PIX
-        await self._pix.criar(
-            cobranca_id=cobranca.id, txid=token, codigo=link, expira_em=expira_em
+        expira_em = await self._pix.criar(
+            cobranca_id=cobranca.id, txid=token, codigo=link, validade=VALIDADE_PIX
         )
         return self._pagamento(link, cobranca.valor, expira_em)
 
-    async def buscar_reserva_do_token(self, token: str) -> UUID:
+    async def buscar_reserva_do_token(self, token: SecretStr) -> UUID:
         """The reserva paid by the PIX of the token, without locking it."""
 
         reserva_id = await self._pix.buscar_reserva_do_txid(token)
@@ -91,7 +93,7 @@ class PagamentosService:
             raise PagamentoPixNaoEncontrado
         return reserva_id
 
-    async def confirmar_pix(self, token: str) -> None:
+    async def confirmar_pix(self, token: SecretStr) -> None:
         """Confirm the PIX of the token and pay its cobrança."""
 
         pix = await self._pix.buscar_por_txid(token)
@@ -101,6 +103,9 @@ class PagamentosService:
         if is_expired(pix):
             raise PagamentoPixExpirado
 
+        # A defense: the caller already requires a pending reserva, and the PIX
+        # leaves PENDENTE only with it. Reached only if the PIX is CONFIRMADO or
+        # CANCELADO while the reserva is still PENDENTE.
         if pix.status != StatusPagamentoPix.PENDENTE:
             raise PagamentoPixNaoPendente
 
