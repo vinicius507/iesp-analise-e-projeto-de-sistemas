@@ -9,11 +9,14 @@ from sqlalchemy.exc import IntegrityError
 from aegir_hotel.core.transactions import TransactionService
 from aegir_hotel.modules.catalogo.domain import TipoAcomodacao
 from aegir_hotel.modules.catalogo.service import CatalogoService
+from aegir_hotel.modules.pagamentos.domain import PagamentoPix
+from aegir_hotel.modules.pagamentos.service import PagamentosService
 from aegir_hotel.modules.reservas.domain import (
     Reserva,
     StatusReserva,
     TipoAcomodacaoReservado,
     prazo_cancelamento,
+    valor_total,
 )
 from aegir_hotel.modules.reservas.errors import (
     AcomodacaoIndisponivel,
@@ -21,6 +24,7 @@ from aegir_hotel.modules.reservas.errors import (
     PrazoCancelamentoEncerrado,
     ReservaNaoCancelavel,
     ReservaNaoEncontrada,
+    ReservaNaoPendente,
     TipoAcomodacaoNaoEncontrado,
 )
 from aegir_hotel.modules.reservas.repository import ReservasRepository, StoredReserva
@@ -54,10 +58,12 @@ class ReservasService:
         repository: Annotated[ReservasRepository, Depends()],
         catalogo: Annotated[CatalogoService, Depends()],
         transactions: Annotated[TransactionService, Depends()],
+        pagamentos: Annotated[PagamentosService, Depends()],
     ) -> None:
         self._repository: ReservasRepository = repository
         self._catalogo: CatalogoService = catalogo
         self._transactions: TransactionService = transactions
+        self._pagamentos: PagamentosService = pagamentos
 
     async def solicitar(self, cliente_id: UUID, data: SolicitacaoReserva) -> Reserva:
         """Create a pending reserva in a free acomodação of the requested tipo."""
@@ -115,6 +121,44 @@ class ReservasService:
             await self._repository.alterar_status(cancelada.id, cancelada.status)
 
             [reserva] = await self._completar([cancelada])
+            return reserva
+
+    async def gerar_pix(self, cliente_id: UUID, reserva_id: UUID) -> PagamentoPix:
+        """The PIX that pays the cliente's pending reserva."""
+
+        async with self._transactions.begin(ator=cliente_id):
+            stored = await self._repository.buscar_do_cliente(reserva_id, cliente_id)
+
+            if stored is None:
+                raise ReservaNaoEncontrada
+
+            if stored.status != StatusReserva.PENDENTE:
+                raise ReservaNaoPendente
+
+            valor = valor_total(
+                stored.diaria_contratada, stored.data_check_in, stored.data_check_out
+            )
+            return await self._pagamentos.gerar_pix(stored.id, valor)
+
+    async def confirmar_pelo_pagamento(self, token: str) -> Reserva:
+        """Confirm the pending reserva paid by the PIX of the token."""
+
+        async with self._transactions.begin(ator="sistema"):
+            reserva_id = await self._pagamentos.buscar_reserva_do_token(token)
+
+            # Lock order: the reserva first, then the cobrança and the PIX.
+            stored = await self._repository.buscar_para_atualizar(reserva_id)
+
+            # Every cobrança references an existing reserva (foreign key).
+            if stored is None or stored.status != StatusReserva.PENDENTE:
+                raise ReservaNaoPendente
+
+            await self._pagamentos.confirmar_pix(token)
+
+            confirmada = stored._replace(status=StatusReserva.CONFIRMADA)
+            await self._repository.alterar_status(confirmada.id, confirmada.status)
+
+            [reserva] = await self._completar([confirmada])
             return reserva
 
     async def _completar(self, rows: list[StoredReserva]) -> list[Reserva]:

@@ -16,6 +16,14 @@ def today() -> date:
     return datetime.now(HOTEL_TIMEZONE).date()
 
 
+def valor_total(
+    diaria_contratada: Decimal, data_check_in: date, data_check_out: date
+) -> Decimal:
+    """Nights times the contracted diária; the check-out is not a night."""
+
+    return diaria_contratada * (data_check_out - data_check_in).days
+
+
 class StatusReserva(StrEnum):
     PENDENTE = "PENDENTE"
     CONFIRMADA = "CONFIRMADA"
@@ -60,8 +68,9 @@ class Reserva(BaseModel):
     )
     @property
     def valor_total(self) -> Decimal:
-        noites = (self.data_check_out - self.data_check_in).days
-        return self.diaria_contratada * noites
+        return valor_total(
+            self.diaria_contratada, self.data_check_in, self.data_check_out
+        )
 
 
 def horario_check_in(data_check_in: date) -> datetime:

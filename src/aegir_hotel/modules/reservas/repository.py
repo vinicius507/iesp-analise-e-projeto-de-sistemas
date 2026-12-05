@@ -170,6 +170,14 @@ class ReservasRepository:
         row = (await self._session.execute(stmt)).one_or_none()
         return None if row is None else to_stored(row)
 
+    async def buscar_para_atualizar(self, reserva_id: UUID) -> StoredReserva | None:
+        """Any cliente's reserva, locked until the end of the transaction."""
+
+        stmt = select_stored().where(Reservas.id == reserva_id).with_for_update()
+
+        row = (await self._session.execute(stmt)).one_or_none()
+        return None if row is None else to_stored(row)
+
     async def alterar_status(self, reserva_id: UUID, status: StatusReserva) -> None:
         stmt = (
             update(Reservas)
