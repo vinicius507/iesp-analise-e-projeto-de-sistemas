@@ -127,7 +127,7 @@ Pagamento simulado de uma cobrança por um link com token, válido por 30 minuto
 _Evitar_: Cobrança PIX.
 
 **Reembolso**:
-Devolução ao cliente do **Valor total** de uma reserva confirmada e cancelada até o **Prazo de cancelamento**.
+Devolução ao cliente do **Valor total** de uma reserva confirmada e cancelada até o **Prazo de cancelamento**. No pagamento simulado, o reembolso marca a cobrança como `REEMBOLSADA`. Nenhum valor é transferido.
 
 ## Preferências
 

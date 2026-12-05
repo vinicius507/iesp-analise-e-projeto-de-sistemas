@@ -33,7 +33,7 @@ Hash de senha, tokens e recuperações são arquivos da identidade, não um paco
 - Um módulo lê os dados de outro por um serviço público, recebido por `Depends`, que devolve objetos de domínio; nunca pelos repositories ou tabelas dele ([ADR 0005](adr/0005-fronteiras-modulares-e-transacoes.md), [ADR 0022](adr/0022-leitura-do-catalogo-por-servico-publico.md)). O serviço público não abre transação: a leitura e a escrita correm na transação de quem chama. Hoje há três contratos:
   - identidade expõe `Sessao`, `SessaoAtual`, `SessaoCliente` e `SessaoRecepcionista`, e o `IdentidadeService.buscar_usuario`, que busca um usuário pelo id; a confirmação da reserva o chama depois do commit, para enviar o e-mail ao cliente;
   - catálogo expõe o `CatalogoService`, em `catalogo/service.py`, que busca o tipo de acomodação pelo código, lista as acomodações de um tipo, por número em ordem de bytes, e busca de uma vez o tipo de cada acomodação de uma lista, usado para montar uma página de reservas sem uma consulta por reserva;
-  - pagamentos expõe o `PagamentosService`, em `pagamentos/service.py`, que gera o pagamento PIX simulado de uma reserva, acha a reserva pelo token do link e confirma o PIX, marcando a cobrança como paga ([ADR 0024](adr/0024-pagamento-pix-simulado-em-modulo-proprio.md)).
+  - pagamentos expõe o `PagamentosService`, em `pagamentos/service.py`, que gera o pagamento PIX simulado de uma reserva, acha a reserva pelo token do link e confirma o PIX, marcando a cobrança como paga. No cancelamento da reserva, cancela a cobrança e o PIX pendentes, ou reembolsa a cobrança paga ([ADR 0024](adr/0024-pagamento-pix-simulado-em-modulo-proprio.md)).
 
   ```
   reservas/router ──┐

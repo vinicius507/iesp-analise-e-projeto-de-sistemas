@@ -71,9 +71,10 @@ erDiagram
         cobrancas {
             uuid id PK
             uuid reserva_id FK, UK
-            status_cobranca status "enum: AGUARDANDO, PAGA, CANCELADA"
+            status_cobranca status "enum: AGUARDANDO, PAGA, CANCELADA, REEMBOLSADA"
             numeric valor "BRL numeric 12-2"
             timestamptz? paga_em
+            timestamptz? reembolsada_em "obrigatório com REEMBOLSADA"
             timestamptz criado_em
             timestamptz atualizado_em
         }
