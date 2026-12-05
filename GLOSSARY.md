@@ -43,7 +43,7 @@ Comprovante de uso único e prazo limitado, enviado ao e-mail do usuário, que a
 
 **Aparência**:
 Avatar, capa e frase que o usuário escolhe para a própria conta. O que ele não escolheu fica com o padrão do site.
-_Evitar_: Perfil, que é o papel do usuário no hotel.
+_Evitar_: Perfil.
 
 **Avatar**:
 Imagem que identifica o usuário na conta: uma imagem pronta ou uma imagem enviada.
