@@ -50,6 +50,8 @@ O cliente navega pelo catálogo de acomodações, visualizando a descrição, a 
 
 O cliente escolhe um tipo de acomodação, as datas de check-in e check-out e a quantidade de hóspedes. O sistema escolhe uma acomodação livre do tipo no período, calcula automaticamente o valor da estadia e cria a reserva pendente.
 
+Antes de escolher as datas, o cliente vê, sem sessão, as datas de check-in possíveis do tipo e o check-out máximo de cada uma.
+
 **Ator(es):** Cliente
 
 **Requisitos:** RF-002
