@@ -113,35 +113,18 @@ O sistema deve utilizar dados reais para basear suas informações.
 O sistema deve restringir o acesso a dados pessoais conforme o princípio do
 menor privilégio.
 
-### RNF-004: Alta Disponibilidade
-
-**Tipo:** Disponibilidade
-
-O sistema deve estar disponível 99,9% do tempo em um período de 365 dias.
-
-### RNF-006: Escalabilidade
-
-**Tipo:** Desempenho
-
-O sistema deve suportar 10.000 usuários simultâneos.
-
-### RNF-007: Auditoria e Telemetria
+### RNF-007: Auditoria de Reservas
 
 **Tipo:** Observabilidade
 
-O sistema deve registrar logs para auditoria e telemetria.
+O sistema deve registrar um evento de auditoria quando uma reserva é criada ou
+muda de status.
 
 ### RNF-008: Mobile First
 
 **Tipo:** Usabilidade
 
 A interface deve ser mobile first.
-
-### RNF-009: Conformidade LGPD
-
-**Tipo:** Conformidade
-
-O sistema deve estar em conformidade com a LGPD.
 
 ## Priorização
 

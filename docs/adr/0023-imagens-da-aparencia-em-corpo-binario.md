@@ -4,7 +4,7 @@ A [aparência](../../GLOSSARY.md#aparência) aceita uma imagem enviada para o av
 
 ## Consequências
 
-- O Pillow entra nas dependências. Abrir a imagem prova que o arquivo é uma imagem de verdade. Regravar a imagem descarta EXIF, GPS e qualquer conteúdo escondido nos bytes originais (RNF-003, RNF-009).
+- O Pillow entra nas dependências. Abrir a imagem prova que o arquivo é uma imagem de verdade. Regravar a imagem descarta EXIF, GPS e qualquer conteúdo escondido nos bytes originais (RNF-003).
 - O roteador lê o corpo aos poucos. Ele recusa o corpo com 413 assim que passa do limite: 100 KB no avatar e 300 KB na capa. Um `Content-Length` acima do limite é recusado antes da leitura. Um `Content-Type` fora dos três aceitos responde 415.
 - Esses dois erros são de transporte: `ImageTooLargeError` e `UnsupportedImageTypeError` são exceções comuns no `router.py`, como o `JSONRequiredError` da camada HTTP. Os erros da imagem em si são de domínio e ficam em `errors.py`.
 - Regravar a imagem segue esta ordem:
