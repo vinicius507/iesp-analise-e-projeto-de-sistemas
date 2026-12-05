@@ -7,15 +7,22 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from aegir_hotel.core.database import DatabaseSession
 from aegir_hotel.core.tables import Aparencias, ImagensAparencia
-from aegir_hotel.modules.aparencia.domain import Aparencia, ImagemEscolhida, TipoImagem
+from aegir_hotel.modules.aparencia.domain import (
+    Aparencia,
+    ImagemEnviada,
+    ImagemPronta,
+    TipoImagem,
+)
 
 
-def escolhida(codigo: str | None, atualizado_em: datetime) -> ImagemEscolhida:
+def to_chosen_image(
+    codigo: str | None, atualizado_em: datetime
+) -> ImagemPronta | ImagemEnviada:
     """A stored choice: an imagem pronta, or an imagem enviada and its instant."""
 
     if codigo is not None:
-        return ImagemEscolhida(imagem_pronta=codigo, enviada_em=None)
-    return ImagemEscolhida(imagem_pronta=None, enviada_em=atualizado_em)
+        return ImagemPronta(codigo=codigo)
+    return ImagemEnviada(enviada_em=atualizado_em)
 
 
 class AparenciasRepository:
@@ -36,13 +43,13 @@ class AparenciasRepository:
                 ImagensAparencia.atualizado_em,
             ).where(ImagensAparencia.usuario_id == usuario_id)
         )
-        imagens = {
-            TipoImagem(tipo): escolhida(codigo, atualizado_em)
+        images = {
+            TipoImagem(tipo): to_chosen_image(codigo, atualizado_em)
             for tipo, codigo, atualizado_em in rows
         }
         return Aparencia(
-            foto_perfil=imagens.get(TipoImagem.FOTO_PERFIL),
-            capa=imagens.get(TipoImagem.CAPA),
+            avatar=images.get(TipoImagem.AVATAR),
+            capa=images.get(TipoImagem.CAPA),
             frase=frase,
         )
 

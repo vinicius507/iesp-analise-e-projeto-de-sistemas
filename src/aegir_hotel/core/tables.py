@@ -26,7 +26,7 @@ class ImagensProntas(Base):
     __tablename__ = "imagens_prontas"
 
     tipo: Mapped[str] = mapped_column(
-        Enum("FOTO_PERFIL", "CAPA", name="tipo_imagem_aparencia"), primary_key=True
+        Enum("AVATAR", "CAPA", name="tipo_imagem_aparencia"), primary_key=True
     )
     codigo: Mapped[str] = mapped_column(String, primary_key=True)
 
@@ -182,7 +182,7 @@ class ImagensAparencia(Base):
 
     usuario_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
     tipo: Mapped[str] = mapped_column(
-        Enum("FOTO_PERFIL", "CAPA", name="tipo_imagem_aparencia"), primary_key=True
+        Enum("AVATAR", "CAPA", name="tipo_imagem_aparencia"), primary_key=True
     )
     criado_em: Mapped[datetime.datetime] = mapped_column(
         DateTime(True), nullable=False, server_default=text("now()")

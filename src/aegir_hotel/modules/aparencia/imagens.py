@@ -1,37 +1,43 @@
-"""The re-encoding of the imagens enviadas of the aparência (ADR 0023)."""
+"""The reencoding of the imagens enviadas of the aparência (ADR 0023)."""
 
 from io import BytesIO
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-from aegir_hotel.modules.aparencia.domain import LADO_MAXIMO, TAMANHO_MAXIMO, TipoImagem
-from aegir_hotel.modules.aparencia.errors import ImagemGrandeDemais, ImagemInvalida
+from aegir_hotel.modules.aparencia.domain import (
+    MAX_PIXELS,
+    MAX_SIDE_PX,
+    MAX_SIZE_BYTES,
+    TipoImagem,
+)
+from aegir_hotel.modules.aparencia.errors import (
+    ImagemComPixelsDemais,
+    ImagemGrandeDemais,
+    ImagemInvalida,
+)
 
-FORMATOS = {"image/jpeg": "JPEG", "image/png": "PNG", "image/webp": "WEBP"}
-
-# Checked before decoding: an image small in bytes can be huge in memory.
-MAX_PIXELS = 4096 * 4096
+FORMATS = {"image/jpeg": "JPEG", "image/png": "PNG", "image/webp": "WEBP"}
 
 WEBP_QUALITY = 85
 
 
-def regravar(conteudo: bytes, tipo: TipoImagem) -> bytes:
+def reencode(conteudo: bytes, tipo: TipoImagem) -> bytes:
     """Decode the image, shrink it to the tipo and encode a new WebP, without metadata."""
 
-    lado = LADO_MAXIMO[tipo]
+    side = MAX_SIDE_PX[tipo]
     try:
-        with Image.open(BytesIO(conteudo), formats=list(FORMATOS.values())) as imagem:
-            if imagem.width * imagem.height > MAX_PIXELS:
-                raise ImagemInvalida
+        with Image.open(BytesIO(conteudo), formats=list(FORMATS.values())) as source:
+            if source.width * source.height > MAX_PIXELS:
+                raise ImagemComPixelsDemais
             # JPEG can decode at a fraction of its size, sparing memory.
-            _ = imagem.draft("RGB", (lado, lado))
+            _ = source.draft("RGB", (side, side))
             # Apply the EXIF orientation before the EXIF is dropped.
-            pronta = ImageOps.exif_transpose(imagem)
-            pronta = pronta.convert("RGBA" if has_alpha(pronta) else "RGB")
-            pronta.thumbnail((lado, lado))
-            saida = BytesIO()
+            image = ImageOps.exif_transpose(source)
+            image = image.convert("RGBA" if has_alpha(image) else "RGB")
+            image.thumbnail((side, side))
+            output = BytesIO()
             # Without `exif` and `icc_profile`, Pillow writes no metadata.
-            pronta.save(saida, "WEBP", quality=WEBP_QUALITY)
+            image.save(output, "WEBP", quality=WEBP_QUALITY)
     except (
         UnidentifiedImageError,
         Image.DecompressionBombError,
@@ -40,11 +46,11 @@ def regravar(conteudo: bytes, tipo: TipoImagem) -> bytes:
     ) as exc:
         raise ImagemInvalida from exc
 
-    regravada = saida.getvalue()
-    if len(regravada) > TAMANHO_MAXIMO[tipo]:
+    reencoded = output.getvalue()
+    if len(reencoded) > MAX_SIZE_BYTES[tipo]:
         raise ImagemGrandeDemais
-    return regravada
+    return reencoded
 
 
-def has_alpha(imagem: Image.Image) -> bool:
-    return imagem.mode in ("RGBA", "LA", "PA") or "transparency" in imagem.info
+def has_alpha(image: Image.Image) -> bool:
+    return image.mode in ("RGBA", "LA", "PA") or "transparency" in image.info

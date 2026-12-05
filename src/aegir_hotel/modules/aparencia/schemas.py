@@ -21,11 +21,11 @@ def validate_frase(value: str | None) -> str | None:
 class AlteracaoAparencia(BaseModel):
     """Only the fields sent change; `null` goes back to the default of the site."""
 
-    foto_perfil: str | None = Field(
+    avatar: str | None = Field(
         default=None,
         description=(
-            "Código da imagem pronta para a foto de perfil; `null` volta ao padrão "
-            "e apaga a imagem enviada."
+            "Código da imagem pronta para o avatar; `null` volta ao padrão e apaga a "
+            "imagem enviada."
         ),
     )
     capa: str | None = Field(
@@ -50,7 +50,7 @@ class AlteracaoAparencia(BaseModel):
         json_schema_extra={
             "examples": [
                 {
-                    "foto_perfil": "serpent",
+                    "avatar": "serpent",
                     "capa": None,
                     "frase": "De volta a Milos todo verão.",
                 }

@@ -1,7 +1,7 @@
 """Cadastrar as imagens prontas da aparência.
 
-Revision ID: 0008_imagens_prontas
-Revises: 0007_aparencia_usuario
+Revision ID: 0009_imagens_prontas
+Revises: 0008_aparencia_usuario
 """
 
 from collections.abc import Sequence
@@ -9,8 +9,8 @@ from pathlib import Path
 
 from alembic import op
 
-revision: str = "0008_imagens_prontas"
-down_revision: str | Sequence[str] | None = "0007_aparencia_usuario"
+revision: str = "0009_imagens_prontas"
+down_revision: str | Sequence[str] | None = "0008_aparencia_usuario"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

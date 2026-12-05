@@ -1,4 +1,5 @@
 from aegir_hotel.core.errors import DomainError
+from aegir_hotel.modules.aparencia.domain import MAX_DECODED_SIDE_PX, SIZE_LIMITS
 
 
 class ImagemProntaNaoEncontrada(DomainError):
@@ -13,14 +14,13 @@ class ImagemEnviadaNaoEncontrada(DomainError):
 
 class ImagemGrandeDemais(DomainError):
     def __init__(self) -> None:
-        super().__init__(
-            "A imagem passa do limite: 100 KB na foto de perfil e 300 KB na capa."
-        )
+        super().__init__(f"A imagem em WebP passa do limite: {SIZE_LIMITS}.")
 
 
-class FormatoImagemNaoSuportado(DomainError):
+class ImagemComPixelsDemais(DomainError):
     def __init__(self) -> None:
-        super().__init__("A imagem deve ser JPEG, PNG ou WebP.")
+        side = MAX_DECODED_SIDE_PX
+        super().__init__(f"A imagem passa do limite de {side} × {side} pixels.")
 
 
 class ImagemInvalida(DomainError):

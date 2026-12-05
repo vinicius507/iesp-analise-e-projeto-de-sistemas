@@ -8,25 +8,38 @@ FRASE_MAX_LENGTH = 80
 
 
 class TipoImagem(StrEnum):
-    FOTO_PERFIL = "FOTO_PERFIL"
+    AVATAR = "AVATAR"
     CAPA = "CAPA"
 
 
-# Lado maior da imagem enviada, em pixels, depois de regravada.
-LADO_MAXIMO = {TipoImagem.FOTO_PERFIL: 320, TipoImagem.CAPA: 960}
+# Longest side of an imagem enviada, in pixels, after it is reencoded.
+MAX_SIDE_PX = {TipoImagem.AVATAR: 320, TipoImagem.CAPA: 960}
 
-# Tamanho máximo, em bytes, do corpo recebido e da imagem regravada.
-TAMANHO_MAXIMO = {TipoImagem.FOTO_PERFIL: 100 * 1024, TipoImagem.CAPA: 300 * 1024}
+# Largest body received, and largest reencoded image, in bytes.
+MAX_SIZE_BYTES = {TipoImagem.AVATAR: 100 * 1024, TipoImagem.CAPA: 300 * 1024}
+
+# Checked before decoding: an image small in bytes can be huge in memory.
+MAX_DECODED_SIDE_PX = 4096
+MAX_PIXELS = MAX_DECODED_SIDE_PX * MAX_DECODED_SIDE_PX
+
+# The size limits as the error messages state them.
+SIZE_LIMITS = (
+    f"{MAX_SIZE_BYTES[TipoImagem.AVATAR] // 1024} KB no avatar e "
+    f"{MAX_SIZE_BYTES[TipoImagem.CAPA] // 1024} KB na capa"
+)
 
 
-class ImagemEscolhida(BaseModel):
-    imagem_pronta: str | None = Field(
-        description="Código da imagem pronta; nulo quando a imagem foi enviada."
-    )
-    enviada_em: datetime | None = Field(
+class ImagemPronta(BaseModel):
+    codigo: str = Field(description="Código da imagem pronta.")
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(frozen=True)
+
+
+class ImagemEnviada(BaseModel):
+    enviada_em: datetime = Field(
         description=(
-            "Instante do envio da imagem; nulo para imagem pronta. Muda a cada "
-            "envio e serve para renovar a cópia em cache."
+            "Instante do envio da imagem. Muda a cada envio e serve para renovar a "
+            "cópia em cache."
         )
     )
 
@@ -34,11 +47,17 @@ class ImagemEscolhida(BaseModel):
 
 
 class Aparencia(BaseModel):
-    foto_perfil: ImagemEscolhida | None = Field(
-        description="Foto de perfil escolhida; nula quando vale o padrão do site."
+    avatar: ImagemPronta | ImagemEnviada | None = Field(
+        description=(
+            "Avatar escolhido: uma imagem pronta ou uma imagem enviada. Nulo quando "
+            "vale o padrão do site."
+        )
     )
-    capa: ImagemEscolhida | None = Field(
-        description="Capa escolhida; nula quando vale o padrão do site."
+    capa: ImagemPronta | ImagemEnviada | None = Field(
+        description=(
+            "Capa escolhida: uma imagem pronta ou uma imagem enviada. Nula quando "
+            "vale o padrão do site."
+        )
     )
     frase: str | None = Field(
         description=f"Frase do usuário, de até {FRASE_MAX_LENGTH} caracteres."

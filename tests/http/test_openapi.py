@@ -153,7 +153,8 @@ def test_domain_fields_are_described(schema):
         "Reserva",
         "TipoAcomodacaoReservado",
         "Aparencia",
-        "ImagemEscolhida",
+        "ImagemPronta",
+        "ImagemEnviada",
         "Preferencias",
     ):
         for field, definition in models[name]["properties"].items():

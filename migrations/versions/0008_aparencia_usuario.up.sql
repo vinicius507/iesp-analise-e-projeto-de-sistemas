@@ -1,4 +1,4 @@
-CREATE TYPE tipo_imagem_aparencia AS ENUM ('FOTO_PERFIL', 'CAPA');
+CREATE TYPE tipo_imagem_aparencia AS ENUM ('AVATAR', 'CAPA');
 
 CREATE TABLE imagens_prontas (
     tipo tipo_imagem_aparencia NOT NULL,
@@ -31,13 +31,10 @@ CREATE TABLE imagens_aparencia (
     CONSTRAINT pk_imagens_aparencia PRIMARY KEY (usuario_id, tipo),
     CONSTRAINT ck_imagens_aparencia_origem
         CHECK (num_nonnulls(imagem_pronta_codigo, conteudo) = 1),
-    CONSTRAINT ck_imagens_aparencia_tamanho CHECK (
-        octet_length(conteudo) <= CASE tipo WHEN 'FOTO_PERFIL' THEN 102400 ELSE 307200 END
-    ),
     CONSTRAINT fk_imagens_aparencia_aparencia
         FOREIGN KEY (usuario_id)
         REFERENCES aparencias(usuario_id) ON DELETE CASCADE,
-    -- O tipo entra na FK: uma capa pronta não serve de foto de perfil.
+    -- O tipo entra na FK: uma capa pronta não serve de avatar.
     CONSTRAINT fk_imagens_aparencia_imagem_pronta
         FOREIGN KEY (tipo, imagem_pronta_codigo)
         REFERENCES imagens_prontas(tipo, codigo)

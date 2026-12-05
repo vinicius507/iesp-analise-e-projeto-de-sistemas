@@ -12,7 +12,7 @@ from aegir_hotel.modules.aparencia.errors import (
     ImagemEnviadaNaoEncontrada,
     ImagemProntaNaoEncontrada,
 )
-from aegir_hotel.modules.aparencia.imagens import regravar
+from aegir_hotel.modules.aparencia.imagens import reencode
 from aegir_hotel.modules.aparencia.repository import AparenciasRepository
 from aegir_hotel.modules.aparencia.schemas import AlteracaoAparencia
 
@@ -47,7 +47,7 @@ class AparenciaService:
                 if "frase" in data.model_fields_set:
                     await self._repository.alterar_frase(usuario_id, data.frase)
                 for field, tipo, codigo in (
-                    ("foto_perfil", TipoImagem.FOTO_PERFIL, data.foto_perfil),
+                    ("avatar", TipoImagem.AVATAR, data.avatar),
                     ("capa", TipoImagem.CAPA, data.capa),
                 ):
                     if field not in data.model_fields_set:
@@ -67,13 +67,13 @@ class AparenciaService:
     async def enviar_imagem(
         self, usuario_id: UUID, tipo: TipoImagem, conteudo: bytes
     ) -> Aparencia:
-        """Store the re-encoded image, replacing the previous choice of the tipo."""
+        """Store the reencoded image, replacing the previous choice of the tipo."""
 
         # Decoding is CPU work: off the event loop.
-        regravada = await run_in_threadpool(regravar, conteudo, tipo)
+        reencoded = await run_in_threadpool(reencode, conteudo, tipo)
         async with self._transactions.begin():
             await self._repository.criar_se_ausente(usuario_id)
-            await self._repository.guardar_imagem(usuario_id, tipo, conteudo=regravada)
+            await self._repository.guardar_imagem(usuario_id, tipo, conteudo=reencoded)
         return await self._repository.buscar(usuario_id)
 
     async def ler_imagem(self, usuario_id: UUID, tipo: TipoImagem) -> bytes:

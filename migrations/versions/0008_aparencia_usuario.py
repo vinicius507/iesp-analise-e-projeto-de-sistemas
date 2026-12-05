@@ -1,7 +1,7 @@
 """Criar a aparência do usuário.
 
-Revision ID: 0007_aparencia_usuario
-Revises: 0006_catalogo_milos
+Revision ID: 0008_aparencia_usuario
+Revises: 0007_preferencias_usuario
 """
 
 from collections.abc import Sequence
@@ -9,8 +9,8 @@ from pathlib import Path
 
 from alembic import op
 
-revision: str = "0007_aparencia_usuario"
-down_revision: str | Sequence[str] | None = "0006_catalogo_milos"
+revision: str = "0008_aparencia_usuario"
+down_revision: str | Sequence[str] | None = "0007_preferencias_usuario"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

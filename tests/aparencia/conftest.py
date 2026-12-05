@@ -24,8 +24,8 @@ def imagens_prontas(database):
     database.execute(
         insert(ImagensProntas),
         [
-            {"tipo": "FOTO_PERFIL", "codigo": "serpent"},
-            {"tipo": "FOTO_PERFIL", "codigo": "orion"},
+            {"tipo": "AVATAR", "codigo": "serpent"},
+            {"tipo": "AVATAR", "codigo": "orion"},
             {"tipo": "CAPA", "codigo": "main-pool"},
         ],
     )
