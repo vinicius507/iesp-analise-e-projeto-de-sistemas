@@ -103,6 +103,25 @@ erDiagram
             uuid reserva_id FK
             acao_evento_reserva acao "enum: CRIADA, CONFIRMADA, CANCELADA, CHECK_IN_REALIZADO, CHECK_OUT_REALIZADO"
         }
+
+        preferencias {
+            uuid usuario_id PK, FK
+            varchar? tema "light, dark; nulo segue o aparelho"
+            varchar? cursor
+            varchar? cor_cursor
+            varchar? efeito_toque
+            varchar? cor_toque
+            varchar? foco
+            varchar? cor_foco
+            varchar? fonte
+            varchar? tamanho_texto
+            boolean? alto_contraste
+            boolean? foco_reforcado
+            varchar? rodape
+            varchar? formato_fotos "Cada coluna: códigos das opções do site; nula segue o aparelho"
+            timestamptz criado_em
+            timestamptz atualizado_em
+        }
     end
 
     usuarios ||--o{ recuperacoes_senha : solicita
@@ -115,3 +134,4 @@ erDiagram
     usuarios o|--o{ eventos_auditoria : executa
     eventos_auditoria ||--o| eventos_auditoria_reserva : especializa
     reservas ||--o{ eventos_auditoria_reserva : possui_evento
+    usuarios ||--o| preferencias : prefere
