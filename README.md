@@ -4,8 +4,8 @@ Backend para o projeto da disciplina de Análise e Projeto de Sistemas da
 UNIESP.
 
 Oferece um sistema para reservas do Aegir Hotel. O escopo planejado inclui
-catálogo de acomodações, reservas, pagamentos PIX e a gestão das reservas e
-do fluxo de hóspedes pelos recepcionistas.
+catálogo de acomodações, reservas, pagamentos PIX e a confirmação das reservas
+pelo pagamento.
 
 ## Stack
 

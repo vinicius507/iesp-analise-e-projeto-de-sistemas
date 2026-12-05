@@ -14,14 +14,6 @@ classDiagram
         +cancelarReserva(reserva)
     }
 
-    class Recepcionista {
-        +consultarReservas()
-        +confirmarReserva(reserva)
-        +cancelarReserva(reserva)
-        +realizarCheckIn(reserva)
-        +realizarCheckOut(reserva)
-    }
-
     class TipoAcomodacao {
         -nome: String
         -codigo: String
@@ -47,12 +39,10 @@ classDiagram
         -dataCheckIn: Date
         -dataCheckOut: Date
         -quantidadeHospedes: int
-        -dataCriacao: Date
+        -dataCriacao: DateTime
         +calcularValorTotal()
         +confirmar()
         +cancelar()
-        +realizarCheckIn()
-        +realizarCheckOut()
     }
 
     class Cobranca {
@@ -79,8 +69,6 @@ classDiagram
         PENDENTE
         CONFIRMADA
         CANCELADA
-        CHECK_IN_REALIZADO
-        CHECK_OUT_REALIZADO
     }
 
     class StatusCobranca {
@@ -99,10 +87,8 @@ classDiagram
     }
 
     Usuario <|-- Cliente
-    Usuario <|-- Recepcionista
 
     Cliente "1" -- "0..*" Reserva : solicita
-    Recepcionista ..> Reserva : confirma, cancela, registra check-in/out
 
     TipoAcomodacao "1" *-- "0..*" Amenidade : oferece
     TipoAcomodacao "1" -- "0..*" Acomodacao : descreve
@@ -118,4 +104,4 @@ classDiagram
 
     note for Reserva "Restrição: não pode haver duas reservas<br>não canceladas para a mesma Acomodação<br>com períodos sobrepostos (RF-002)"
     note for Reserva "Ciclo de vida: 04-maquina-estados-reserva.mmd"
-    note for Pagamento "Ponto de extensão: hoje só PIX (RF-003)"
+    note for Pagamento "PIX simulado (RF-003)"
