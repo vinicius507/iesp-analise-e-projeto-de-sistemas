@@ -22,6 +22,7 @@ usecase-beta
     C013("C-013: Realizar Check-in")
     C014("C-014: Realizar Check-out")
     C019("C-019: Expirar Reserva Pendente")
+    C021("C-021: Ajustar Preferências")
 
   end
 
@@ -31,6 +32,7 @@ usecase-beta
   Cliente --> C005
   Cliente --> C008
   Cliente --> C009
+  Cliente --> C021
 
   Recepcionista --> C003
   Recepcionista --> C010
@@ -38,6 +40,7 @@ usecase-beta
   Recepcionista --> C012
   Recepcionista --> C013
   Recepcionista --> C014
+  Recepcionista --> C021
 
   C006 --> SistemaPagamento
   C003 --> ServicoEmail

@@ -135,3 +135,11 @@ A rotina do sistema cancela a reserva pendente há 72 horas, junto com sua cobra
 **Ator(es):** Rotina do Sistema
 
 **Requisitos:** RF-020
+
+### C-021: Ajustar Preferências
+
+O usuário consulta e altera suas preferências: tema, cursor, efeito de toque, foco, fonte, tamanho do texto, alto contraste, foco reforçado, rodapé e formato das fotos. Só as preferências enviadas mudam, e uma preferência apagada volta a seguir o aparelho. Cliente e Recepcionista ajustam as próprias preferências.
+
+**Ator(es):** Cliente, Recepcionista
+
+**Requisitos:** RF-022

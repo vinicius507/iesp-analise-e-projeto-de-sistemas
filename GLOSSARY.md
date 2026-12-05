@@ -103,3 +103,12 @@ Tentativa de quitar uma cobrança, atualmente realizada exclusivamente por PIX. 
 **Pagamento PIX**:
 Pagamento feito por meio de um código PIX com validade.
 _Evitar_: Cobrança PIX.
+
+## Preferências
+
+**Preferências**:
+Escolhas de exibição e de acessibilidade do site que acompanham o usuário em qualquer aparelho: tema, cursor, efeito de toque, foco, fonte, tamanho do texto, alto contraste, rodapé e formato das fotos. Uma preferência que o usuário nunca escolheu fica com o valor do aparelho. As escolhas de desempenho, como a rolagem suave, dependem do aparelho e não são preferências.
+_Evitar_: Configurações, que são do servidor.
+
+**Tema**:
+Paleta clara ou escura do site. Sem tema escolhido, o site segue o do aparelho.

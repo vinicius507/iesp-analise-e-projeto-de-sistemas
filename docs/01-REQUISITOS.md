@@ -87,6 +87,12 @@ O recepcionista deve poder realizar o check-out dos hóspedes.
 O sistema deve cancelar automaticamente a reserva com status pendente 72 horas
 após sua criação, liberando a acomodação.
 
+### RF-022: Preferências do Usuário
+
+O usuário deve ter suas preferências de exibição e de acessibilidade do site
+guardadas na conta, para encontrá-las em qualquer aparelho. As escolhas de
+desempenho continuam no aparelho.
+
 ## Requisitos Não Funcionais
 
 ### RNF-002: Dados Reais
@@ -151,6 +157,7 @@ O sistema deve estar em conformidade com a LGPD.
 | RF-013    | Desejável  |
 | RF-014    | Desejável  |
 | RF-020    | Desejável  |
+| RF-022    | Desejável  |
 
 **Legenda:**
 
