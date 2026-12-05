@@ -107,10 +107,9 @@ async def consultar_proxima_estadia(
         "Cancela uma reserva do cliente da sessão e libera o período da "
         "acomodação. Uma reserva pendente é cancelada a qualquer momento; uma "
         "confirmada, até o prazo de cancelamento, 72 horas antes do horário de "
-        "check-in (14h da data de check-in, no fuso do hotel). Depois do prazo, "
+        "check-in (15h da data de check-in, no fuso do hotel). Depois do prazo, "
         "só a recepção cancela a reserva. Reservas já canceladas ou com check-in "
-        "ou check-out realizado não são canceladas. O cancelamento não gera "
-        "reembolso."
+        "ou check-out realizado não são canceladas."
     ),
     response_description="Reserva cancelada.",
     responses={
