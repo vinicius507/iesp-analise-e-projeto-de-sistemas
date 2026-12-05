@@ -180,6 +180,46 @@ def test_confirmar_without_session_confirms_the_reserva(
     assert eventos(reserva["id"])[-1] == ("CONFIRMADA", None)
 
 
+def test_confirmar_sends_the_reserva_to_the_cliente_by_email(
+    client, cliente, reserva, pix, emails, hoje
+):
+    token = token_of(pix["link"])
+    check_in = hoje + timedelta(days=1)
+    check_out = check_in + timedelta(days=4)
+    prazo = check_in - timedelta(days=3)
+
+    assert client.post(CONFIRMAR, json={"token": token}).status_code == 200
+
+    [email] = emails
+    assert email.to == cliente["email"]
+    assert email.subject == "Reserva confirmada no Aegir Hotel"
+    assert "Ana Souza" in email.body
+    assert "Tipo tipo-teste" in email.body
+    assert f"Check-in: {check_in:%d/%m/%Y}" in email.body
+    assert f"Check-out: {check_out:%d/%m/%Y}" in email.body
+    assert "Hóspedes: 2" in email.body
+    assert "Valor total: R$ 5.120,00" in email.body
+    assert f"a partir das 15:00 de {check_in:%d/%m/%Y}" in email.body
+    assert f"até as 15:00 de {prazo:%d/%m/%Y}" in email.body
+    assert token not in email.body
+    assert "http" not in email.body
+
+
+def test_confirmar_unknown_token_sends_no_email(client, reserva, pix, emails):
+    assert client.post(CONFIRMAR, json={"token": "desconhecido"}).status_code == 404
+
+    assert emails == []
+
+
+def test_confirmar_used_token_sends_no_second_email(client, reserva, pix, emails):
+    token = token_of(pix["link"])
+    assert client.post(CONFIRMAR, json={"token": token}).status_code == 200
+
+    assert client.post(CONFIRMAR, json={"token": token}).status_code == 409
+
+    assert len(emails) == 1
+
+
 def test_confirmed_reserva_is_listed_as_confirmada(client, reserva, pix):
     client.post(CONFIRMAR, json={"token": token_of(pix["link"])})
 

@@ -31,7 +31,7 @@ Hash de senha, tokens e recuperações são arquivos da identidade, não um paco
   get_sessao_atual ── AuthCookiesService, TokensService   (sem banco)
   ```
 - Um módulo lê os dados de outro por um serviço público, recebido por `Depends`, que devolve objetos de domínio; nunca pelos repositories ou tabelas dele ([ADR 0005](adr/0005-fronteiras-modulares-e-transacoes.md), [ADR 0022](adr/0022-leitura-do-catalogo-por-servico-publico.md)). O serviço público não abre transação: a leitura e a escrita correm na transação de quem chama. Hoje há três contratos:
-  - identidade expõe `Sessao`, `SessaoAtual`, `SessaoCliente` e `SessaoRecepcionista`;
+  - identidade expõe `Sessao`, `SessaoAtual`, `SessaoCliente` e `SessaoRecepcionista`, e o `IdentidadeService.buscar_usuario`, que busca um usuário pelo id; a confirmação da reserva o chama depois do commit, para enviar o e-mail ao cliente;
   - catálogo expõe o `CatalogoService`, em `catalogo/service.py`, que busca o tipo de acomodação pelo código, lista as acomodações de um tipo, por número em ordem de bytes, e busca de uma vez o tipo de cada acomodação de uma lista, usado para montar uma página de reservas sem uma consulta por reserva;
   - pagamentos expõe o `PagamentosService`, em `pagamentos/service.py`, que gera o pagamento PIX simulado de uma reserva, acha a reserva pelo token do link e confirma o PIX, marcando a cobrança como paga ([ADR 0024](adr/0024-pagamento-pix-simulado-em-modulo-proprio.md)).
 
@@ -39,6 +39,8 @@ Hash de senha, tokens e recuperações são arquivos da identidade, não um paco
   reservas/router ──┐
   pagamentos/router ┴─ ReservasService ─┬─ CatalogoService ─── TiposAcomodacaoRepository, AcomodacoesRepository
                                         ├─ PagamentosService ─ CobrancasRepository, PagamentosPixRepository
+                                        ├─ IdentidadeService ─ UsuariosRepository
+                                        ├─ EmailConfirmacaoReservaService ─ EmailService
                                         ├─ ReservasRepository
                                         └─ TransactionService
   ```
@@ -66,6 +68,8 @@ O exemplo vigente da composição é o módulo [`health`](../src/aegir_hotel/mod
 ## E-mail
 
 O `EmailService` de `core/emails.py` agenda o envio em `BackgroundTasks`, e o caso de uso só o chama depois do commit. A entrega não é garantida: a falha fica no log, só com o tipo da exceção, sem reenvio nem outbox. Não há autenticação nem TLS no SMTP atual, destinado ao Mailpit local ([ADR 0019](adr/0019-envio-de-email-sem-garantia-de-entrega.md)).
+
+Há dois usos do `EmailService`: a recuperação de senha, na identidade, e a confirmação da reserva, em `reservas/emails.py`, enviada depois do commit da confirmação pelo pagamento. Para obter o nome e o e-mail do cliente, `reservas` usa `IdentidadeService.buscar_usuario`, uma leitura pública da identidade que não abre transação, como o `CatalogoService` ([ADR 0022](adr/0022-leitura-do-catalogo-por-servico-publico.md)).
 
 ## Estado no processo
 

@@ -50,6 +50,13 @@ class UsuariosRepository:
             return None
         return Usuario.model_validate(usuario, from_attributes=True)
 
+    async def buscar_por_id(self, usuario_id: UUID) -> Usuario | None:
+        usuario = await self._session.get(Usuarios, usuario_id)
+
+        if usuario is None:
+            return None
+        return Usuario.model_validate(usuario, from_attributes=True)
+
     async def buscar_credenciais_por_id(
         self, usuario_id: UUID
     ) -> UsuarioComCredenciais | None:

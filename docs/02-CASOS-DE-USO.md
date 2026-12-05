@@ -78,7 +78,7 @@ O cliente paga uma reserva `PENDENTE` via PIX simulado. Só o pagamento confirma
 
 ### C-007: Receber Confirmação de Reserva
 
-Após a conclusão da reserva, o sistema envia um e-mail de confirmação ao cliente.
+Quando o pagamento confirma a reserva, o sistema envia ao cliente um e-mail com os dados da reserva, o horário de check-in e o prazo de cancelamento. O e-mail não tem link. A falha do envio não desfaz a confirmação.
 
 **Ator(es):** Cliente, Serviço de E-mail
 
