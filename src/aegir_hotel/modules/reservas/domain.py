@@ -84,6 +84,23 @@ def prazo_cancelamento(data_check_in: date) -> datetime:
     return horario_check_in(data_check_in).astimezone(UTC) - timedelta(hours=72)
 
 
+def prazo_expiracao(criado_em: datetime, data_check_in: date) -> datetime:
+    """
+    Until when a pending reserva can be paid before the sistema cancels it:
+    72 hours after creation or the horário de check-in, whichever comes first,
+    with a minimum of 30 minutes.
+    """
+
+    criado_utc = criado_em.astimezone(UTC)
+    return max(
+        criado_utc + timedelta(minutes=30),
+        min(
+            criado_utc + timedelta(hours=72),
+            horario_check_in(data_check_in).astimezone(UTC),
+        ),
+    )
+
+
 class OccupiedPeriod(NamedTuple):
     """The period a reserva not cancelled holds an acomodação: [check-in, check-out)."""
 

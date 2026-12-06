@@ -1,5 +1,5 @@
 from collections.abc import Sequence
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import NamedTuple
 from uuid import UUID
@@ -39,6 +39,14 @@ class StoredReserva(NamedTuple):
         return valor_total(
             self.diaria_contratada, self.data_check_in, self.data_check_out
         )
+
+
+class ReservaPendente(NamedTuple):
+    """Pending reserva fields needed to evaluate its prazo de expiração."""
+
+    id: UUID
+    criado_em: datetime
+    data_check_in: date
 
 
 def select_stored():
@@ -227,3 +235,27 @@ class ReservasRepository:
             .values(status=status, atualizado_em=func.now())
         )
         _ = await self._session.execute(stmt)
+
+    async def listar_pendentes_para_expirar(
+        self, criadas_ate: datetime
+    ) -> list[ReservaPendente]:
+        """
+        Pending reservas created at or before `criadas_ate`, locked until the
+        end of the transaction, skipping rows locked by another transaction.
+        """
+
+        stmt = (
+            select(Reservas.id, Reservas.criado_em, Reservas.data_check_in)
+            .where(
+                Reservas.status == StatusReserva.PENDENTE,
+                Reservas.criado_em <= criadas_ate,
+            )
+            .order_by(Reservas.id)
+            .with_for_update(skip_locked=True)
+        )
+        rows = await self._session.execute(stmt)
+        pendentes: list[ReservaPendente] = []
+        for row in rows:
+            reserva_id, criado_em, data_check_in = row
+            pendentes.append(ReservaPendente(reserva_id, criado_em, data_check_in))
+        return pendentes

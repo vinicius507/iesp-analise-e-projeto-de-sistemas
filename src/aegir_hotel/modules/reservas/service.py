@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 from uuid import UUID
 
@@ -6,13 +6,18 @@ from fastapi import Depends
 from psycopg.errors import ExclusionViolation
 from pydantic import SecretStr
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from aegir_hotel.core.config import Settings
 from aegir_hotel.core.transactions import TransactionService
 from aegir_hotel.modules.catalogo.domain import TipoAcomodacao
 from aegir_hotel.modules.catalogo.service import CatalogoService
 from aegir_hotel.modules.identidade.service import IdentidadeService
 from aegir_hotel.modules.pagamentos.domain import PagamentoPix
-from aegir_hotel.modules.pagamentos.service import PagamentosService
+from aegir_hotel.modules.pagamentos.service import (
+    PagamentosService,
+    criar_pagamentos_service,
+)
 from aegir_hotel.modules.reservas.domain import (
     CheckInDisponivel,
     Reserva,
@@ -20,6 +25,7 @@ from aegir_hotel.modules.reservas.domain import (
     TipoAcomodacaoReservado,
     check_ins_disponiveis,
     prazo_cancelamento,
+    prazo_expiracao,
 )
 from aegir_hotel.modules.reservas.emails import EmailConfirmacaoReservaService
 from aegir_hotel.modules.reservas.errors import (
@@ -216,6 +222,13 @@ class ReservasService:
             self._emails.enviar(cliente, reserva)
         return reserva
 
+    async def expirar_pendentes(self, agora: datetime | None = None) -> int:
+        """Cancel pending reservas whose prazo de expiração ended."""
+
+        return await expirar_reservas_pendentes(
+            self._repository, self._pagamentos, self._transactions, agora
+        )
+
     async def _completar(self, rows: list[StoredReserva]) -> list[Reserva]:
         """Complete stored reservas with the tipo of their acomodação."""
 
@@ -260,3 +273,45 @@ class ReservasService:
             quantidade_hospedes=data.quantidade_hospedes,
             diaria_contratada=tipo.diaria_catalogo,
         )
+
+
+async def expirar_reservas_pendentes(
+    repository: ReservasRepository,
+    pagamentos: PagamentosService,
+    transactions: TransactionService,
+    agora: datetime | None = None,
+) -> int:
+    """
+    Cancel pending reservas whose prazo de expiração ended, cancelling their
+    awaiting cobrança and pending PIX in the same transaction.
+    """
+
+    instante = datetime.now(UTC) if agora is None else agora.astimezone(UTC)
+    async with transactions.begin(ator="sistema"):
+        candidatas = await repository.listar_pendentes_para_expirar(
+            instante - timedelta(minutes=30)
+        )
+        vencidas = [
+            reserva
+            for reserva in candidatas
+            if prazo_expiracao(reserva.criado_em, reserva.data_check_in) <= instante
+        ]
+        for reserva in vencidas:
+            await pagamentos.cancelar_da_reserva(reserva.id)
+            await repository.alterar_status(reserva.id, StatusReserva.CANCELADA)
+    return len(vencidas)
+
+
+async def executar_expiracao(
+    session: AsyncSession,
+    settings: Settings,
+    agora: datetime | None = None,
+) -> int:
+    """Run one expiration cycle outside FastAPI dependency injection."""
+
+    return await expirar_reservas_pendentes(
+        ReservasRepository(session),
+        criar_pagamentos_service(session, settings),
+        TransactionService(session),
+        agora,
+    )
