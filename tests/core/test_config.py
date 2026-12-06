@@ -80,3 +80,28 @@ def test_invalid_port(monkeypatch, port):
         Settings(
             database_url="postgresql+psycopg://user:secret@localhost/db", _env_file=None
         )
+
+
+def test_expiration_interval_default(monkeypatch):
+    monkeypatch.delenv("EXPIRATION_INTERVAL_SECONDS", raising=False)
+    settings = Settings(
+        database_url="postgresql+psycopg://user:secret@localhost/db", _env_file=None
+    )
+    assert settings.expiration_interval_seconds == 300.0
+
+
+def test_expiration_interval_accepts_zero(monkeypatch):
+    monkeypatch.setenv("EXPIRATION_INTERVAL_SECONDS", "0")
+    settings = Settings(
+        database_url="postgresql+psycopg://user:secret@localhost/db", _env_file=None
+    )
+    assert settings.expiration_interval_seconds == 0.0
+
+
+@pytest.mark.parametrize("interval", ["-1", "-0.1"])
+def test_expiration_interval_rejects_negative(monkeypatch, interval):
+    monkeypatch.setenv("EXPIRATION_INTERVAL_SECONDS", interval)
+    with pytest.raises(ValidationError):
+        Settings(
+            database_url="postgresql+psycopg://user:secret@localhost/db", _env_file=None
+        )

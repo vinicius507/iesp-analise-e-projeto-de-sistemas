@@ -1,11 +1,14 @@
+import asyncio
+import logging
 from collections.abc import Callable
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from importlib.metadata import version
 
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
-from sqlalchemy.ext.asyncio import AsyncEngine
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
+from aegir_hotel.core.config import Settings, get_settings
 from aegir_hotel.core.database import get_engine
 from aegir_hotel.http.routing import API_PREFIX
 from aegir_hotel.http.validation import register_validation_handler
@@ -16,6 +19,9 @@ from aegir_hotel.modules.identidade import router as identidade
 from aegir_hotel.modules.pagamentos import router as pagamentos
 from aegir_hotel.modules.preferencias import router as preferencias
 from aegir_hotel.modules.reservas import router as reservas
+from aegir_hotel.modules.reservas.service import executar_expiracao
+
+logger = logging.getLogger(__name__)
 
 DESCRIPTION = """
 API de reservas e atendimento do Aegir Hotel.
@@ -63,16 +69,37 @@ def operation_id(route: APIRoute) -> str:
     return route.name
 
 
+async def run_expiration_loop(engine: AsyncEngine, settings: Settings) -> None:
+    while True:
+        await asyncio.sleep(settings.expiration_interval_seconds)
+        try:
+            async with AsyncSession(engine, expire_on_commit=False) as session:
+                _ = await executar_expiracao(session, settings)
+        except Exception as exc:
+            logger.error("Reserva expiration failed: %s", type(exc).__name__)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Resolving the engine validates the environment before accepting requests.
-    resolve: Callable[[], AsyncEngine] = app.dependency_overrides.get(
+    # Resolving settings and engine validates the environment before accepting requests.
+    resolve_settings: Callable[[], Settings] = app.dependency_overrides.get(
+        get_settings, get_settings
+    )
+    resolve_engine: Callable[[], AsyncEngine] = app.dependency_overrides.get(
         get_engine, get_engine
     )
-    engine = resolve()
+    settings = resolve_settings()
+    engine = resolve_engine()
+    task: asyncio.Task[None] | None = None
     try:
+        if settings.expiration_interval_seconds > 0:
+            task = asyncio.create_task(run_expiration_loop(engine, settings))
         yield
     finally:
+        if task is not None:
+            _ = task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
         await engine.dispose()
 
 

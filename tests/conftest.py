@@ -100,7 +100,11 @@ def migrated_database(database_url):
 
 @pytest.fixture
 def settings(migrated_database):
-    return Settings(database_url=migrated_database, _env_file=None)
+    return Settings(
+        database_url=migrated_database,
+        expiration_interval_seconds=0,
+        _env_file=None,
+    )
 
 
 @pytest.fixture
