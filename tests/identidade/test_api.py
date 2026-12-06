@@ -226,13 +226,6 @@ def test_cadastro_gets_uuidv7_and_utc_instants_from_database(client, cadastro):
         assert datetime.fromisoformat(value["atualizado_em"]) == criado_em
 
 
-def test_cadastro_creates_cliente(client, cadastro):
-    usuario = client.post("/api/auth/register", json=cadastro).json()
-    assert usuario["perfil"] == "CLIENTE"
-    client.post("/api/auth/login", json=cadastro)
-    assert client.get("/api/auth/me").json()["usuario"]["perfil"] == "CLIENTE"
-
-
 def test_email_normalized_on_autenticacao_and_conflict(client, cadastro):
     client.post("/api/auth/register", json=cadastro)
     cadastro["email"] = cadastro["email"].upper()
@@ -243,7 +236,7 @@ def test_email_normalized_on_autenticacao_and_conflict(client, cadastro):
 
 
 def test_access_without_matching_usuario_uses_payload(client, settings):
-    from aegir_hotel.modules.identidade.domain import Perfil, Usuario
+    from aegir_hotel.modules.identidade.domain import Usuario
     from aegir_hotel.modules.identidade.tokens import TokensService
 
     now = datetime.now(UTC)
@@ -251,7 +244,6 @@ def test_access_without_matching_usuario_uses_payload(client, settings):
         id=uuid4(),
         nome="Ana",
         email="ana@example.com",
-        perfil=Perfil.CLIENTE,
         criado_em=now,
         atualizado_em=now,
     )
@@ -293,17 +285,23 @@ def test_refresh_reflects_current_usuario(client, cadastro, migrated_database):
     assert "nome" not in claims and "email" not in claims
 
 
-def test_refresh_reflects_current_perfil(client, cadastro, execute_sql):
-    usuario = client.post("/api/auth/register", json=cadastro).json()
+def test_access_with_legacy_perfil_claim_authenticates(client, cadastro):
+    import os
+
+    client.post("/api/auth/register", json=cadastro)
     client.post("/api/auth/login", json=cadastro)
-    execute_sql(
-        "UPDATE usuarios SET perfil = 'RECEPCIONISTA' WHERE id = :id",
-        id=usuario["id"],
+    claims = jwt.decode(
+        client.cookies["access_token"], options={"verify_signature": False}
     )
-    # The access token keeps the previous perfil until it is renewed.
-    assert client.get("/api/auth/me").json()["usuario"]["perfil"] == "CLIENTE"
-    assert client.post("/api/auth/refresh").status_code == 204
-    assert client.get("/api/auth/me").json()["usuario"]["perfil"] == "RECEPCIONISTA"
+    token = jwt.encode(
+        {**claims, "perfil": "CLIENTE"}, os.environ["JWT_SECRET"], algorithm="HS256"
+    )
+    client.cookies.clear()
+
+    response = client.get("/api/auth/me", headers={"Cookie": f"access_token={token}"})
+
+    assert response.status_code == 200
+    assert "perfil" not in response.json()["usuario"]
 
 
 def test_other_modules_depend_on_sessao(make_app, settings, cadastro):
@@ -337,54 +335,6 @@ def test_other_modules_depend_on_sessao(make_app, settings, cadastro):
             "NaoAutenticado"
             in (schema["responses"]["401"]["content"]["application/json"]["examples"])
         )
-
-
-def test_routes_restricted_to_perfil(make_app, settings, cadastro, execute_sql):
-    from aegir_hotel.http.routing import APIRouter
-    from aegir_hotel.modules.identidade.dependencies import (
-        SessaoCliente,
-        SessaoRecepcionista,
-    )
-
-    router = APIRouter(prefix="/api/reservas")
-
-    @router.post("/")
-    async def solicitar(sessao: SessaoCliente) -> dict[str, str]:
-        return {"perfil": sessao.usuario.perfil}
-
-    @router.post("/confirmacoes")
-    async def confirmar(sessao: SessaoRecepcionista) -> dict[str, str]:
-        return {"perfil": sessao.usuario.perfil}
-
-    app = make_app(settings)
-    app.include_router(router)
-    with TestClient(app, base_url=settings.auth_origin) as client:
-        usuario = client.post("/api/auth/register", json=cadastro).json()
-        client.post("/api/auth/login", json=cadastro)
-        cliente = {"Cookie": f"access_token={client.cookies['access_token']}"}
-        execute_sql(
-            "UPDATE usuarios SET perfil = 'RECEPCIONISTA' WHERE id = :id",
-            id=usuario["id"],
-        )
-        client.post("/api/auth/refresh")
-        recepcionista = {"Cookie": f"access_token={client.cookies['access_token']}"}
-        client.cookies.clear()
-
-        negado = {"detail": "Acesso não permitido para o seu perfil."}
-        for route, allowed, denied in (
-            ("/api/reservas/", cliente, recepcionista),
-            ("/api/reservas/confirmacoes", recepcionista, cliente),
-        ):
-            assert client.post(route, headers=allowed).status_code == 200
-            response = client.post(route, headers=denied)
-            assert response.status_code == 403
-            assert response.json() == negado
-            assert client.post(route).status_code == 401
-
-            responses = app.openapi()["paths"][route]["post"]["responses"]
-            examples = responses["403"]["content"]["application/json"]["examples"]
-            assert "AcessoNegado" in examples
-            assert "401" in responses
 
 
 def test_invalid_tokens_kinds_and_bearer(client, cadastro):
@@ -469,8 +419,6 @@ def test_expiration_and_sliding_refresh(client, cadastro, clock):
         {"nome": MISSING},
         {"email": "not-an-email"},
         {"email": MISSING},
-        {"perfil": "GERENTE"},
-        {"perfil": MISSING},
         {"criado_em": "not-a-date"},
         {"criado_em": MISSING},
         {"atualizado_em": MISSING},
@@ -549,7 +497,6 @@ def test_cadastro_without_automatic_autenticacao(client, cadastro):
         "id",
         "nome",
         "email",
-        "perfil",
         "criado_em",
         "atualizado_em",
     }

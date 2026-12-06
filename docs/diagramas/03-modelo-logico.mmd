@@ -10,7 +10,6 @@ erDiagram
             varchar email UK
             text senha_hash
             timestamptz senha_alterada_em
-            perfil_usuario perfil "enum: CLIENTE, RECEPCIONISTA; padrão CLIENTE"
             timestamptz criado_em
             timestamptz atualizado_em
         }
@@ -55,15 +54,13 @@ erDiagram
 
         reservas {
             uuid id PK
-            uuid cliente_id FK "usuarios.id; perfil CLIENTE validado no caso de uso"
+            uuid cliente_id FK "usuarios.id; todo usuário é cliente"
             uuid acomodacao_id FK
             date data_check_in
             date data_check_out
             numeric diaria_contratada "BRL numeric 12-2"
             int quantidade_hospedes "Maior que zero; até a capacidade do tipo, validado no caso de uso"
-            status_reserva status "enum: PENDENTE, CONFIRMADA, CANCELADA, CHECK_IN_REALIZADO, CHECK_OUT_REALIZADO"
-            timestamptz? check_in_realizado_em
-            timestamptz? check_out_realizado_em
+            status_reserva status "enum: PENDENTE, CONFIRMADA, CANCELADA"
             timestamptz criado_em
             timestamptz atualizado_em
         }
@@ -102,7 +99,7 @@ erDiagram
         eventos_auditoria_reserva {
             uuid evento_auditoria_id PK, FK
             uuid reserva_id FK
-            acao_evento_reserva acao "enum: CRIADA, CONFIRMADA, CANCELADA, CHECK_IN_REALIZADO, CHECK_OUT_REALIZADO"
+            acao_evento_reserva acao "enum: CRIADA, CONFIRMADA, CANCELADA"
         }
 
         aparencias {

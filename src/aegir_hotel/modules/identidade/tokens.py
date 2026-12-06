@@ -13,7 +13,7 @@ REFRESH_SECONDS = 7 * 24 * 60 * 60
 ISSUER = "aegir-hotel"
 AUDIENCE = "aegir-hotel"
 ALGORITHM = "HS256"
-USER_CLAIMS = ("nome", "email", "perfil", "criado_em", "atualizado_em")
+USER_CLAIMS = ("nome", "email", "criado_em", "atualizado_em")
 
 
 class InvalidTokenError(Exception):

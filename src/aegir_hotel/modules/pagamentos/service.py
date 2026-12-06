@@ -7,8 +7,9 @@ from uuid import UUID, uuid4
 import segno
 from fastapi import Depends
 from pydantic import SecretStr
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from aegir_hotel.core.config import AppSettings
+from aegir_hotel.core.config import AppSettings, Settings
 from aegir_hotel.modules.pagamentos.domain import PagamentoPix, StatusPagamentoPix
 from aegir_hotel.modules.pagamentos.errors import (
     PagamentoPixExpirado,
@@ -133,3 +134,15 @@ class PagamentosService:
         return PagamentoPix(
             link=link, qr_code=gerar_qr_code(link), valor=valor, expira_em=expira_em
         )
+
+
+def criar_pagamentos_service(
+    session: AsyncSession, settings: Settings
+) -> PagamentosService:
+    """Build `PagamentosService` outside FastAPI dependency injection."""
+
+    return PagamentosService(
+        cobrancas=CobrancasRepository(session),
+        pix=PagamentosPixRepository(session),
+        settings=settings,
+    )

@@ -71,7 +71,7 @@ def test_authentication_uses_cookie_security_schemes(app, schema):
         for path, method, operation in operations(schema)
         if "security" in operation
     }
-    # Every route that uses the session, directly or through a perfil, declares
+    # Every route that uses the session declares
     # AccessCookie; only the renewal declares RefreshCookie.
     with_sessao = {
         (route.path, method.lower()): [{"AccessCookie": []}]
@@ -89,6 +89,17 @@ def test_authentication_uses_cookie_security_schemes(app, schema):
         ("/api/auth/refresh", "post"): [{"RefreshCookie": []}],
     }
     assert "bearer" not in str(schema).lower()
+
+
+def test_no_route_declares_403(schema):
+    for path, method, operation in operations(schema):
+        assert "403" not in operation["responses"], (path, method)
+
+
+def test_status_reserva_lists_only_three_status(schema):
+    status = schema["components"]["schemas"]["StatusReserva"]["enum"]
+
+    assert status == ["PENDENTE", "CONFIRMADA", "CANCELADA"]
 
 
 def test_info_uses_package_version_and_describes_the_api(schema):

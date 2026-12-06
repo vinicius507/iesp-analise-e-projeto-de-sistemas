@@ -5,7 +5,6 @@ import pytest
 from pydantic import ValidationError
 
 from aegir_hotel.modules.identidade.domain import (
-    Perfil,
     Sessao,
     Usuario,
     UsuarioComCredenciais,
@@ -18,7 +17,6 @@ def test_domain_objects_are_immutable_and_hide_senha_hash():
         id=uuid7(),
         nome="Ana",
         email="ana@example.com",
-        perfil=Perfil.CLIENTE,
         criado_em=now,
         atualizado_em=now,
     )
@@ -44,7 +42,6 @@ def test_usuario_does_not_apply_cadastro_policy():
         id=uuid7(),
         nome=" Al ",
         email="al@example.com",
-        perfil=Perfil.CLIENTE,
         criado_em=now,
         atualizado_em=now,
     )

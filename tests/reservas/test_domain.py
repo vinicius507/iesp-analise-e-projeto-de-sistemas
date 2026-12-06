@@ -1,4 +1,4 @@
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta, timezone
 from uuid import uuid4
 
 from aegir_hotel.modules.reservas.domain import (
@@ -6,6 +6,7 @@ from aegir_hotel.modules.reservas.domain import (
     OccupiedPeriod,
     check_ins_disponiveis,
     prazo_cancelamento,
+    prazo_expiracao,
 )
 
 
@@ -25,6 +26,47 @@ def test_prazo_cancelamento_follows_summer_time_in_milos():
     assert prazo_cancelamento(date(2027, 7, 15)) == datetime(
         2027, 7, 12, 12, tzinfo=UTC
     )
+
+
+def test_prazo_expiracao_is_72_hours_after_creation_when_check_in_is_far():
+    criado_em = datetime(2027, 1, 5, 11, 30, tzinfo=timezone(timedelta(hours=-3)))
+
+    resultado = prazo_expiracao(criado_em, date(2027, 1, 15))
+
+    assert resultado == datetime(2027, 1, 8, 14, 30, tzinfo=UTC)
+    assert resultado.tzinfo == UTC
+
+
+def test_prazo_expiracao_is_15h_in_milos_in_winter_when_check_in_is_tomorrow():
+    criado_em = datetime(2027, 1, 14, 18, 0, tzinfo=UTC)
+
+    resultado = prazo_expiracao(criado_em, date(2027, 1, 15))
+
+    assert resultado == datetime(2027, 1, 15, 13, 0, tzinfo=UTC)
+
+
+def test_prazo_expiracao_is_15h_in_milos_in_summer_when_check_in_is_tomorrow():
+    criado_em = datetime(2027, 7, 14, 18, 0, tzinfo=UTC)
+
+    resultado = prazo_expiracao(criado_em, date(2027, 7, 15))
+
+    assert resultado == datetime(2027, 7, 15, 12, 0, tzinfo=UTC)
+
+
+def test_prazo_expiracao_is_at_least_30_minutes_when_check_in_is_in_10_minutes():
+    criado_em = datetime(2027, 1, 15, 12, 50, tzinfo=UTC)
+
+    resultado = prazo_expiracao(criado_em, date(2027, 1, 15))
+
+    assert resultado == datetime(2027, 1, 15, 13, 20, tzinfo=UTC)
+
+
+def test_prazo_expiracao_is_30_minutes_when_created_after_15h_on_check_in_date():
+    criado_em = datetime(2027, 1, 15, 14, 0, tzinfo=UTC)
+
+    resultado = prazo_expiracao(criado_em, date(2027, 1, 15))
+
+    assert resultado == datetime(2027, 1, 15, 14, 30, tzinfo=UTC)
 
 
 def test_without_reservas_every_date_has_check_out_maximo_at_fim():
