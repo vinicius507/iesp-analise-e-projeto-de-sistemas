@@ -37,8 +37,22 @@ def test_lifespan_disposes_overridden_engine_without_reading_environment(
     engine.dispose.assert_awaited_once()
 
 
+@pytest.fixture
+def created_tasks(monkeypatch):
+    tasks: list[asyncio.Task[None]] = []
+    real_create_task = asyncio.create_task
+
+    def spy_create_task(coro, *args, **kwargs):
+        task = real_create_task(coro, *args, **kwargs)
+        tasks.append(task)
+        return task
+
+    monkeypatch.setattr(asyncio, "create_task", spy_create_task)
+    return tasks
+
+
 def test_lifespan_starts_and_stops_expiration_task_with_default_interval(
-    monkeypatch, make_app
+    monkeypatch, make_app, created_tasks
 ):
     monkeypatch.delenv("EXPIRATION_INTERVAL_SECONDS", raising=False)
     settings = Settings(
@@ -46,16 +60,6 @@ def test_lifespan_starts_and_stops_expiration_task_with_default_interval(
         _env_file=None,
     )
     assert settings.expiration_interval_seconds == 300.0
-
-    created_tasks: list[asyncio.Task[None]] = []
-    real_create_task = asyncio.create_task
-
-    def spy_create_task(coro, *args, **kwargs):
-        task = real_create_task(coro, *args, **kwargs)
-        created_tasks.append(task)
-        return task
-
-    monkeypatch.setattr(asyncio, "create_task", spy_create_task)
     engine = AsyncMock(spec=AsyncEngine)
 
     with TestClient(make_app(settings, engine)):
@@ -68,22 +72,13 @@ def test_lifespan_starts_and_stops_expiration_task_with_default_interval(
 
 
 def test_lifespan_does_not_start_expiration_task_when_interval_is_zero(
-    monkeypatch, make_app
+    make_app, created_tasks
 ):
     settings = Settings(
         database_url="postgresql+psycopg://test:test@localhost:1/test",
         expiration_interval_seconds=0,
         _env_file=None,
     )
-    created_tasks: list[asyncio.Task[None]] = []
-    real_create_task = asyncio.create_task
-
-    def spy_create_task(coro, *args, **kwargs):
-        task = real_create_task(coro, *args, **kwargs)
-        created_tasks.append(task)
-        return task
-
-    monkeypatch.setattr(asyncio, "create_task", spy_create_task)
     engine = AsyncMock(spec=AsyncEngine)
 
     with TestClient(make_app(settings, engine)):
