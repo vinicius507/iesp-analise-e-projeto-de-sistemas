@@ -15,10 +15,13 @@ from aegir_hotel.modules.identidade.errors import (
     CredenciaisInvalidas,
     EmailJaCadastrado,
     NaoAutenticado,
+    SenhaAtualIncorreta,
     TokenRecuperacaoInvalido,
 )
 from aegir_hotel.modules.identidade.recuperacoes import RecuperacaoSenhaService
 from aegir_hotel.modules.identidade.schemas import (
+    AlteracaoNome,
+    AlteracaoSenha,
     AutenticacaoUsuario,
     CadastroUsuario,
     RedefinicaoSenha,
@@ -147,6 +150,57 @@ async def reset_password(
 )
 async def me(sessao: SessaoAtual) -> Sessao:
     return sessao
+
+
+@router.patch(
+    "/me",
+    summary="Alterar nome",
+    description=(
+        "Altera o nome do usuário da sessão e emite uma nova sessão nos cookies, "
+        "com o nome novo. A sessão continua neste navegador."
+    ),
+    response_model=Usuario,
+    response_description="Usuário com o nome novo.",
+    responses={200: {"content": {"application/json": {"example": USUARIO_EXAMPLE}}}},
+    dependencies=[Depends(require_json)],
+)
+@handles_exception(NaoAutenticado, status_code=401)
+async def alterar_nome(
+    data: AlteracaoNome,
+    sessao: SessaoAtual,
+    service: Annotated[IdentidadeService, Depends()],
+    cookies: Annotated[AuthCookiesService, Depends()],
+) -> Usuario:
+    usuario, tokens = await service.alterar_nome(sessao.usuario.id, data)
+
+    cookies.set(tokens)
+    return usuario
+
+
+@router.post(
+    "/change-password",
+    summary="Trocar senha",
+    description=(
+        "Troca a senha do usuário da sessão, a partir da senha atual, e emite uma "
+        "nova sessão nos cookies: este navegador continua autenticado. O refresh "
+        "dos outros dispositivos passa a ser recusado, e os links de recuperação "
+        "abertos deixam de valer. A resposta não tem corpo."
+    ),
+    status_code=204,
+    response_description="Senha trocada e nova sessão emitida nos cookies.",
+    dependencies=[Depends(require_json)],
+)
+@handles_exception(SenhaAtualIncorreta, status_code=403)
+@handles_exception(NaoAutenticado, status_code=401)
+async def alterar_senha(
+    data: AlteracaoSenha,
+    sessao: SessaoAtual,
+    service: Annotated[IdentidadeService, Depends()],
+    cookies: Annotated[AuthCookiesService, Depends()],
+) -> None:
+    tokens = await service.alterar_senha(sessao.usuario.id, data)
+
+    cookies.set(tokens)
 
 
 @router.post(

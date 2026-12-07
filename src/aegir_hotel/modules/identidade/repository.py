@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
 from uuid import UUID
 
 from pydantic import EmailStr
@@ -66,16 +66,47 @@ class UsuariosRepository:
             return None
         return self._com_credenciais(usuario)
 
-    async def alterar_senha(self, usuario_id: UUID, senha_hash: str) -> None:
-        _ = await self._session.execute(
+    async def alterar_nome(self, usuario_id: UUID, nome: str) -> Usuario | None:
+        stmt = (
+            update(Usuarios)
+            .where(Usuarios.id == usuario_id)
+            .values(nome=nome, atualizado_em=func.now())
+            .returning(Usuarios)
+        )
+        usuario = (await self._session.scalars(stmt)).one_or_none()
+
+        if usuario is None:
+            return None
+        return Usuario.model_validate(usuario, from_attributes=True)
+
+    async def alterar_senha(
+        self,
+        usuario_id: UUID,
+        senha_hash: str,
+        alterada_em: datetime | None = None,
+    ) -> Usuario | None:
+        """
+        Store the new senha hash.
+
+        Without `alterada_em`, the instant is the database's `now()`.
+        """
+
+        instante = alterada_em if alterada_em is not None else func.now()
+        stmt = (
             update(Usuarios)
             .where(Usuarios.id == usuario_id)
             .values(
                 senha_hash=senha_hash,
-                senha_alterada_em=func.now(),
-                atualizado_em=func.now(),
+                senha_alterada_em=instante,
+                atualizado_em=instante,
             )
+            .returning(Usuarios)
         )
+        usuario = (await self._session.scalars(stmt)).one_or_none()
+
+        if usuario is None:
+            return None
+        return Usuario.model_validate(usuario, from_attributes=True)
 
     def _com_credenciais(self, usuario: Usuarios) -> UsuarioComCredenciais:
         return UsuarioComCredenciais(

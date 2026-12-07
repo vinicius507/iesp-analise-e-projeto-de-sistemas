@@ -97,5 +97,5 @@ class RecuperacaoSenhaService:
             if usuario_id is None:
                 raise TokenRecuperacaoInvalido
 
-            await self._usuarios.alterar_senha(usuario_id, senha_hash)
+            _ = await self._usuarios.alterar_senha(usuario_id, senha_hash)
             await self._recuperacoes.invalidar_abertas(usuario_id)
