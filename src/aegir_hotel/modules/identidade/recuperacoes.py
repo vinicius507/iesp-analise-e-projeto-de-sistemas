@@ -11,6 +11,7 @@ from aegir_hotel.core.transactions import TransactionService
 from aegir_hotel.modules.identidade.domain import Usuario
 from aegir_hotel.modules.identidade.errors import TokenRecuperacaoInvalido
 from aegir_hotel.modules.identidade.repository import (
+    AlteracoesEmailRepository,
     RecuperacoesSenhaRepository,
     UsuariosRepository,
 )
@@ -61,12 +62,14 @@ class RecuperacaoSenhaService:
         self,
         usuarios: Annotated[UsuariosRepository, Depends()],
         recuperacoes: Annotated[RecuperacoesSenhaRepository, Depends()],
+        alteracoes: Annotated[AlteracoesEmailRepository, Depends()],
         transactions: Annotated[TransactionService, Depends()],
         senhas: Annotated[SenhaService, Depends()],
         emails: Annotated[EmailRecuperacaoSenhaService, Depends()],
     ) -> None:
         self._usuarios: UsuariosRepository = usuarios
         self._recuperacoes: RecuperacoesSenhaRepository = recuperacoes
+        self._alteracoes: AlteracoesEmailRepository = alteracoes
         self._transactions: TransactionService = transactions
         self._senhas: SenhaService = senhas
         self._emails: EmailRecuperacaoSenhaService = emails
@@ -101,3 +104,4 @@ class RecuperacaoSenhaService:
                 usuario_id, senha_hash, datetime.now(UTC)
             )
             await self._recuperacoes.invalidar_abertas(usuario_id)
+            await self._alteracoes.invalidar_abertas(usuario_id)

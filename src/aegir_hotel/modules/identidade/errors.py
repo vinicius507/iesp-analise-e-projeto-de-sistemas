@@ -24,3 +24,8 @@ class NaoAutenticado(DomainError):
 class SenhaAtualIncorreta(DomainError):
     def __init__(self) -> None:
         super().__init__("Senha atual incorreta.")
+
+
+class TokenConfirmacaoEmailInvalido(DomainError):
+    def __init__(self) -> None:
+        super().__init__("Token de confirmação de e-mail inválido ou expirado.")

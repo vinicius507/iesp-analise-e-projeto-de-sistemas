@@ -176,3 +176,26 @@ class TrocaSenha(BaseModel):
             ]
         }
     )
+
+
+class SolicitacaoAlteracaoEmail(BaseModel):
+    email: EmailInput = Field(description="Novo e-mail das credenciais.")
+    senha_atual: SenhaAtual
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {"email": "ana.souza@example.com", "senha_atual": "senha-de-exemplo"}
+            ]
+        }
+    )
+
+
+class ConfirmacaoEmail(BaseModel):
+    token: SecretStr = Field(
+        description="Token de confirmação de e-mail recebido no novo e-mail."
+    )
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        json_schema_extra={"examples": [{"token": "token-recebido-por-e-mail"}]}
+    )

@@ -7,7 +7,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aegir_hotel.core.database import DatabaseSession
-from aegir_hotel.core.tables import RecuperacoesSenha, Usuarios
+from aegir_hotel.core.tables import AlteracoesEmail, RecuperacoesSenha, Usuarios
 from aegir_hotel.modules.identidade.domain import Usuario, UsuarioComCredenciais
 
 
@@ -105,6 +105,23 @@ class UsuariosRepository:
             return None
         return Usuario.model_validate(usuario, from_attributes=True)
 
+    async def alterar_email(self, usuario_id: UUID, email: str) -> Usuario | None:
+        """
+        Store the new e-mail; another account with it raises `IntegrityError`.
+        """
+
+        stmt = (
+            update(Usuarios)
+            .where(Usuarios.id == usuario_id)
+            .values(email=email, atualizado_em=func.now())
+            .returning(Usuarios)
+        )
+        usuario = (await self._session.scalars(stmt)).one_or_none()
+
+        if usuario is None:
+            return None
+        return Usuario.model_validate(usuario, from_attributes=True)
+
     def _com_credenciais(self, usuario: Usuarios) -> UsuarioComCredenciais:
         return UsuarioComCredenciais(
             usuario=Usuario.model_validate(usuario, from_attributes=True),
@@ -152,6 +169,59 @@ class RecuperacoesSenhaRepository:
                 RecuperacoesSenha.usuario_id == usuario_id,
                 RecuperacoesSenha.utilizado_em.is_(None),
                 RecuperacoesSenha.expira_em > func.now(),
+            )
+            .values(expira_em=func.now())
+        )
+
+
+class AlteracoesEmailRepository:
+    def __init__(self, session: DatabaseSession) -> None:
+        self._session: AsyncSession = session
+
+    async def criar(
+        self,
+        *,
+        usuario_id: UUID,
+        novo_email: str,
+        token_hash: str,
+        validade: timedelta,
+    ) -> None:
+        _ = await self._session.execute(
+            insert(AlteracoesEmail).values(
+                usuario_id=usuario_id,
+                novo_email=novo_email,
+                token_hash=token_hash,
+                expira_em=func.now() + validade,
+            )
+        )
+
+    async def consumir(self, token_hash: str) -> tuple[UUID, str] | None:
+        """Mark the open alteração as used; return its usuário and novo e-mail."""
+
+        stmt = (
+            update(AlteracoesEmail)
+            .where(
+                AlteracoesEmail.token_hash == token_hash,
+                AlteracoesEmail.utilizado_em.is_(None),
+                AlteracoesEmail.expira_em > func.now(),
+            )
+            .values(utilizado_em=func.now())
+            .returning(AlteracoesEmail.usuario_id, AlteracoesEmail.novo_email)
+        )
+        row = (await self._session.execute(stmt)).one_or_none()
+
+        if row is None:
+            return None
+        usuario_id, novo_email = row
+        return usuario_id, novo_email
+
+    async def invalidar_abertas(self, usuario_id: UUID) -> None:
+        _ = await self._session.execute(
+            update(AlteracoesEmail)
+            .where(
+                AlteracoesEmail.usuario_id == usuario_id,
+                AlteracoesEmail.utilizado_em.is_(None),
+                AlteracoesEmail.expira_em > func.now(),
             )
             .values(expira_em=func.now())
         )
