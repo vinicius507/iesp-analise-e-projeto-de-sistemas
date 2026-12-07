@@ -80,25 +80,22 @@ class UsuariosRepository:
         return Usuario.model_validate(usuario, from_attributes=True)
 
     async def alterar_senha(
-        self,
-        usuario_id: UUID,
-        senha_hash: str,
-        alterada_em: datetime | None = None,
+        self, usuario_id: UUID, senha_hash: str, alterada_em: datetime
     ) -> Usuario | None:
         """
-        Store the new senha hash.
+        Store the new senha hash, with `alterada_em` in both instants.
 
-        Without `alterada_em`, the instant is the database's `now()`.
+        The refresh check compares `senha_alterada_em` with the `iat` of the
+        tokens, so the instant comes from the application clock (ADR 0026).
         """
 
-        instante = alterada_em if alterada_em is not None else func.now()
         stmt = (
             update(Usuarios)
             .where(Usuarios.id == usuario_id)
             .values(
                 senha_hash=senha_hash,
-                senha_alterada_em=instante,
-                atualizado_em=instante,
+                senha_alterada_em=alterada_em,
+                atualizado_em=alterada_em,
             )
             .returning(Usuarios)
         )

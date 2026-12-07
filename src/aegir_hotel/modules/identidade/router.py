@@ -21,11 +21,11 @@ from aegir_hotel.modules.identidade.errors import (
 from aegir_hotel.modules.identidade.recuperacoes import RecuperacaoSenhaService
 from aegir_hotel.modules.identidade.schemas import (
     AlteracaoNome,
-    AlteracaoSenha,
     AutenticacaoUsuario,
     CadastroUsuario,
     RedefinicaoSenha,
     SolicitacaoRecuperacaoSenha,
+    TrocaSenha,
 )
 from aegir_hotel.modules.identidade.service import IdentidadeService
 
@@ -165,7 +165,7 @@ async def me(sessao: SessaoAtual) -> Sessao:
     dependencies=[Depends(require_json)],
 )
 @handles_exception(NaoAutenticado, status_code=401)
-async def alterar_nome(
+async def change_name(
     data: AlteracaoNome,
     sessao: SessaoAtual,
     service: Annotated[IdentidadeService, Depends()],
@@ -192,13 +192,13 @@ async def alterar_nome(
 )
 @handles_exception(SenhaAtualIncorreta, status_code=403)
 @handles_exception(NaoAutenticado, status_code=401)
-async def alterar_senha(
-    data: AlteracaoSenha,
+async def change_password(
+    data: TrocaSenha,
     sessao: SessaoAtual,
     service: Annotated[IdentidadeService, Depends()],
     cookies: Annotated[AuthCookiesService, Depends()],
 ) -> None:
-    tokens = await service.alterar_senha(sessao.usuario.id, data)
+    tokens = await service.trocar_senha(sessao.usuario.id, data)
 
     cookies.set(tokens)
 

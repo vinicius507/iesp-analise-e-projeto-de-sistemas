@@ -18,9 +18,9 @@ from aegir_hotel.modules.identidade.repository import (
 )
 from aegir_hotel.modules.identidade.schemas import (
     AlteracaoNome,
-    AlteracaoSenha,
     AutenticacaoUsuario,
     CadastroUsuario,
+    TrocaSenha,
 )
 from aegir_hotel.modules.identidade.senhas import SenhaService
 from aegir_hotel.modules.identidade.tokens import (
@@ -106,34 +106,33 @@ class IdentidadeService:
             raise NaoAutenticado
         return usuario, self._tokens.sign(usuario)
 
-    async def alterar_senha(self, usuario_id: UUID, data: AlteracaoSenha) -> AuthTokens:
+    async def trocar_senha(self, usuario_id: UUID, data: TrocaSenha) -> AuthTokens:
         """
         Change the senha and keep the session of whoever changed it (ADR 0026).
 
+        The senha atual is checked first, so a wrong one costs a single Argon2.
+        The read has its own short transaction: no connection waits on Argon2.
         The new pair and `senha_alterada_em` share one instant, so the refresh
         check of ADR 0018 accepts the new refresh and refuses the older ones.
         """
 
-        senha_hash = await self._senhas.gerar_hash(data.senha_nova)
-
         async with self._transactions.begin():
             credenciais = await self._repository.buscar_credenciais_por_id(usuario_id)
 
-            if credenciais is None:
-                raise NaoAutenticado
+        if credenciais is None:
+            raise NaoAutenticado
 
-            if not await self._senhas.verificar(
-                data.senha_atual, credenciais.senha_hash
-            ):
-                raise SenhaAtualIncorreta
+        if not await self._senhas.verificar(data.senha_atual, credenciais.senha_hash):
+            raise SenhaAtualIncorreta
 
-            agora = datetime.now(UTC)
-            usuario = await self._repository.alterar_senha(
-                usuario_id, senha_hash, alterada_em=agora
-            )
+        senha_hash = await self._senhas.gerar_hash(data.senha_nova)
+        now = datetime.now(UTC)
+
+        async with self._transactions.begin():
+            usuario = await self._repository.alterar_senha(usuario_id, senha_hash, now)
 
             if usuario is None:
                 raise NaoAutenticado
 
             await self._recuperacoes.invalidar_abertas(usuario_id)
-        return self._tokens.sign(usuario, now=agora)
+        return self._tokens.sign(usuario, now=now)

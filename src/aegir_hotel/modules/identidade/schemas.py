@@ -162,7 +162,7 @@ class AlteracaoNome(BaseModel):
     )
 
 
-class AlteracaoSenha(BaseModel):
+class TrocaSenha(BaseModel):
     senha_atual: SenhaAtual
     senha_nova: SenhaForte
 

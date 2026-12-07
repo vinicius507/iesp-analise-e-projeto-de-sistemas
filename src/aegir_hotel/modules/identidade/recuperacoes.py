@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from secrets import token_urlsafe
 from typing import Annotated
@@ -97,5 +97,7 @@ class RecuperacaoSenhaService:
             if usuario_id is None:
                 raise TokenRecuperacaoInvalido
 
-            _ = await self._usuarios.alterar_senha(usuario_id, senha_hash)
+            _ = await self._usuarios.alterar_senha(
+                usuario_id, senha_hash, datetime.now(UTC)
+            )
             await self._recuperacoes.invalidar_abertas(usuario_id)
