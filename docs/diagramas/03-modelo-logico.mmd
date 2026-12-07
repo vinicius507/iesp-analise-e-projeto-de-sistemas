@@ -7,9 +7,10 @@ erDiagram
         usuarios {
             uuid id PK
             varchar nome
-            varchar email UK
+            varchar email UK "Único entre as contas não excluídas"
             text senha_hash
             timestamptz senha_alterada_em
+            timestamptz excluido_em "Nulo enquanto a conta não é excluída"
             timestamptz criado_em
             timestamptz atualizado_em
         }
