@@ -1,6 +1,4 @@
-from datetime import UTC, datetime, timedelta
-from hashlib import sha256
-from secrets import token_urlsafe
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import Depends
@@ -10,6 +8,11 @@ from aegir_hotel.core.emails import EmailService
 from aegir_hotel.core.transactions import TransactionService
 from aegir_hotel.modules.identidade.domain import Usuario
 from aegir_hotel.modules.identidade.errors import TokenRecuperacaoInvalido
+from aegir_hotel.modules.identidade.one_time_tokens import (
+    VALIDADE_TOKEN,
+    gerar_hash_token,
+    gerar_token,
+)
 from aegir_hotel.modules.identidade.repository import (
     AlteracoesEmailRepository,
     RecuperacoesSenhaRepository,
@@ -17,16 +20,6 @@ from aegir_hotel.modules.identidade.repository import (
 )
 from aegir_hotel.modules.identidade.schemas import RedefinicaoSenha
 from aegir_hotel.modules.identidade.senhas import SenhaService
-
-VALIDADE_TOKEN = timedelta(minutes=30)
-
-
-def gerar_token() -> str:
-    return token_urlsafe(32)
-
-
-def gerar_hash_token(token: str) -> str:
-    return sha256(token.encode()).hexdigest()
 
 
 class EmailRecuperacaoSenhaService:

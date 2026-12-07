@@ -14,7 +14,7 @@ Todo módulo tem um `router.py` que exporta `router` e `TAGS`, e uma pasta `test
 
 `health` é um módulo técnico, em inglês, que segue a forma de módulo.
 
-Hash de senha, tokens, recuperações e alterações de e-mail são arquivos da identidade, não um pacote próprio ([ADR 0008](adr/0008-mecanismos-de-autenticacao-na-identidade.md)).
+Hash de senha, tokens, recuperações e alterações de e-mail são arquivos da identidade, não um pacote próprio ([ADR 0008](adr/0008-mecanismos-de-autenticacao-na-identidade.md)). A recuperação de senha e a alteração de e-mail geram os tokens de uso único com `one_time_tokens.py`.
 
 ## Composição, fronteiras e transações
 

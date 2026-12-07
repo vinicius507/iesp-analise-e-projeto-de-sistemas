@@ -15,7 +15,7 @@ from aegir_hotel.modules.identidade.errors import (
     SenhaAtualIncorreta,
     TokenConfirmacaoEmailInvalido,
 )
-from aegir_hotel.modules.identidade.recuperacoes import (
+from aegir_hotel.modules.identidade.one_time_tokens import (
     VALIDADE_TOKEN,
     gerar_hash_token,
     gerar_token,
