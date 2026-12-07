@@ -104,21 +104,28 @@ class UsuariosRepository:
         )
         return (await self._session.scalars(stmt)).one_or_none()
 
-    async def travar_para_exclusao(self, usuario_id: UUID) -> datetime | None:
+    async def travar_para_exclusao(
+        self, usuario_id: UUID
+    ) -> UsuarioComCredenciais | None:
         """
-        Lock the usuário row for the exclusão de conta and return its
-        `senha_alterada_em`.
+        Lock the usuário row for the exclusão de conta and return it as read
+        under the lock.
 
         `FOR UPDATE` also blocks the foreign keys to the row and the locks of
         `travar_contra_exclusao`: no flow of the usuário writes meanwhile.
         """
 
         stmt = (
-            select(Usuarios.senha_alterada_em)
+            select(Usuarios)
             .where(Usuarios.id == usuario_id, NAO_EXCLUIDO)
             .with_for_update()
+            .execution_options(populate_existing=True)
         )
-        return (await self._session.scalars(stmt)).one_or_none()
+        usuario = (await self._session.scalars(stmt)).one_or_none()
+
+        if usuario is None:
+            return None
+        return self._com_credenciais(usuario)
 
     async def travar_contra_exclusao(self, usuario_id: UUID) -> bool:
         """

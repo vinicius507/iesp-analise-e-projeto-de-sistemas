@@ -50,11 +50,11 @@ class ContaService:
         senha_descartada = await self._identidade.gerar_senha_descartada()
 
         async with self._transactions.begin(ator=usuario_id):
-            await self._identidade.bloquear_para_exclusao(credenciais)
+            usuario = await self._identidade.bloquear_para_exclusao(credenciais)
             canceladas = await self._reservas.encerrar_por_exclusao(usuario_id)
             await self._aparencia.apagar_do_usuario(usuario_id)
             await self._preferencias.apagar_do_usuario(usuario_id)
             await self._identidade.encerrar(usuario_id, senha_descartada)
 
         # After the commit: the e-mail does not undo the exclusão (ADR 0019).
-        self._emails.enviar(credenciais.usuario, canceladas)
+        self._emails.enviar(usuario, canceladas)

@@ -5,6 +5,7 @@ import pytest
 from sqlalchemy import insert, text
 
 from aegir_hotel.core.tables import ImagensProntas
+from aegir_hotel.modules.identidade.service import IdentidadeService
 from aegir_hotel.modules.reservas.domain import format_date
 
 ROUTE = "/api/conta/excluir"
@@ -13,6 +14,7 @@ SENHA = "Senha-de-teste1"
 DESPEDIDA = "Conta excluída no Aegir Hotel"
 SENHA_INCORRETA = {"detail": "Senha atual incorreta."}
 NAO_AUTENTICADO = {"detail": "Autenticação inválida."}
+NOVO_EMAIL = "ana.lima@example.com"
 
 
 def excluir(client, senha=SENHA, **kwargs):
@@ -420,3 +422,29 @@ def test_despedida_without_pending_reservas_has_no_list(client, cliente, emails)
     [despedida] = despedidas(emails)
     assert "canceladas" not in despedida.body
     assert "- " not in despedida.body
+
+
+def test_despedida_goes_to_the_email_and_nome_read_under_the_lock(
+    client, cliente, database, emails, monkeypatch
+):
+    gerar_senha_descartada = IdentidadeService.gerar_senha_descartada
+
+    async def troca_entre_a_conferencia_e_a_trava(self):
+        # A troca de e-mail and of nome commit after `conferir_senha` read the
+        # usuário and before the exclusão locks it.
+        database.execute(
+            text("UPDATE usuarios SET email = :email, nome = :nome WHERE id = :id"),
+            {"email": NOVO_EMAIL, "nome": "Ana Lima", "id": cliente["id"]},
+        )
+        database.commit()
+        return await gerar_senha_descartada(self)
+
+    monkeypatch.setattr(
+        IdentidadeService, "gerar_senha_descartada", troca_entre_a_conferencia_e_a_trava
+    )
+
+    assert excluir(client).status_code == 204
+
+    [despedida] = despedidas(emails)
+    assert despedida.to == NOVO_EMAIL
+    assert "Olá, Ana Lima." in despedida.body

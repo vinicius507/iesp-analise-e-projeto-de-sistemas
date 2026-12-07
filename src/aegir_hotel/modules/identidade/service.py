@@ -80,22 +80,26 @@ class IdentidadeService:
 
         return await self._senhas.gerar_hash(Senha(token_urlsafe(32)))
 
-    async def bloquear_para_exclusao(self, credenciais: UsuarioComCredenciais) -> None:
+    async def bloquear_para_exclusao(
+        self, credenciais: UsuarioComCredenciais
+    ) -> Usuario:
         """
-        Lock the usuário for the exclusão de conta, in the caller's transaction.
+        Lock the usuário for the exclusão de conta, in the caller's transaction,
+        and return it as read under the lock.
 
         A senha changed since `conferir_senha` is refused, as in the alteração
-        de e-mail (ADR 0027).
+        de e-mail (ADR 0027). The e-mail and the nome may have changed since:
+        the despedida uses the ones returned here.
         """
 
-        usuario_id = credenciais.usuario.id
-        senha_alterada_em = await self._repository.travar_para_exclusao(usuario_id)
+        travado = await self._repository.travar_para_exclusao(credenciais.usuario.id)
 
-        if senha_alterada_em is None:
+        if travado is None:
             raise NaoAutenticado
 
-        if senha_alterada_em != credenciais.senha_alterada_em:
+        if travado.senha_alterada_em != credenciais.senha_alterada_em:
             raise SenhaAtualIncorreta
+        return travado.usuario
 
     async def encerrar(self, usuario_id: UUID, senha_descartada: str) -> None:
         """
