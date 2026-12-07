@@ -5,7 +5,11 @@ from uuid import UUID
 from fastapi import Depends
 
 from aegir_hotel.core.transactions import TransactionService
-from aegir_hotel.modules.identidade.domain import Usuario
+from aegir_hotel.modules.identidade.domain import (
+    Senha,
+    Usuario,
+    UsuarioComCredenciais,
+)
 from aegir_hotel.modules.identidade.errors import (
     CredenciaisInvalidas,
     EmailJaCadastrado,
@@ -109,17 +113,13 @@ class IdentidadeService:
             raise NaoAutenticado
         return usuario, self._tokens.sign(usuario)
 
-    async def trocar_senha(self, usuario_id: UUID, data: TrocaSenha) -> AuthTokens:
+    async def conferir_senha(
+        self, usuario_id: UUID, senha_atual: Senha
+    ) -> UsuarioComCredenciais:
         """
-        Change the senha and keep the session of whoever changed it (ADR 0026).
+        Check the senha atual of the usuário and return the credenciais read.
 
-        The senha atual is checked first, so a wrong one costs a single Argon2.
         The read has its own short transaction: no connection waits on Argon2.
-        The new pair and `senha_alterada_em` share one instant, so the refresh
-        check of ADR 0018 accepts the new refresh and refuses the older ones.
-        Open alterações de e-mail stop working, as the aviso promises (ADR 0027).
-        The update of the senha locks the usuário first, as in every flow that
-        writes, so it never waits in a cycle with a confirmação de e-mail.
         """
 
         async with self._transactions.begin():
@@ -128,9 +128,23 @@ class IdentidadeService:
         if credenciais is None:
             raise NaoAutenticado
 
-        if not await self._senhas.verificar(data.senha_atual, credenciais.senha_hash):
+        if not await self._senhas.verificar(senha_atual, credenciais.senha_hash):
             raise SenhaAtualIncorreta
+        return credenciais
 
+    async def trocar_senha(self, usuario_id: UUID, data: TrocaSenha) -> AuthTokens:
+        """
+        Change the senha and keep the session of whoever changed it (ADR 0026).
+
+        The senha atual is checked first, so a wrong one costs a single Argon2.
+        The new pair and `senha_alterada_em` share one instant, so the refresh
+        check of ADR 0018 accepts the new refresh and refuses the older ones.
+        Open alterações de e-mail stop working, as the aviso promises (ADR 0027).
+        The update of the senha locks the usuário first, as in every flow that
+        writes, so it never waits in a cycle with a confirmação de e-mail.
+        """
+
+        _ = await self.conferir_senha(usuario_id, data.senha_atual)
         senha_hash = await self._senhas.gerar_hash(data.senha_nova)
         now = datetime.now(UTC)
 

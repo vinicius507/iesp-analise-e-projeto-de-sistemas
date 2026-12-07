@@ -168,14 +168,11 @@ class ReservasService:
             if stored.status == StatusReserva.CONFIRMADA and datetime.now(UTC) > prazo:
                 raise PrazoCancelamentoEncerrado
 
-            if stored.status == StatusReserva.PENDENTE:
-                await self._pagamentos.cancelar_da_reserva(stored.id)
-            elif stored.status == StatusReserva.CONFIRMADA:
-                await self._pagamentos.reembolsar_da_reserva(stored.id)
+            await cancelar_travada(
+                self._repository, self._pagamentos, stored.id, stored.status
+            )
 
             cancelada = stored._replace(status=StatusReserva.CANCELADA)
-            await self._repository.alterar_status(cancelada.id, cancelada.status)
-
             [reserva] = await self._completar([cancelada])
             return reserva
 
@@ -275,6 +272,26 @@ class ReservasService:
         )
 
 
+async def cancelar_travada(
+    repository: ReservasRepository,
+    pagamentos: PagamentosService,
+    reserva_id: UUID,
+    status: StatusReserva,
+) -> None:
+    """
+    Cancel a reserva that the caller's transaction has locked, which frees its
+    period. A pending reserva cancels its cobrança and PIX; a confirmed one
+    refunds its cobrança.
+    """
+
+    if status == StatusReserva.PENDENTE:
+        await pagamentos.cancelar_da_reserva(reserva_id)
+    elif status == StatusReserva.CONFIRMADA:
+        await pagamentos.reembolsar_da_reserva(reserva_id)
+
+    await repository.alterar_status(reserva_id, StatusReserva.CANCELADA)
+
+
 async def expirar_reservas_pendentes(
     repository: ReservasRepository,
     pagamentos: PagamentosService,
@@ -297,8 +314,9 @@ async def expirar_reservas_pendentes(
             if prazo_expiracao(reserva.criado_em, reserva.data_check_in) <= instante
         ]
         for reserva in vencidas:
-            await pagamentos.cancelar_da_reserva(reserva.id)
-            await repository.alterar_status(reserva.id, StatusReserva.CANCELADA)
+            await cancelar_travada(
+                repository, pagamentos, reserva.id, StatusReserva.PENDENTE
+            )
     return len(vencidas)
 
 

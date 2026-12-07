@@ -17,6 +17,10 @@ def today() -> date:
     return datetime.now(HOTEL_TIMEZONE).date()
 
 
+def format_date(value: date) -> str:
+    return f"{value:%d/%m/%Y}"
+
+
 def valor_total(
     diaria_contratada: Decimal, data_check_in: date, data_check_out: date
 ) -> Decimal:
