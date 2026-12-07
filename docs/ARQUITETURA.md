@@ -25,7 +25,8 @@ Hash de senha, tokens e recuperações são arquivos da identidade, não um paco
 
   ```
   router ─┬─ AuthCookiesService
-          ├─ IdentidadeService ──────── TokensService, SenhaService, UsuariosRepository, TransactionService
+          ├─ IdentidadeService ──────── TokensService, SenhaService, UsuariosRepository,
+          │                             RecuperacoesSenhaRepository, TransactionService
           └─ RecuperacaoSenhaService ── SenhaService, UsuariosRepository, RecuperacoesSenhaRepository,
                                         TransactionService, EmailRecuperacaoSenhaService
   get_sessao_atual ── AuthCookiesService, TokensService   (sem banco)
@@ -62,8 +63,9 @@ O exemplo vigente da composição é o módulo [`health`](../src/aegir_hotel/mod
 ## Autenticação e sessão
 
 - Access token de 5 minutos e refresh de 7 dias, em JWTs sem estado no servidor. Cada renovação emite um novo par, e nenhum token é revogado: o logout só remove os cookies ([ADR 0001](adr/0001-autenticacao-jwt-stateless.md)). A exceção é a redefinição de senha: a renovação recusa o refresh emitido antes dela, comparando o `iat` com `senha_alterada_em` truncada em segundos, e o access token já emitido vale até expirar ([ADR 0018](adr/0018-redefinicao-de-senha-recusa-refresh-anterior.md)).
+- A alteração do nome e a troca de senha emitem uma nova sessão nos cookies: quem alterou continua autenticado e já vê o nome novo. A troca de senha grava em `senha_alterada_em` o mesmo instante do `iat` dos tokens novos, e a senha atual errada responde `403`, porque o `401` quer dizer sessão encerrada ([ADR 0026](adr/0026-alteracoes-da-conta-mantem-a-sessao-de-quem-alterou.md)).
 - Os tokens trafegam só em cookies `HttpOnly`, na mesma origem. O access vale para `Path=/api` e chega às rotas protegidas de qualquer módulo; o refresh fica restrito a `Path=/api/auth`. O logout apaga cada cookie no seu próprio caminho. Não há Bearer nem CORS permissivo ([ADR 0002](adr/0002-autenticacao-exclusiva-por-cookies.md), [ADR 0025](adr/0025-sem-perfil-na-sessao.md)). A exceção é a confirmação do pagamento PIX, sem sessão: o token do link, enviado no corpo de um `POST`, é a credencial ([ADR 0024](adr/0024-pagamento-pix-simulado-em-modulo-proprio.md)).
-- O access token é a **Sessão**: carrega o `Usuario` e é lido sem consultar o banco. Rotas protegidas de qualquer módulo declaram `sessao: SessaoAtual`, de `identidade/dependencies.py` ([ADR 0011](adr/0011-sessao-no-access-token.md)). Não há perfil: todo usuário é cliente, e nenhuma rota responde 403 ([ADR 0025](adr/0025-sem-perfil-na-sessao.md); substitui o [ADR 0021](adr/0021-perfil-na-sessao.md)).
+- O access token é a **Sessão**: carrega o `Usuario` e é lido sem consultar o banco. Rotas protegidas de qualquer módulo declaram `sessao: SessaoAtual`, de `identidade/dependencies.py` ([ADR 0011](adr/0011-sessao-no-access-token.md)). Não há perfil: todo usuário é cliente, e nenhuma rota responde 403 por perfil ([ADR 0025](adr/0025-sem-perfil-na-sessao.md); substitui o [ADR 0021](adr/0021-perfil-na-sessao.md)).
 - Só a renovação consulta o banco. Por isso, dados alterados podem ficar defasados por até 5 minutos, e o payload só leva o que o próprio usuário pode ler ([ADR 0009](adr/0009-usuario-autenticado-no-access-token.md)).
 
 ## E-mail
@@ -88,7 +90,7 @@ Nos repositories, consulte as classes geradas com SQLAlchemy 2 e devolva objetos
 - objeto de domínio com parte que pertence a outro módulo: o repository devolve uma `NamedTuple` tipada com os campos próprios e o ID da referência, e o service completa o objeto com o serviço público do outro módulo, como `StoredReserva` em `reservas/repository.py`;
 - objeto com coleções de filhos: uma query só, com cada coleção agregada e ordenada no PostgreSQL por `jsonb_agg` numa subquery correlacionada, e a linha validada direto para o domínio, como em `catalogo/repository.py`. O `jsonb` não preserva `numeric`, `uuid` nem `timestamptz`: dinheiro e instantes ficam fora das coleções agregadas, e um teste com filhos confere o payload completo, pois as chaves do JSON não são checadas pelo tipo.
 
-Todo `UPDATE` em uma tabela com `atualizado_em` define `atualizado_em = func.now()`; não há trigger para esse campo. A regra não se aplica a tabelas sem essa coluna, como `recuperacoes_senha`.
+Todo `UPDATE` em uma tabela com `atualizado_em` define `atualizado_em = func.now()`; não há trigger para esse campo. A regra não se aplica a tabelas sem essa coluna, como `recuperacoes_senha`. A exceção é a gravação da senha, na troca e na redefinição: `atualizado_em` recebe o instante da aplicação, o mesmo de `senha_alterada_em` ([ADR 0026](adr/0026-alteracoes-da-conta-mantem-a-sessao-de-quem-alterou.md)).
 
 Criar uma reserva ou mudar seu status gera um evento de auditoria por trigger. Para escrever em `reservas`, o caso de uso abre a transação com `TransactionService.begin(ator=...)`; sem o ator, a escrita falha ([ADR 0017](adr/0017-auditoria-de-reserva-por-trigger.md)).
 

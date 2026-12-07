@@ -26,7 +26,7 @@ Acesso de um usuário, comprovado por autenticação e válido por tempo limitad
 _Evitar_: Usuário autenticado.
 
 **Renovação**:
-Emissão de uma nova sessão com os dados atuais do usuário, sem nova autenticação. É recusada quando a senha foi redefinida depois da autenticação que originou a sessão.
+Emissão de uma nova sessão com os dados atuais do usuário, sem nova autenticação. É recusada quando a senha foi redefinida ou trocada depois da autenticação que originou a sessão.
 _Evitar_: Refresh como termo de domínio.
 
 **Recuperação de senha**:
@@ -38,6 +38,16 @@ Etapa final da recuperação de senha, em que a nova senha substitui a anterior.
 
 **Token de recuperação**:
 Comprovante de uso único e prazo limitado, enviado ao e-mail do usuário, que autoriza a redefinição de senha.
+
+**Troca de senha**:
+Substituição da senha por um usuário autenticado, que comprova a senha atual. A sessão de quem trocou continua; as outras sessões não são renovadas.
+_Evitar_: Redefinição de senha, que é a etapa final da recuperação.
+
+**Senha atual**:
+Senha que o usuário tem no momento de uma troca de senha, informada para comprová-la.
+
+**Alteração de nome**:
+Substituição do nome por um usuário autenticado. A sessão de quem alterou já mostra o nome novo; as outras o recebem na próxima renovação.
 
 ## Aparência
 

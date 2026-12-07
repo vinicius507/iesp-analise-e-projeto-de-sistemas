@@ -19,3 +19,8 @@ class TokenRecuperacaoInvalido(DomainError):
 class NaoAutenticado(DomainError):
     def __init__(self) -> None:
         super().__init__("Autenticação inválida.")
+
+
+class SenhaAtualIncorreta(DomainError):
+    def __init__(self) -> None:
+        super().__init__("Senha atual incorreta.")

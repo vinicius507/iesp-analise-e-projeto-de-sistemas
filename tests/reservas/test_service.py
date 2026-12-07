@@ -14,7 +14,10 @@ from aegir_hotel.modules.catalogo.repository import (
     TiposAcomodacaoRepository,
 )
 from aegir_hotel.modules.catalogo.service import CatalogoService
-from aegir_hotel.modules.identidade.repository import UsuariosRepository
+from aegir_hotel.modules.identidade.repository import (
+    RecuperacoesSenhaRepository,
+    UsuariosRepository,
+)
 from aegir_hotel.modules.identidade.senhas import SenhaService
 from aegir_hotel.modules.identidade.service import IdentidadeService
 from aegir_hotel.modules.identidade.tokens import TokensService
@@ -213,10 +216,11 @@ async def test_reservas_service_expirar_pendentes_cancels_expired_reserva(
                 transactions=TransactionService(session),
                 pagamentos=criar_pagamentos_service(session, settings),
                 identidade=IdentidadeService(
-                    UsuariosRepository(session),
-                    SenhaService(),
-                    TokensService(settings),
-                    TransactionService(session),
+                    repository=UsuariosRepository(session),
+                    transactions=TransactionService(session),
+                    senhas=SenhaService(),
+                    tokens=TokensService(settings),
+                    recuperacoes=RecuperacoesSenhaRepository(session),
                 ),
                 emails=EmailConfirmacaoReservaService(
                     EmailService(settings, BackgroundTasks())

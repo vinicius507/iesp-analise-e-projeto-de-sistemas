@@ -75,6 +75,17 @@ SenhaForte = Annotated[
 ]
 
 
+# No composition rule: an account from before the policy still proves its senha.
+SenhaAtual = Annotated[
+    Senha,
+    Field(
+        min_length=1,
+        max_length=SENHA_MAX_LENGTH,
+        description="Senha atual do usuário, de 1 a 128 caracteres.",
+    ),
+]
+
+
 def validate_email(value: object, handler: ValidatorFunctionWrapHandler) -> object:
     """Flag format failures raised by EmailStr validation only."""
     try:
@@ -137,6 +148,30 @@ class RedefinicaoSenha(BaseModel):
                 {
                     "token": "token-recebido-por-e-mail",
                     "senha": "Senha-de-exemplo1",
+                }
+            ]
+        }
+    )
+
+
+class AlteracaoNome(BaseModel):
+    nome: NomeUsuario
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        json_schema_extra={"examples": [{"nome": "Ana Souza"}]}
+    )
+
+
+class TrocaSenha(BaseModel):
+    senha_atual: SenhaAtual
+    senha_nova: SenhaForte
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "senha_atual": "senha-de-exemplo",
+                    "senha_nova": "Senha-de-exemplo1",
                 }
             ]
         }
