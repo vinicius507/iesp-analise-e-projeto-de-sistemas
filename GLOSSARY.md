@@ -44,10 +44,23 @@ Substituição da senha por um usuário autenticado, que comprova a senha atual.
 _Evitar_: Redefinição de senha, que é a etapa final da recuperação.
 
 **Senha atual**:
-Senha que o usuário tem no momento de uma troca de senha, informada para comprová-la.
+Senha que o usuário tem no momento de uma troca de senha ou de uma alteração de e-mail, informada para comprová-la.
 
 **Alteração de nome**:
 Substituição do nome por um usuário autenticado. A sessão de quem alterou já mostra o nome novo; as outras o recebem na próxima renovação.
+
+**Alteração de e-mail**:
+Substituição do e-mail das credenciais por um usuário autenticado. Começa com a solicitação, em que o usuário informa o novo e-mail e comprova a senha atual, e termina com a confirmação de e-mail. Até a confirmação, a alteração de e-mail fica aberta, e o e-mail anterior continua valendo. Toda solicitação invalida as alterações de e-mail abertas do usuário.
+_Evitar_: Mudança de e-mail, Troca de e-mail, Pedido de alteração de e-mail.
+
+**Confirmação de e-mail**:
+Etapa final da alteração de e-mail, em que o novo e-mail substitui o anterior. Não autentica o usuário.
+
+**Token de confirmação de e-mail**:
+Comprovante de uso único e prazo limitado, enviado ao novo e-mail na solicitação, que autoriza a confirmação de e-mail.
+
+**Aviso de alteração de e-mail**:
+Mensagem enviada ao e-mail anterior na solicitação, com o novo e-mail mascarado. Não autoriza nada: orienta quem não fez a solicitação a trocar a senha.
 
 ## Aparência
 

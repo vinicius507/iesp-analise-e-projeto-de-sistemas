@@ -43,6 +43,8 @@ ADR aceito não é editado, exceto pela nota de substituição: mudar uma decis�
 - [ADR 0023 — Imagens da aparência em corpo binário](adr/0023-imagens-da-aparencia-em-corpo-binario.md)
 - [ADR 0024 — Pagamento PIX simulado em módulo próprio](adr/0024-pagamento-pix-simulado-em-modulo-proprio.md)
 - [ADR 0025 — Sem perfil na sessão](adr/0025-sem-perfil-na-sessao.md)
+- [ADR 0026 — Alterações da conta mantêm a sessão de quem alterou](adr/0026-alteracoes-da-conta-mantem-a-sessao-de-quem-alterou.md)
+- [ADR 0027 — Alteração de e-mail confirmada pelo novo endereço](adr/0027-alteracao-de-email-confirmada-pelo-novo-endereco.md)
 
 Requisitos, casos de uso e modelo lógico descrevem o produto planejado; o schema em vigor está nas [migrations](../migrations/versions/). ADRs registram decisões e consequências. Especificações e acompanhamento de tarefas ficam nas [issues](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/issues).
 
