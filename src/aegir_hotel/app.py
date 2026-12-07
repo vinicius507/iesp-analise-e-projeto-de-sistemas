@@ -14,6 +14,7 @@ from aegir_hotel.http.routing import API_PREFIX
 from aegir_hotel.http.validation import register_validation_handler
 from aegir_hotel.modules.aparencia import router as aparencia
 from aegir_hotel.modules.catalogo import router as catalogo
+from aegir_hotel.modules.conta import router as conta
 from aegir_hotel.modules.health import router as health
 from aegir_hotel.modules.identidade import router as identidade
 from aegir_hotel.modules.pagamentos import router as pagamentos
@@ -56,6 +57,7 @@ TAGS = [
     *identidade.TAGS,
     *aparencia.TAGS,
     *preferencias.TAGS,
+    *conta.TAGS,
     *catalogo.TAGS,
     *reservas.TAGS,
     *pagamentos.TAGS,
@@ -120,6 +122,7 @@ def create_app() -> FastAPI:
     app.include_router(identidade.router, prefix=API_PREFIX)
     app.include_router(aparencia.router, prefix=API_PREFIX)
     app.include_router(preferencias.router, prefix=API_PREFIX)
+    app.include_router(conta.router, prefix=API_PREFIX)
     app.include_router(catalogo.router, prefix=API_PREFIX)
     app.include_router(reservas.router, prefix=API_PREFIX)
     app.include_router(pagamentos.router, prefix=API_PREFIX)

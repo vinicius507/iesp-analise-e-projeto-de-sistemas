@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from secrets import token_urlsafe
 from typing import Annotated
 from uuid import UUID
 
@@ -60,6 +61,53 @@ class IdentidadeService:
         """
 
         return await self._repository.buscar_por_id(usuario_id)
+
+    async def exigir_ativo(self, usuario_id: UUID) -> None:
+        """
+        Public lock of the usuário for other modules: no exclusão de conta runs
+        until the caller's transaction ends (ADR 0028). Raise `NaoAutenticado`
+        for a conta excluída.
+
+        Every flow that writes data of the usuário calls it first, so the
+        exclusão and the flow lock the usuário in the same order.
+        """
+
+        if not await self._repository.travar_contra_exclusao(usuario_id):
+            raise NaoAutenticado
+
+    async def gerar_senha_descartada(self) -> str:
+        """The Argon2 of a random secret, which replaces the senha of a conta excluída."""
+
+        return await self._senhas.gerar_hash(Senha(token_urlsafe(32)))
+
+    async def bloquear_para_exclusao(self, credenciais: UsuarioComCredenciais) -> None:
+        """
+        Lock the usuário for the exclusão de conta, in the caller's transaction.
+
+        A senha changed since `conferir_senha` is refused, as in the alteração
+        de e-mail (ADR 0027).
+        """
+
+        usuario_id = credenciais.usuario.id
+        senha_alterada_em = await self._repository.travar_para_exclusao(usuario_id)
+
+        if senha_alterada_em is None:
+            raise NaoAutenticado
+
+        if senha_alterada_em != credenciais.senha_alterada_em:
+            raise SenhaAtualIncorreta
+
+    async def encerrar(self, usuario_id: UUID, senha_descartada: str) -> None:
+        """
+        End the access of the conta, in the caller's transaction (ADR 0028).
+
+        The recuperações and alterações de e-mail are deleted; the row of the
+        usuário stays, marked as excluída, with the nome and the e-mail.
+        """
+
+        await self._repository.encerrar(usuario_id, senha_descartada)
+        await self._recuperacoes.apagar_do_usuario(usuario_id)
+        await self._alteracoes.apagar_do_usuario(usuario_id)
 
     async def cadastrar(self, data: CadastroUsuario) -> Usuario:
         senha_hash = await self._senhas.gerar_hash(data.senha)

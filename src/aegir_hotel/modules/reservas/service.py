@@ -35,6 +35,7 @@ from aegir_hotel.modules.reservas.errors import (
     ReservaNaoCancelavel,
     ReservaNaoEncontrada,
     ReservaNaoPendente,
+    ReservasPagasPorVir,
     TipoAcomodacaoNaoEncontrado,
 )
 from aegir_hotel.modules.reservas.repository import ReservasRepository, StoredReserva
@@ -156,6 +157,9 @@ class ReservasService:
         """
 
         async with self._transactions.begin(ator=cliente_id):
+            # The usuário before the reserva, as in the exclusão de conta: the
+            # audit event of the cancellation also locks the usuário.
+            await self._identidade.exigir_ativo(cliente_id)
             stored = await self._repository.buscar_do_cliente(reserva_id, cliente_id)
 
             if stored is None:
@@ -175,6 +179,36 @@ class ReservasService:
             cancelada = stored._replace(status=StatusReserva.CANCELADA)
             [reserva] = await self._completar([cancelada])
             return reserva
+
+    async def encerrar_por_exclusao(self, cliente_id: UUID) -> list[Reserva]:
+        """
+        Cancel the cliente's pending reservas for the exclusão de conta, in the
+        caller's transaction, and return them (ADR 0028).
+
+        A reserva paga por vir, confirmed with check-in from today on, raises
+        `ReservasPagasPorVir` before anything is cancelled.
+        """
+
+        abertas = await self._repository.travar_para_exclusao(cliente_id)
+
+        pagas = sorted(
+            (r for r in abertas if r.status == StatusReserva.CONFIRMADA),
+            key=lambda r: (r.data_check_in, r.id),
+        )
+        if pagas:
+            prazo = prazo_cancelamento(pagas[0].data_check_in)
+            raise ReservasPagasPorVir(
+                await self._completar(pagas),
+                prazo_encerrado=datetime.now(UTC) > prazo,
+            )
+
+        canceladas: list[StoredReserva] = []
+        for reserva in abertas:
+            await cancelar_travada(
+                self._repository, self._pagamentos, reserva.id, reserva.status
+            )
+            canceladas.append(reserva._replace(status=StatusReserva.CANCELADA))
+        return await self._completar(canceladas)
 
     async def gerar_pix(self, cliente_id: UUID, reserva_id: UUID) -> PagamentoPix:
         """The PIX that pays the cliente's pending reserva."""
@@ -243,6 +277,8 @@ class ReservasService:
         ]
 
     async def _criar(self, cliente_id: UUID, data: SolicitacaoReserva) -> Reserva:
+        # An exclusão de conta waits for this reserva, and then cancels it.
+        await self._identidade.exigir_ativo(cliente_id)
         tipo = await self._catalogo.buscar_tipo(data.codigo)
 
         if tipo is None:

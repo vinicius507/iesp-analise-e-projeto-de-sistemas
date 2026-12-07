@@ -15,6 +15,7 @@ from aegir_hotel.modules.aparencia.errors import (
 from aegir_hotel.modules.aparencia.imagens import reencode
 from aegir_hotel.modules.aparencia.repository import AparenciasRepository
 from aegir_hotel.modules.aparencia.schemas import AlteracaoAparencia
+from aegir_hotel.modules.identidade.service import IdentidadeService
 
 IMAGEM_PRONTA_CONSTRAINT = "fk_imagens_aparencia_imagem_pronta"
 
@@ -31,9 +32,11 @@ class AparenciaService:
         self,
         repository: Annotated[AparenciasRepository, Depends()],
         transactions: Annotated[TransactionService, Depends()],
+        identidade: Annotated[IdentidadeService, Depends()],
     ) -> None:
         self._repository: AparenciasRepository = repository
         self._transactions: TransactionService = transactions
+        self._identidade: IdentidadeService = identidade
 
     async def consultar(self, usuario_id: UUID) -> Aparencia:
         return await self._repository.buscar(usuario_id)
@@ -43,6 +46,7 @@ class AparenciaService:
 
         try:
             async with self._transactions.begin():
+                await self._identidade.exigir_ativo(usuario_id)
                 await self._repository.criar_se_ausente(usuario_id)
                 if "frase" in data.model_fields_set:
                     await self._repository.alterar_frase(usuario_id, data.frase)
@@ -72,9 +76,18 @@ class AparenciaService:
         # Decoding is CPU work: off the event loop.
         reencoded = await run_in_threadpool(reencode, conteudo, tipo)
         async with self._transactions.begin():
+            await self._identidade.exigir_ativo(usuario_id)
             await self._repository.criar_se_ausente(usuario_id)
             await self._repository.guardar_imagem(usuario_id, tipo, conteudo=reencoded)
         return await self._repository.buscar(usuario_id)
+
+    async def apagar_do_usuario(self, usuario_id: UUID) -> None:
+        """
+        Delete the aparência and its imagens, in the caller's transaction, for
+        the exclusão de conta (ADR 0028).
+        """
+
+        await self._repository.apagar(usuario_id)
 
     async def ler_imagem(self, usuario_id: UUID, tipo: TipoImagem) -> bytes:
         conteudo = await self._repository.ler_conteudo(usuario_id, tipo)

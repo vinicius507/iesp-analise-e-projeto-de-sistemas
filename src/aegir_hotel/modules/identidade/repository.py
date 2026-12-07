@@ -2,13 +2,16 @@ from datetime import datetime, timedelta
 from uuid import UUID
 
 from pydantic import EmailStr
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aegir_hotel.core.database import DatabaseSession
 from aegir_hotel.core.tables import AlteracoesEmail, RecuperacoesSenha, Usuarios
 from aegir_hotel.modules.identidade.domain import Usuario, UsuarioComCredenciais
+
+# Every read and write of a usuário skips a conta excluída (ADR 0028).
+NAO_EXCLUIDO = Usuarios.excluido_em.is_(None)
 
 
 class UsuariosRepository:
@@ -25,7 +28,9 @@ class UsuariosRepository:
         stmt = (
             insert(Usuarios)
             .values(nome=nome, email=email, senha_hash=senha_hash)
-            .on_conflict_do_nothing(index_elements=[func.lower(Usuarios.email)])
+            .on_conflict_do_nothing(
+                index_elements=[func.lower(Usuarios.email)], index_where=NAO_EXCLUIDO
+            )
             .returning(Usuarios)
         )
         usuario = (await self._session.scalars(stmt)).one_or_none()
@@ -35,7 +40,7 @@ class UsuariosRepository:
         return Usuario.model_validate(usuario, from_attributes=True)
 
     async def buscar_credenciais(self, email: str) -> UsuarioComCredenciais | None:
-        stmt = select(Usuarios).where(func.lower(Usuarios.email) == email)
+        stmt = select(Usuarios).where(func.lower(Usuarios.email) == email, NAO_EXCLUIDO)
         usuario = (await self._session.scalars(stmt)).one_or_none()
 
         if usuario is None:
@@ -43,7 +48,7 @@ class UsuariosRepository:
         return self._com_credenciais(usuario)
 
     async def buscar_por_email(self, email: str) -> Usuario | None:
-        stmt = select(Usuarios).where(func.lower(Usuarios.email) == email)
+        stmt = select(Usuarios).where(func.lower(Usuarios.email) == email, NAO_EXCLUIDO)
         usuario = (await self._session.scalars(stmt)).one_or_none()
 
         if usuario is None:
@@ -55,7 +60,7 @@ class UsuariosRepository:
 
         stmt = (
             select(Usuarios)
-            .where(func.lower(Usuarios.email) == email)
+            .where(func.lower(Usuarios.email) == email, NAO_EXCLUIDO)
             .with_for_update(key_share=True)
             .execution_options(populate_existing=True)
         )
@@ -66,7 +71,8 @@ class UsuariosRepository:
         return Usuario.model_validate(usuario, from_attributes=True)
 
     async def buscar_por_id(self, usuario_id: UUID) -> Usuario | None:
-        usuario = await self._session.get(Usuarios, usuario_id)
+        stmt = select(Usuarios).where(Usuarios.id == usuario_id, NAO_EXCLUIDO)
+        usuario = (await self._session.scalars(stmt)).one_or_none()
 
         if usuario is None:
             return None
@@ -75,7 +81,8 @@ class UsuariosRepository:
     async def buscar_credenciais_por_id(
         self, usuario_id: UUID
     ) -> UsuarioComCredenciais | None:
-        usuario = await self._session.get(Usuarios, usuario_id)
+        stmt = select(Usuarios).where(Usuarios.id == usuario_id, NAO_EXCLUIDO)
+        usuario = (await self._session.scalars(stmt)).one_or_none()
 
         if usuario is None:
             return None
@@ -92,15 +99,61 @@ class UsuariosRepository:
 
         stmt = (
             select(Usuarios.senha_alterada_em)
-            .where(Usuarios.id == usuario_id)
+            .where(Usuarios.id == usuario_id, NAO_EXCLUIDO)
             .with_for_update(key_share=True)
         )
         return (await self._session.scalars(stmt)).one_or_none()
 
+    async def travar_para_exclusao(self, usuario_id: UUID) -> datetime | None:
+        """
+        Lock the usuário row for the exclusão de conta and return its
+        `senha_alterada_em`.
+
+        `FOR UPDATE` also blocks the foreign keys to the row and the locks of
+        `travar_contra_exclusao`: no flow of the usuário writes meanwhile.
+        """
+
+        stmt = (
+            select(Usuarios.senha_alterada_em)
+            .where(Usuarios.id == usuario_id, NAO_EXCLUIDO)
+            .with_for_update()
+        )
+        return (await self._session.scalars(stmt)).one_or_none()
+
+    async def travar_contra_exclusao(self, usuario_id: UUID) -> bool:
+        """
+        Lock the usuário row against an exclusão de conta; False when excluded.
+
+        `FOR KEY SHARE` conflicts only with the `FOR UPDATE` of the exclusão:
+        other flows of the usuário, such as the troca de senha, do not wait.
+        """
+
+        stmt = (
+            select(Usuarios.id)
+            .where(Usuarios.id == usuario_id, NAO_EXCLUIDO)
+            .with_for_update(read=True, key_share=True)
+        )
+        return (await self._session.scalars(stmt)).one_or_none() is not None
+
+    async def encerrar(self, usuario_id: UUID, senha_hash: str) -> None:
+        """
+        Mark the conta as excluída and replace the senha hash (ADR 0028).
+
+        The nome, the e-mail and `criado_em` stay with the reservas.
+        """
+
+        _ = await self._session.execute(
+            update(Usuarios)
+            .where(Usuarios.id == usuario_id, NAO_EXCLUIDO)
+            .values(
+                senha_hash=senha_hash, excluido_em=func.now(), atualizado_em=func.now()
+            )
+        )
+
     async def alterar_nome(self, usuario_id: UUID, nome: str) -> Usuario | None:
         stmt = (
             update(Usuarios)
-            .where(Usuarios.id == usuario_id)
+            .where(Usuarios.id == usuario_id, NAO_EXCLUIDO)
             .values(nome=nome, atualizado_em=func.now())
             .returning(Usuarios)
         )
@@ -122,7 +175,7 @@ class UsuariosRepository:
 
         stmt = (
             update(Usuarios)
-            .where(Usuarios.id == usuario_id)
+            .where(Usuarios.id == usuario_id, NAO_EXCLUIDO)
             .values(
                 senha_hash=senha_hash,
                 senha_alterada_em=alterada_em,
@@ -136,16 +189,19 @@ class UsuariosRepository:
             return None
         return Usuario.model_validate(usuario, from_attributes=True)
 
-    async def alterar_email(self, usuario_id: UUID, email: str) -> None:
+    async def alterar_email(self, usuario_id: UUID, email: str) -> UUID | None:
         """
-        Store the new e-mail; another account with it raises `IntegrityError`.
+        Store the new e-mail and return the id; None for a conta excluída.
+        Another account with the e-mail raises `IntegrityError`.
         """
 
-        _ = await self._session.execute(
+        stmt = (
             update(Usuarios)
-            .where(Usuarios.id == usuario_id)
+            .where(Usuarios.id == usuario_id, NAO_EXCLUIDO)
             .values(email=email, atualizado_em=func.now())
+            .returning(Usuarios.id)
         )
+        return (await self._session.scalars(stmt)).one_or_none()
 
     def _com_credenciais(self, usuario: Usuarios) -> UsuarioComCredenciais:
         return UsuarioComCredenciais(
@@ -206,6 +262,11 @@ class RecuperacoesSenhaRepository:
             .values(expira_em=func.now())
         )
 
+    async def apagar_do_usuario(self, usuario_id: UUID) -> None:
+        _ = await self._session.execute(
+            delete(RecuperacoesSenha).where(RecuperacoesSenha.usuario_id == usuario_id)
+        )
+
 
 class AlteracoesEmailRepository:
     def __init__(self, session: DatabaseSession) -> None:
@@ -260,4 +321,9 @@ class AlteracoesEmailRepository:
                 AlteracoesEmail.expira_em > func.now(),
             )
             .values(expira_em=func.now())
+        )
+
+    async def apagar_do_usuario(self, usuario_id: UUID) -> None:
+        _ = await self._session.execute(
+            delete(AlteracoesEmail).where(AlteracoesEmail.usuario_id == usuario_id)
         )

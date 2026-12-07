@@ -101,6 +101,7 @@ def test_only_routes_with_senha_atual_declare_403(schema):
     assert declaring == {
         ("/api/auth/change-password", "post"),
         ("/api/auth/change-email", "post"),
+        ("/api/conta/excluir", "post"),
     }
     for path, method in declaring:
         responses = schema["paths"][path][method]["responses"]
