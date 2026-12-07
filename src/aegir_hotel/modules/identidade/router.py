@@ -5,6 +5,7 @@ from fastapi import Depends, Security
 from aegir_hotel.http.dependencies import require_json
 from aegir_hotel.http.errors import handles_exception
 from aegir_hotel.http.routing import APIRouter
+from aegir_hotel.modules.identidade.alteracoes_email import AlteracaoEmailService
 from aegir_hotel.modules.identidade.cookies import (
     REFRESH_COOKIE_SCHEME,
     AuthCookiesService,
@@ -16,6 +17,7 @@ from aegir_hotel.modules.identidade.errors import (
     EmailJaCadastrado,
     NaoAutenticado,
     SenhaAtualIncorreta,
+    TokenConfirmacaoEmailInvalido,
     TokenRecuperacaoInvalido,
 )
 from aegir_hotel.modules.identidade.recuperacoes import RecuperacaoSenhaService
@@ -23,7 +25,9 @@ from aegir_hotel.modules.identidade.schemas import (
     AlteracaoNome,
     AutenticacaoUsuario,
     CadastroUsuario,
+    ConfirmacaoEmail,
     RedefinicaoSenha,
+    SolicitacaoAlteracaoEmail,
     SolicitacaoRecuperacaoSenha,
     TrocaSenha,
 )
@@ -201,6 +205,55 @@ async def change_password(
     tokens = await service.trocar_senha(sessao.usuario.id, data)
 
     cookies.set(tokens)
+
+
+@router.post(
+    "/change-email",
+    summary="Solicitar alteração de e-mail",
+    description=(
+        "Envia ao novo e-mail um link com um token de confirmação de e-mail, de "
+        "uso único e válido por 30 minutos. O e-mail atual recebe um aviso. O "
+        "e-mail só muda na confirmação; até lá, o e-mail atual continua valendo. "
+        "Toda solicitação invalida as alterações de e-mail abertas do usuário. "
+        "Com um e-mail já cadastrado, mesmo o atual, a API responde o mesmo `204` "
+        "e não envia mensagem. A entrega não é garantida. A resposta não tem "
+        "corpo."
+    ),
+    status_code=204,
+    response_description="Solicitação recebida.",
+    dependencies=[Depends(require_json)],
+)
+@handles_exception(SenhaAtualIncorreta, status_code=403)
+@handles_exception(NaoAutenticado, status_code=401)
+async def change_email(
+    data: SolicitacaoAlteracaoEmail,
+    sessao: SessaoAtual,
+    service: Annotated[AlteracaoEmailService, Depends()],
+) -> None:
+    await service.solicitar(sessao.usuario.id, data)
+
+
+@router.post(
+    "/confirm-email",
+    summary="Confirmar e-mail",
+    description=(
+        "Conclui a alteração de e-mail: o novo e-mail do token passa a ser o das "
+        "credenciais. As demais alterações de e-mail abertas do usuário e os links "
+        "de recuperação abertos deixam de valer. A confirmação não autentica o "
+        "usuário e mantém as sessões. Com o novo e-mail em uso por outra conta, a "
+        "API responde `409` e o token continua válido."
+    ),
+    status_code=204,
+    response_description="E-mail confirmado.",
+    dependencies=[Depends(require_json)],
+)
+@handles_exception(TokenConfirmacaoEmailInvalido, status_code=400)
+@handles_exception(EmailJaCadastrado, status_code=409)
+async def confirm_email(
+    data: ConfirmacaoEmail,
+    service: Annotated[AlteracaoEmailService, Depends()],
+) -> None:
+    await service.confirmar(data)
 
 
 @router.post(

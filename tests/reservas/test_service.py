@@ -15,6 +15,7 @@ from aegir_hotel.modules.catalogo.repository import (
 )
 from aegir_hotel.modules.catalogo.service import CatalogoService
 from aegir_hotel.modules.identidade.repository import (
+    AlteracoesEmailRepository,
     RecuperacoesSenhaRepository,
     UsuariosRepository,
 )
@@ -221,6 +222,7 @@ async def test_reservas_service_expirar_pendentes_cancels_expired_reserva(
                     senhas=SenhaService(),
                     tokens=TokensService(settings),
                     recuperacoes=RecuperacoesSenhaRepository(session),
+                    alteracoes=AlteracoesEmailRepository(session),
                 ),
                 emails=EmailConfirmacaoReservaService(
                     EmailService(settings, BackgroundTasks())

@@ -13,6 +13,7 @@ from aegir_hotel.modules.identidade.errors import (
     SenhaAtualIncorreta,
 )
 from aegir_hotel.modules.identidade.repository import (
+    AlteracoesEmailRepository,
     RecuperacoesSenhaRepository,
     UsuariosRepository,
 )
@@ -38,9 +39,11 @@ class IdentidadeService:
         senhas: Annotated[SenhaService, Depends()],
         tokens: Annotated[TokensService, Depends()],
         recuperacoes: Annotated[RecuperacoesSenhaRepository, Depends()],
+        alteracoes: Annotated[AlteracoesEmailRepository, Depends()],
     ) -> None:
         self._repository: UsuariosRepository = repository
         self._recuperacoes: RecuperacoesSenhaRepository = recuperacoes
+        self._alteracoes: AlteracoesEmailRepository = alteracoes
         self._transactions: TransactionService = transactions
         self._senhas: SenhaService = senhas
         self._tokens: TokensService = tokens
@@ -114,6 +117,9 @@ class IdentidadeService:
         The read has its own short transaction: no connection waits on Argon2.
         The new pair and `senha_alterada_em` share one instant, so the refresh
         check of ADR 0018 accepts the new refresh and refuses the older ones.
+        Open alterações de e-mail stop working, as the aviso promises (ADR 0027).
+        The update of the senha locks the usuário first, as in every flow that
+        writes, so it never waits in a cycle with a confirmação de e-mail.
         """
 
         async with self._transactions.begin():
@@ -135,4 +141,5 @@ class IdentidadeService:
                 raise NaoAutenticado
 
             await self._recuperacoes.invalidar_abertas(usuario_id)
+            await self._alteracoes.invalidar_abertas(usuario_id)
         return self._tokens.sign(usuario, now=now)

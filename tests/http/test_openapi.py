@@ -91,16 +91,20 @@ def test_authentication_uses_cookie_security_schemes(app, schema):
     assert "bearer" not in str(schema).lower()
 
 
-def test_only_troca_de_senha_declares_403(schema):
+def test_only_routes_with_senha_atual_declare_403(schema):
     declaring = {
         (path, method)
         for path, method, operation in operations(schema)
         if "403" in operation["responses"]
     }
 
-    assert declaring == {("/api/auth/change-password", "post")}
-    responses = schema["paths"]["/api/auth/change-password"]["post"]["responses"]
-    assert responses["403"]["description"] == "Senha atual incorreta."
+    assert declaring == {
+        ("/api/auth/change-password", "post"),
+        ("/api/auth/change-email", "post"),
+    }
+    for path, method in declaring:
+        responses = schema["paths"][path][method]["responses"]
+        assert responses["403"]["description"] == "Senha atual incorreta."
 
 
 @pytest.mark.parametrize(
@@ -108,11 +112,11 @@ def test_only_troca_de_senha_declares_403(schema):
     [
         ("/api/auth/me", "patch", {"200", "401", "415", "422"}),
         ("/api/auth/change-password", "post", {"204", "401", "403", "415", "422"}),
+        ("/api/auth/change-email", "post", {"204", "401", "403", "415", "422"}),
+        ("/api/auth/confirm-email", "post", {"204", "400", "409", "415", "422"}),
     ],
 )
-def test_alteracao_de_nome_and_troca_de_senha_document_their_responses(
-    schema, path, method, expected
-):
+def test_alteracoes_da_conta_document_their_responses(schema, path, method, expected):
     assert set(schema["paths"][path][method]["responses"]) == expected
 
 

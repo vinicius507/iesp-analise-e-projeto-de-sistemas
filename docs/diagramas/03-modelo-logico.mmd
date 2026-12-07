@@ -22,6 +22,16 @@ erDiagram
             timestamptz? utilizado_em
         }
 
+        alteracoes_email {
+            uuid id PK
+            uuid usuario_id FK
+            varchar novo_email
+            text token_hash UK
+            timestamptz expira_em
+            timestamptz? utilizado_em
+            timestamptz criado_em
+        }
+
         tipos_acomodacao {
             uuid id PK
             varchar nome
@@ -144,6 +154,7 @@ erDiagram
     end
 
     usuarios ||--o{ recuperacoes_senha : solicita
+    usuarios ||--o{ alteracoes_email : solicita
     usuarios ||--o{ reservas : solicita_como_cliente
     tipos_acomodacao ||--o{ amenidades_tipo : oferece
     tipos_acomodacao ||--o{ acomodacoes : descreve
