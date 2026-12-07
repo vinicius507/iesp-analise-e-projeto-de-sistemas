@@ -772,3 +772,202 @@ def test_delivery_failure_keeps_the_response_and_logs_no_personal_data(
     assert "E-mail delivery failed" in caplog.text
     assert cadastro["email"].lower() not in caplog.text.lower()
     assert "redefinir-senha" not in caplog.text
+
+
+SENHA_ATUAL_INCORRETA = {"detail": "Senha atual incorreta."}
+
+
+def registrar_e_autenticar(client, cadastro):
+    usuario = client.post("/api/auth/register", json=cadastro).json()
+    assert client.post("/api/auth/login", json=cadastro).status_code == 204
+    return usuario
+
+
+def trocar_senha(client, senha_atual, senha_nova=NOVA_SENHA):
+    return client.post(
+        "/api/auth/change-password",
+        json={"senha_atual": senha_atual, "senha_nova": senha_nova},
+    )
+
+
+def test_alteracao_de_nome_flow(client, cadastro):
+    usuario = registrar_e_autenticar(client, cadastro)
+    previous_cookies = dict(client.cookies)
+    response = client.patch("/api/auth/me", json={"nome": "  Beatriz Lima  "})
+    assert response.status_code == 200
+    alterado = response.json()
+    assert alterado["nome"] == "Beatriz Lima"
+    assert alterado["id"] == usuario["id"]
+    assert alterado["email"] == usuario["email"]
+    assert alterado["criado_em"] == usuario["criado_em"]
+    assert datetime.fromisoformat(alterado["atualizado_em"]) > datetime.fromisoformat(
+        usuario["atualizado_em"]
+    )
+    assert set_cookie_paths(response) == EXPECTED_COOKIE_PATHS
+    assert all(client.cookies[k] != v for k, v in previous_cookies.items())
+    assert client.get("/api/auth/me").json()["usuario"] == alterado
+
+
+def test_alteracao_de_nome_accepts_the_same_nome(client, cadastro):
+    usuario = registrar_e_autenticar(client, cadastro)
+    response = client.patch("/api/auth/me", json={"nome": usuario["nome"]})
+    assert response.status_code == 200
+    assert response.json()["nome"] == usuario["nome"]
+
+
+def test_alteracao_de_nome_ignores_extra_fields(client, cadastro):
+    usuario = registrar_e_autenticar(client, cadastro)
+    response = client.patch(
+        "/api/auth/me", json={"nome": "Beatriz Lima", "email": "outro@example.com"}
+    )
+    assert response.status_code == 200
+    assert response.json()["email"] == usuario["email"]
+
+
+@pytest.mark.parametrize("nome", ["Ana", "a" * 125])
+def test_alteracao_de_nome_accepts_limits(client, cadastro, nome):
+    registrar_e_autenticar(client, cadastro)
+    assert client.patch("/api/auth/me", json={"nome": nome}).status_code == 200
+
+
+@pytest.mark.parametrize(
+    "body", [{}, {"nome": "ab"}, {"nome": "  "}, {"nome": "a" * 126}]
+)
+def test_alteracao_de_nome_rejects_invalid_nome(client, cadastro, body):
+    registrar_e_autenticar(client, cadastro)
+    assert client.patch("/api/auth/me", json=body).status_code == 422
+
+
+@pytest.mark.parametrize(
+    "method,route,body",
+    [
+        ("PATCH", "/api/auth/me", {"nome": "Beatriz Lima"}),
+        ("POST", "/api/auth/change-password", {"senha_atual": "x", "senha_nova": "y"}),
+    ],
+)
+def test_alteracoes_da_conta_require_sessao_and_json(
+    client, cadastro, method, route, body
+):
+    response = client.request(method, route, json=body)
+    assert response.status_code == 401
+    assert response.json() == {"detail": "Autenticação inválida."}
+    registrar_e_autenticar(client, cadastro)
+    response = client.request(method, route, content=b"nome=Ana")
+    assert response.status_code == 415
+
+
+def test_alteracao_de_nome_of_a_removed_usuario_is_unauthenticated(
+    client, cadastro, execute_sql
+):
+    usuario = registrar_e_autenticar(client, cadastro)
+    execute_sql("DELETE FROM usuarios WHERE id = :id", id=usuario["id"])
+    response = client.patch("/api/auth/me", json={"nome": "Beatriz Lima"})
+    assert response.status_code == 401
+    assert not response.headers.get_list("set-cookie")
+
+
+def test_troca_de_senha_flow(client, cadastro):
+    registrar_e_autenticar(client, cadastro)
+    previous_cookies = dict(client.cookies)
+    response = trocar_senha(client, cadastro["senha"])
+    assert response.status_code == 204
+    assert response.content == b""
+    assert set_cookie_paths(response) == EXPECTED_COOKIE_PATHS
+    assert all(client.cookies[k] != v for k, v in previous_cookies.items())
+    assert client.get("/api/auth/me").status_code == 200
+    assert client.post("/api/auth/refresh").status_code == 204
+    antigas = {"email": cadastro["email"], "senha": cadastro["senha"]}
+    novas = {"email": cadastro["email"], "senha": NOVA_SENHA}
+    assert client.post("/api/auth/login", json=antigas).status_code == 401
+    assert client.post("/api/auth/login", json=novas).status_code == 204
+
+
+def test_troca_de_senha_with_wrong_senha_atual_changes_nothing(client, cadastro):
+    registrar_e_autenticar(client, cadastro)
+    previous_cookies = dict(client.cookies)
+    response = trocar_senha(client, "Senha-errada1")
+    assert response.status_code == 403
+    assert response.json() == SENHA_ATUAL_INCORRETA
+    assert not response.headers.get_list("set-cookie")
+    assert dict(client.cookies) == previous_cookies
+    assert client.post("/api/auth/login", json=cadastro).status_code == 204
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"senha_nova": NOVA_SENHA},
+        {"senha_atual": "", "senha_nova": NOVA_SENHA},
+        {"senha_atual": "a" * 129, "senha_nova": NOVA_SENHA},
+        {"senha_atual": "qualquer"},
+        {"senha_atual": "qualquer", "senha_nova": "abcdefg1"},
+        {"senha_atual": "qualquer", "senha_nova": "Ab1!" * 32 + "x"},
+    ],
+)
+def test_troca_de_senha_rejects_invalid_input(client, cadastro, body):
+    registrar_e_autenticar(client, cadastro)
+    assert client.post("/api/auth/change-password", json=body).status_code == 422
+    assert client.post("/api/auth/login", json=cadastro).status_code == 204
+
+
+def test_troca_de_senha_accepts_senha_atual_before_senha_policy(
+    client, cadastro, execute_sql
+):
+    usuario = registrar_e_autenticar(client, cadastro)
+    senha_fraca = "abcdefgh"
+    execute_sql(
+        "UPDATE usuarios SET senha_hash = :hash WHERE id = :id",
+        hash=PasswordHash.recommended().hash(senha_fraca),
+        id=usuario["id"],
+    )
+    assert trocar_senha(client, senha_fraca).status_code == 204
+
+
+def test_troca_de_senha_refuses_older_refresh_and_keeps_the_new_one(
+    client, cadastro, clock, monkeypatch
+):
+    from aegir_hotel.modules.identidade import service
+
+    registrar_e_autenticar(client, cadastro)
+    refresh_antigo = client.cookies["refresh_token"]
+    clock.instant += timedelta(seconds=2)
+    monkeypatch.setattr(service, "datetime", clock)
+    assert trocar_senha(client, cadastro["senha"]).status_code == 204
+    assert client.post("/api/auth/refresh").status_code == 204
+    client.cookies.clear()
+    client.cookies.update({"refresh_token": refresh_antigo})
+    assert client.post("/api/auth/refresh").status_code == 401
+
+
+def test_troca_de_senha_stores_the_instant_of_the_new_tokens(
+    client, cadastro, execute_sql
+):
+    usuario = registrar_e_autenticar(client, cadastro)
+    assert trocar_senha(client, cadastro["senha"]).status_code == 204
+    claims = jwt.decode(
+        client.cookies["refresh_token"], options={"verify_signature": False}
+    )
+    ((senha_alterada_em, atualizado_em),) = execute_sql(
+        "SELECT senha_alterada_em, atualizado_em FROM usuarios WHERE id = :id",
+        id=usuario["id"],
+    )
+    assert int(senha_alterada_em.timestamp()) == claims["iat"]
+    assert atualizado_em == senha_alterada_em
+
+
+def test_troca_de_senha_invalidates_open_recuperacoes(client, cadastro, emails):
+    registrar_e_autenticar(client, cadastro)
+    token = solicitar_token(client, emails, cadastro["email"])
+    assert trocar_senha(client, cadastro["senha"]).status_code == 204
+    response = redefinir(client, token, senha="Outra-senha-forte1")
+    assert response.status_code == 400
+    assert response.json() == TOKEN_INVALIDO
+
+
+def test_openapi_documents_alteracoes_da_conta(client):
+    paths = client.get("/api/openapi.json").json()["paths"]
+    nome = paths["/api/auth/me"]["patch"]["responses"]
+    senha = paths["/api/auth/change-password"]["post"]["responses"]
+    assert {"200", "401", "422"} <= set(nome)
+    assert {"204", "401", "403", "422"} <= set(senha)
+    assert senha["403"]["description"] == "Senha atual incorreta."

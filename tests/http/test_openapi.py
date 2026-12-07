@@ -91,9 +91,14 @@ def test_authentication_uses_cookie_security_schemes(app, schema):
     assert "bearer" not in str(schema).lower()
 
 
-def test_no_route_declares_403(schema):
-    for path, method, operation in operations(schema):
-        assert "403" not in operation["responses"], (path, method)
+def test_only_troca_de_senha_declares_403(schema):
+    declaring = {
+        (path, method)
+        for path, method, operation in operations(schema)
+        if "403" in operation["responses"]
+    }
+
+    assert declaring == {("/api/auth/change-password", "post")}
 
 
 def test_status_reserva_lists_only_three_status(schema):
