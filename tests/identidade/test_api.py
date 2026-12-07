@@ -812,7 +812,11 @@ def test_alteracao_de_nome_accepts_the_same_nome(client, cadastro):
     usuario = registrar_e_autenticar(client, cadastro)
     response = client.patch("/api/auth/me", json={"nome": usuario["nome"]})
     assert response.status_code == 200
-    assert response.json()["nome"] == usuario["nome"]
+    alterado = response.json()
+    assert alterado["nome"] == usuario["nome"]
+    assert datetime.fromisoformat(alterado["atualizado_em"]) > datetime.fromisoformat(
+        usuario["atualizado_em"]
+    )
 
 
 def test_alteracao_de_nome_ignores_extra_fields(client, cadastro):
@@ -831,11 +835,19 @@ def test_alteracao_de_nome_accepts_limits(client, cadastro, nome):
 
 
 @pytest.mark.parametrize(
-    "body", [{}, {"nome": "ab"}, {"nome": "  "}, {"nome": "a" * 126}]
+    ("body", "error_type"),
+    [
+        ({}, "missing"),
+        ({"nome": "ab"}, "string_too_short"),
+        ({"nome": "  "}, "string_too_short"),
+        ({"nome": "a" * 126}, "string_too_long"),
+    ],
 )
-def test_alteracao_de_nome_rejects_invalid_nome(client, cadastro, body):
+def test_alteracao_de_nome_rejects_invalid_nome(client, cadastro, body, error_type):
     registrar_e_autenticar(client, cadastro)
-    assert client.patch("/api/auth/me", json=body).status_code == 422
+    response = client.patch("/api/auth/me", json=body)
+    assert response.status_code == 422
+    assert [error["type"] for error in response.json()["detail"]] == [error_type]
 
 
 @pytest.mark.parametrize(
@@ -891,6 +903,23 @@ def test_troca_de_senha_with_wrong_senha_atual_changes_nothing(client, cadastro)
     assert not response.headers.get_list("set-cookie")
     assert dict(client.cookies) == previous_cookies
     assert client.post("/api/auth/login", json=cadastro).status_code == 204
+
+
+def test_troca_de_senha_with_wrong_senha_atual_keeps_open_recuperacoes(
+    client, cadastro, emails
+):
+    registrar_e_autenticar(client, cadastro)
+    token = solicitar_token(client, emails, cadastro["email"])
+    assert trocar_senha(client, "Senha-errada1").status_code == 403
+    assert redefinir(client, token).status_code == 204
+
+
+@pytest.mark.parametrize("senha_atual", ["x", "x" * 128])
+def test_troca_de_senha_checks_senha_atual_at_its_limits(client, cadastro, senha_atual):
+    registrar_e_autenticar(client, cadastro)
+    response = trocar_senha(client, senha_atual)
+    assert response.status_code == 403
+    assert response.json() == SENHA_ATUAL_INCORRETA
 
 
 @pytest.mark.parametrize(
@@ -962,12 +991,3 @@ def test_troca_de_senha_invalidates_open_recuperacoes(client, cadastro, emails):
     response = redefinir(client, token, senha="Outra-senha-forte1")
     assert response.status_code == 400
     assert response.json() == TOKEN_INVALIDO
-
-
-def test_openapi_documents_alteracoes_da_conta(client):
-    paths = client.get("/api/openapi.json").json()["paths"]
-    nome = paths["/api/auth/me"]["patch"]["responses"]
-    senha = paths["/api/auth/change-password"]["post"]["responses"]
-    assert {"200", "401", "422"} <= set(nome)
-    assert {"204", "401", "403", "422"} <= set(senha)
-    assert senha["403"]["description"] == "Senha atual incorreta."

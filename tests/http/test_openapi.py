@@ -99,6 +99,21 @@ def test_only_troca_de_senha_declares_403(schema):
     }
 
     assert declaring == {("/api/auth/change-password", "post")}
+    responses = schema["paths"]["/api/auth/change-password"]["post"]["responses"]
+    assert responses["403"]["description"] == "Senha atual incorreta."
+
+
+@pytest.mark.parametrize(
+    ("path", "method", "expected"),
+    [
+        ("/api/auth/me", "patch", {"200", "401", "415", "422"}),
+        ("/api/auth/change-password", "post", {"204", "401", "403", "415", "422"}),
+    ],
+)
+def test_alteracao_de_nome_and_troca_de_senha_document_their_responses(
+    schema, path, method, expected
+):
+    assert set(schema["paths"][path][method]["responses"]) == expected
 
 
 def test_status_reserva_lists_only_three_status(schema):
