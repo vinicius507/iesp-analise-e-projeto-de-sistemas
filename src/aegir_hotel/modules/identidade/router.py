@@ -215,8 +215,9 @@ async def change_password(
         "uso único e válido por 30 minutos. O e-mail atual recebe um aviso. O "
         "e-mail só muda na confirmação; até lá, o e-mail atual continua valendo. "
         "Toda solicitação invalida as alterações de e-mail abertas do usuário. "
-        "Um e-mail já cadastrado, mesmo o atual, recebe a mesma resposta e "
-        "nenhuma mensagem. A entrega não é garantida. A resposta não tem corpo."
+        "Com um e-mail já cadastrado, mesmo o atual, a API responde o mesmo `204` "
+        "e não envia mensagem. A entrega não é garantida. A resposta não tem "
+        "corpo."
     ),
     status_code=204,
     response_description="Solicitação recebida.",
@@ -237,9 +238,10 @@ async def change_email(
     summary="Confirmar e-mail",
     description=(
         "Conclui a alteração de e-mail: o novo e-mail do token passa a ser o das "
-        "credenciais. As demais alterações de e-mail abertas do usuário deixam de "
-        "valer. A confirmação não autentica o usuário e mantém as sessões. Se "
-        "outra conta já usa o novo e-mail, o token continua válido."
+        "credenciais. As demais alterações de e-mail abertas do usuário e os links "
+        "de recuperação abertos deixam de valer. A confirmação não autentica o "
+        "usuário e mantém as sessões. Com o novo e-mail em uso por outra conta, a "
+        "API responde `409` e o token continua válido."
     ),
     status_code=204,
     response_description="E-mail confirmado.",

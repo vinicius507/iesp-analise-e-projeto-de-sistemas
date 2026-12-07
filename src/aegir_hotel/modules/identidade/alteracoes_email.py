@@ -22,6 +22,7 @@ from aegir_hotel.modules.identidade.one_time_tokens import (
 )
 from aegir_hotel.modules.identidade.repository import (
     AlteracoesEmailRepository,
+    RecuperacoesSenhaRepository,
     UsuariosRepository,
 )
 from aegir_hotel.modules.identidade.schemas import (
@@ -84,8 +85,8 @@ class EmailAlteracaoEmailService:
                 f"Olá, {usuario.nome}.\n\n"
                 "Recebemos uma solicitação para alterar o e-mail da sua conta no "
                 f"Aegir Hotel para {mask_email(novo_email)}. O e-mail só muda "
-                "depois da confirmação pelo novo endereço.\n\n"
-                "Se você não fez essa solicitação, troque a sua senha agora: a troca "
+                "depois da confirmação pelo novo e-mail.\n\n"
+                "Se você não pediu a alteração, troque a sua senha agora: a troca "
                 "cancela a alteração. Se não conseguir acessar a conta, use a "
                 "recuperação de senha.\n"
             ),
@@ -96,12 +97,14 @@ class AlteracaoEmailService:
     def __init__(
         self,
         usuarios: Annotated[UsuariosRepository, Depends()],
+        recuperacoes: Annotated[RecuperacoesSenhaRepository, Depends()],
         alteracoes: Annotated[AlteracoesEmailRepository, Depends()],
         transactions: Annotated[TransactionService, Depends()],
         senhas: Annotated[SenhaService, Depends()],
         emails: Annotated[EmailAlteracaoEmailService, Depends()],
     ) -> None:
         self._usuarios: UsuariosRepository = usuarios
+        self._recuperacoes: RecuperacoesSenhaRepository = recuperacoes
         self._alteracoes: AlteracoesEmailRepository = alteracoes
         self._transactions: TransactionService = transactions
         self._senhas: SenhaService = senhas
@@ -114,9 +117,11 @@ class AlteracaoEmailService:
         Open an alteração and send its token to the novo e-mail (ADR 0027).
 
         The senha atual is checked outside the transactions, as in the troca de
-        senha (ADR 0026). Every solicitação invalidates the open alterações. An
-        e-mail in use, even the usuário's own, opens and sends nothing. Both
-        paths change the same state, so nothing tells who has an account.
+        senha (ADR 0026). The second transaction locks the usuário and refuses
+        a senha changed, or a usuário removed, since the check. Every
+        solicitação invalidates the open alterações. An e-mail in use, even the
+        usuário's own, opens and sends nothing. Both paths change the same
+        state, so nothing tells who has an account.
         """
 
         async with self._transactions.begin():
@@ -132,6 +137,11 @@ class AlteracaoEmailService:
         token = gerar_token()
 
         async with self._transactions.begin():
+            senha_alterada_em = await self._usuarios.travar(usuario_id)
+
+            if senha_alterada_em != credenciais.senha_alterada_em:
+                raise SenhaAtualIncorreta
+
             await self._alteracoes.invalidar_abertas(usuario_id)
             in_use = await self._usuarios.buscar_por_email(novo_email) is not None
 
@@ -151,25 +161,31 @@ class AlteracaoEmailService:
         """
         Replace the e-mail with the novo e-mail of the token, in one transaction.
 
-        If another account has the novo e-mail, the rollback keeps the token
-        open. `senha_alterada_em` does not change, so the renewal still works.
+        The usuário is locked before the token, as in every flow that writes. A
+        removed usuário takes its alterações with it, so `consumir` finds none.
+        The open recuperações stop working: their links went to the e-mail
+        atual. If another account has the novo e-mail, the rollback keeps the
+        token open. `senha_alterada_em` does not change, so the renewal still
+        works.
         """
 
         token_hash = gerar_hash_token(data.token.get_secret_value())
 
         try:
             async with self._transactions.begin():
-                alteracao = await self._alteracoes.consumir(token_hash)
+                usuario_id = await self._alteracoes.buscar_usuario_id(token_hash)
 
-                if alteracao is None:
+                if usuario_id is None:
                     raise TokenConfirmacaoEmailInvalido
 
-                usuario_id, novo_email = alteracao
-                usuario = await self._usuarios.alterar_email(usuario_id, novo_email)
+                _ = await self._usuarios.travar(usuario_id)
+                novo_email = await self._alteracoes.consumir(token_hash)
 
-                if usuario is None:
+                if novo_email is None:
                     raise TokenConfirmacaoEmailInvalido
 
+                await self._usuarios.alterar_email(usuario_id, novo_email)
+                await self._recuperacoes.invalidar_abertas(usuario_id)
                 await self._alteracoes.invalidar_abertas(usuario_id)
         except IntegrityError as exc:
             if is_email_conflict(exc):

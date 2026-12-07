@@ -118,6 +118,8 @@ class IdentidadeService:
         The new pair and `senha_alterada_em` share one instant, so the refresh
         check of ADR 0018 accepts the new refresh and refuses the older ones.
         Open alterações de e-mail stop working, as the aviso promises (ADR 0027).
+        The update of the senha locks the usuário first, as in every flow that
+        writes, so it never waits in a cycle with a confirmação de e-mail.
         """
 
         async with self._transactions.begin():

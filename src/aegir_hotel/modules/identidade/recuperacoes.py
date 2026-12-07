@@ -68,10 +68,17 @@ class RecuperacaoSenhaService:
         self._emails: EmailRecuperacaoSenhaService = emails
 
     async def solicitar(self, email: str) -> None:
+        """
+        Open a recuperação and send its token to the e-mail of the account.
+
+        The lock waits for a confirmação de e-mail in progress. If it replaces
+        this e-mail, nothing is opened and the link never reaches that e-mail.
+        """
+
         token = gerar_token()
 
         async with self._transactions.begin():
-            usuario = await self._usuarios.buscar_por_email(email.lower())
+            usuario = await self._usuarios.travar_por_email(email.lower())
 
             if usuario is not None:
                 await self._recuperacoes.criar(
@@ -84,13 +91,25 @@ class RecuperacaoSenhaService:
             self._emails.enviar(usuario, token)
 
     async def redefinir(self, data: RedefinicaoSenha) -> None:
+        """
+        Replace the senha and invalidate the open tokens of the usuário.
+
+        The usuário is locked before the token, as in every flow that writes. A
+        removed usuário takes its recuperações with it, so `consumir` finds none.
+        """
+
         senha_hash = await self._senhas.gerar_hash(data.senha)
         token_hash = gerar_hash_token(data.token.get_secret_value())
 
         async with self._transactions.begin():
-            usuario_id = await self._recuperacoes.consumir(token_hash)
+            usuario_id = await self._recuperacoes.buscar_usuario_id(token_hash)
 
             if usuario_id is None:
+                raise TokenRecuperacaoInvalido
+
+            _ = await self._usuarios.travar(usuario_id)
+
+            if await self._recuperacoes.consumir(token_hash) is None:
                 raise TokenRecuperacaoInvalido
 
             _ = await self._usuarios.alterar_senha(

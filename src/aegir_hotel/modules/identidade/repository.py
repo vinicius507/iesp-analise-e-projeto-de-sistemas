@@ -50,6 +50,21 @@ class UsuariosRepository:
             return None
         return Usuario.model_validate(usuario, from_attributes=True)
 
+    async def travar_por_email(self, email: str) -> Usuario | None:
+        """Lock the row of the usuário with this e-mail, as `travar` does."""
+
+        stmt = (
+            select(Usuarios)
+            .where(func.lower(Usuarios.email) == email)
+            .with_for_update(key_share=True)
+            .execution_options(populate_existing=True)
+        )
+        usuario = (await self._session.scalars(stmt)).one_or_none()
+
+        if usuario is None:
+            return None
+        return Usuario.model_validate(usuario, from_attributes=True)
+
     async def buscar_por_id(self, usuario_id: UUID) -> Usuario | None:
         usuario = await self._session.get(Usuarios, usuario_id)
 
@@ -65,6 +80,22 @@ class UsuariosRepository:
         if usuario is None:
             return None
         return self._com_credenciais(usuario)
+
+    async def travar(self, usuario_id: UUID) -> datetime | None:
+        """
+        Lock the usuário row and return its `senha_alterada_em`.
+
+        Every flow that writes locks this row first, then the recuperações and
+        the alterações de e-mail, so two flows never wait on each other in a
+        cycle. `FOR NO KEY UPDATE` does not block the foreign keys to the row.
+        """
+
+        stmt = (
+            select(Usuarios.senha_alterada_em)
+            .where(Usuarios.id == usuario_id)
+            .with_for_update(key_share=True)
+        )
+        return (await self._session.scalars(stmt)).one_or_none()
 
     async def alterar_nome(self, usuario_id: UUID, nome: str) -> Usuario | None:
         stmt = (
@@ -105,22 +136,16 @@ class UsuariosRepository:
             return None
         return Usuario.model_validate(usuario, from_attributes=True)
 
-    async def alterar_email(self, usuario_id: UUID, email: str) -> Usuario | None:
+    async def alterar_email(self, usuario_id: UUID, email: str) -> None:
         """
         Store the new e-mail; another account with it raises `IntegrityError`.
         """
 
-        stmt = (
+        _ = await self._session.execute(
             update(Usuarios)
             .where(Usuarios.id == usuario_id)
             .values(email=email, atualizado_em=func.now())
-            .returning(Usuarios)
         )
-        usuario = (await self._session.scalars(stmt)).one_or_none()
-
-        if usuario is None:
-            return None
-        return Usuario.model_validate(usuario, from_attributes=True)
 
     def _com_credenciais(self, usuario: Usuarios) -> UsuarioComCredenciais:
         return UsuarioComCredenciais(
@@ -148,6 +173,14 @@ class RecuperacoesSenhaRepository:
                 expira_em=func.now() + validade,
             )
         )
+
+    async def buscar_usuario_id(self, token_hash: str) -> UUID | None:
+        """Read the usuário of the token without a lock, to lock the usuário first."""
+
+        stmt = select(RecuperacoesSenha.usuario_id).where(
+            RecuperacoesSenha.token_hash == token_hash
+        )
+        return (await self._session.scalars(stmt)).one_or_none()
 
     async def consumir(self, token_hash: str) -> UUID | None:
         stmt = (
@@ -195,8 +228,16 @@ class AlteracoesEmailRepository:
             )
         )
 
-    async def consumir(self, token_hash: str) -> tuple[UUID, str] | None:
-        """Mark the open alteração as used; return its usuário and novo e-mail."""
+    async def buscar_usuario_id(self, token_hash: str) -> UUID | None:
+        """Read the usuário of the token without a lock, to lock the usuário first."""
+
+        stmt = select(AlteracoesEmail.usuario_id).where(
+            AlteracoesEmail.token_hash == token_hash
+        )
+        return (await self._session.scalars(stmt)).one_or_none()
+
+    async def consumir(self, token_hash: str) -> str | None:
+        """Mark the open alteração as used; return its novo e-mail."""
 
         stmt = (
             update(AlteracoesEmail)
@@ -206,14 +247,9 @@ class AlteracoesEmailRepository:
                 AlteracoesEmail.expira_em > func.now(),
             )
             .values(utilizado_em=func.now())
-            .returning(AlteracoesEmail.usuario_id, AlteracoesEmail.novo_email)
+            .returning(AlteracoesEmail.novo_email)
         )
-        row = (await self._session.execute(stmt)).one_or_none()
-
-        if row is None:
-            return None
-        usuario_id, novo_email = row
-        return usuario_id, novo_email
+        return (await self._session.scalars(stmt)).one_or_none()
 
     async def invalidar_abertas(self, usuario_id: UUID) -> None:
         _ = await self._session.execute(

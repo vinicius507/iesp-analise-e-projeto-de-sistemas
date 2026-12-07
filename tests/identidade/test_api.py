@@ -10,6 +10,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.exc import DataError, IntegrityError
 
 from aegir_hotel.core.config import Settings
+from aegir_hotel.modules.identidade.senhas import SenhaService
 
 MISSING = object()
 EXPECTED_COOKIE_PATHS = {"access_token": "/api", "refresh_token": "/api/auth"}
@@ -1137,6 +1138,29 @@ def test_solicitacao_with_wrong_senha_atual_changes_nothing(client, cadastro, em
     assert confirmar_email(client, token).status_code == 204
 
 
+def test_solicitacao_refuses_a_senha_changed_during_the_check(
+    client, cadastro, emails, execute_sql
+):
+    usuario = registrar_e_autenticar(client, cadastro)
+
+    class SenhaChangedDuringCheck(SenhaService):
+        async def verificar(self, senha, senha_hash=None):
+            result = await super().verificar(senha, senha_hash)
+            execute_sql(
+                "UPDATE usuarios SET senha_alterada_em = now() WHERE id = :id",
+                id=usuario["id"],
+            )
+            return result
+
+    client.app.dependency_overrides[SenhaService] = SenhaChangedDuringCheck
+    response = alterar_email(client, novo_email(), cadastro["senha"])
+    assert response.status_code == 403
+    assert response.json() == SENHA_ATUAL_INCORRETA
+    assert emails == []
+    [(alteracoes,)] = execute_sql("SELECT count(*) FROM alteracoes_email")
+    assert alteracoes == 0
+
+
 @pytest.mark.parametrize("senha_atual", ["x", "x" * 128])
 def test_solicitacao_checks_senha_atual_at_its_limits(
     client, cadastro, emails, senha_atual
@@ -1194,7 +1218,8 @@ def test_confirmacao_de_email_invalidates_other_open_alteracoes(
 ):
     usuario = registrar_e_autenticar(client, cadastro)
     token = solicitar_confirmacao(client, emails, cadastro, novo_email())
-    # Two solicitações at once can leave two open alterações (ADR 0027).
+    # The lock leaves at most one open alteração; the insert checks the
+    # invalidation anyway.
     other_token = "other-open-token"
     execute_sql(
         "INSERT INTO alteracoes_email (usuario_id, novo_email, token_hash, expira_em)"
@@ -1290,6 +1315,16 @@ def test_redefinicao_de_senha_invalidates_open_alteracoes_de_email(
     response = confirmar_email(client, token)
     assert response.status_code == 400
     assert response.json() == TOKEN_CONFIRMACAO_INVALIDO
+
+
+def test_confirmacao_de_email_invalidates_open_recuperacoes(client, cadastro, emails):
+    registrar_e_autenticar(client, cadastro)
+    recuperacao = solicitar_token(client, emails, cadastro["email"])
+    token = solicitar_confirmacao(client, emails, cadastro, novo_email())
+    assert confirmar_email(client, token).status_code == 204
+    response = redefinir(client, recuperacao)
+    assert response.status_code == 400
+    assert response.json() == TOKEN_INVALIDO
 
 
 def test_solicitacao_delivery_failure_keeps_the_response(
