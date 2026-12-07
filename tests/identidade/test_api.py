@@ -27,7 +27,8 @@ def set_cookie_paths(response):
 
 
 @pytest.mark.parametrize(
-    "route", ["register", "login", "forgot-password", "reset-password"]
+    "route",
+    ["register", "login", "forgot-password", "reset-password", "confirm-email"],
 )
 def test_body_requires_json(client, cadastro, route):
     assert client.post(f"/api/auth/{route}", data=cadastro).status_code == 415
@@ -855,6 +856,11 @@ def test_alteracao_de_nome_rejects_invalid_nome(client, cadastro, body, error_ty
     [
         ("PATCH", "/api/auth/me", {"nome": "Beatriz Lima"}),
         ("POST", "/api/auth/change-password", {"senha_atual": "x", "senha_nova": "y"}),
+        (
+            "POST",
+            "/api/auth/change-email",
+            {"email": "x@example.com", "senha_atual": "x"},
+        ),
     ],
 )
 def test_alteracoes_da_conta_require_sessao_and_json(
@@ -991,3 +997,316 @@ def test_troca_de_senha_invalidates_open_recuperacoes(client, cadastro, emails):
     response = redefinir(client, token, senha="Outra-senha-forte1")
     assert response.status_code == 400
     assert response.json() == TOKEN_INVALIDO
+
+
+TOKEN_CONFIRMACAO_INVALIDO = {
+    "detail": "Token de confirmação de e-mail inválido ou expirado."
+}
+EMAIL_JA_CADASTRADO = {"detail": "E-mail já cadastrado."}
+
+
+def novo_email():
+    return f"Bia-{uuid4()}@Example.com"
+
+
+def alterar_email(client, email, senha_atual):
+    return client.post(
+        "/api/auth/change-email", json={"email": email, "senha_atual": senha_atual}
+    )
+
+
+def solicitar_confirmacao(client, emails, cadastro, email):
+    assert alterar_email(client, email, cadastro["senha"]).status_code == 204
+    sent = next(sent for sent in reversed(emails) if sent.to == email.lower())
+    return sent.confirmation_token
+
+
+def confirmar_email(client, token):
+    return client.post("/api/auth/confirm-email", json={"token": token})
+
+
+def registrar_outro(client, cadastro):
+    other = {**cadastro, "email": f"outro-{uuid4()}@example.com"}
+    return client.post("/api/auth/register", json=other).json()
+
+
+def test_alteracao_de_email_flow(client, cadastro, emails):
+    usuario = registrar_e_autenticar(client, cadastro)
+    email = novo_email()
+    response = alterar_email(client, email, cadastro["senha"])
+    assert response.status_code == 204
+    assert response.content == b""
+    assert not response.headers.get_list("set-cookie")
+    assert [sent.to for sent in emails] == [email.lower(), usuario["email"]]
+    old = {"email": cadastro["email"], "senha": cadastro["senha"]}
+    new = {"email": email, "senha": cadastro["senha"]}
+    assert client.post("/api/auth/login", json=new).status_code == 401
+    assert client.post("/api/auth/login", json=old).status_code == 204
+
+    response = confirmar_email(client, emails[0].confirmation_token)
+    assert response.status_code == 204
+    assert response.content == b""
+    assert not response.headers.get_list("set-cookie")
+    assert client.post("/api/auth/refresh").status_code == 204
+    changed = client.get("/api/auth/me").json()["usuario"]
+    assert changed["id"] == usuario["id"]
+    assert changed["email"] == email.lower()
+    assert datetime.fromisoformat(changed["atualizado_em"]) > datetime.fromisoformat(
+        usuario["atualizado_em"]
+    )
+    client.cookies.clear()
+    assert client.post("/api/auth/login", json=old).status_code == 401
+    assert client.post("/api/auth/login", json=new).status_code == 204
+
+
+def test_solicitacao_sends_token_to_novo_email_and_aviso_to_current(
+    client, cadastro, emails
+):
+    usuario = registrar_e_autenticar(client, cadastro)
+    email = f"bia-{uuid4()}@example.com"
+    assert alterar_email(client, email, cadastro["senha"]).status_code == 204
+    confirmation, notice = emails
+    token = confirmation.confirmation_token
+    assert confirmation.to == email
+    assert "Confirmação de e-mail" in confirmation.subject
+    assert usuario["nome"] in confirmation.body
+    assert f"http://localhost:8000/confirmar-email#token={token}" in confirmation.body
+    assert "30 minutos" in confirmation.body
+    assert "ignore esta mensagem" in confirmation.body
+    assert notice.to == usuario["email"]
+    assert "Alteração de e-mail" in notice.subject
+    assert usuario["nome"] in notice.body
+    assert "b***@example.com" in notice.body
+    assert email not in notice.body
+    assert token not in notice.body
+    assert "troque a sua senha" in notice.body
+
+
+@pytest.mark.parametrize("owner", ["other", "own"])
+def test_solicitacao_to_an_email_in_use_responds_the_same_and_sends_nothing(
+    client, cadastro, emails, execute_sql, owner
+):
+    other = registrar_outro(client, cadastro)
+    registrar_e_autenticar(client, cadastro)
+    in_use = other["email"] if owner == "other" else cadastro["email"]
+    response = alterar_email(client, in_use.upper(), cadastro["senha"])
+    assert response.status_code == 204
+    assert response.content == b""
+    assert emails == []
+    [(alteracoes,)] = execute_sql("SELECT count(*) FROM alteracoes_email")
+    assert alteracoes == 0
+
+
+@pytest.mark.parametrize("owner", ["other", "own"])
+def test_solicitacao_to_an_email_in_use_invalidates_open_alteracoes(
+    client, cadastro, emails, owner
+):
+    # Otherwise the open token would tell whether the e-mail has an account.
+    other = registrar_outro(client, cadastro)
+    registrar_e_autenticar(client, cadastro)
+    token = solicitar_confirmacao(client, emails, cadastro, novo_email())
+    in_use = other["email"] if owner == "other" else cadastro["email"]
+    assert alterar_email(client, in_use, cadastro["senha"]).status_code == 204
+    response = confirmar_email(client, token)
+    assert response.status_code == 400
+    assert response.json() == TOKEN_CONFIRMACAO_INVALIDO
+
+
+@pytest.mark.parametrize("owner", ["other", "own"])
+def test_solicitacao_to_an_email_in_use_with_wrong_senha_atual_is_forbidden(
+    client, cadastro, emails, owner
+):
+    other = registrar_outro(client, cadastro)
+    registrar_e_autenticar(client, cadastro)
+    in_use = other["email"] if owner == "other" else cadastro["email"]
+    response = alterar_email(client, in_use, "Senha-errada1")
+    assert response.status_code == 403
+    assert response.json() == SENHA_ATUAL_INCORRETA
+    assert emails == []
+
+
+def test_solicitacao_with_wrong_senha_atual_changes_nothing(client, cadastro, emails):
+    registrar_e_autenticar(client, cadastro)
+    token = solicitar_confirmacao(client, emails, cadastro, novo_email())
+    sent = len(emails)
+    response = alterar_email(client, novo_email(), "Senha-errada1")
+    assert response.status_code == 403
+    assert response.json() == SENHA_ATUAL_INCORRETA
+    assert not response.headers.get_list("set-cookie")
+    assert len(emails) == sent
+    assert confirmar_email(client, token).status_code == 204
+
+
+@pytest.mark.parametrize("senha_atual", ["x", "x" * 128])
+def test_solicitacao_checks_senha_atual_at_its_limits(
+    client, cadastro, emails, senha_atual
+):
+    registrar_e_autenticar(client, cadastro)
+    response = alterar_email(client, novo_email(), senha_atual)
+    assert response.status_code == 403
+    assert response.json() == SENHA_ATUAL_INCORRETA
+    assert emails == []
+
+
+@pytest.mark.parametrize(
+    ("body", "error_type"),
+    [
+        ({"senha_atual": "qualquer"}, "missing"),
+        ({"email": "not-an-email", "senha_atual": "qualquer"}, "email_invalid"),
+        ({"email": "bia@example.com"}, "missing"),
+        ({"email": "bia@example.com", "senha_atual": ""}, "too_short"),
+        ({"email": "bia@example.com", "senha_atual": "a" * 129}, "too_long"),
+    ],
+)
+def test_solicitacao_rejects_invalid_input(client, cadastro, emails, body, error_type):
+    registrar_e_autenticar(client, cadastro)
+    response = client.post("/api/auth/change-email", json=body)
+    assert response.status_code == 422
+    assert [error["type"] for error in response.json()["detail"]] == [error_type]
+    assert emails == []
+
+
+def test_solicitacao_of_a_removed_usuario_is_unauthenticated(
+    client, cadastro, emails, execute_sql
+):
+    usuario = registrar_e_autenticar(client, cadastro)
+    execute_sql("DELETE FROM usuarios WHERE id = :id", id=usuario["id"])
+    response = alterar_email(client, novo_email(), cadastro["senha"])
+    assert response.status_code == 401
+    assert emails == []
+
+
+def test_solicitacao_invalidates_open_alteracoes(client, cadastro, emails):
+    registrar_e_autenticar(client, cadastro)
+    first = solicitar_confirmacao(client, emails, cadastro, novo_email())
+    email = novo_email()
+    second = solicitar_confirmacao(client, emails, cadastro, email)
+    response = confirmar_email(client, first)
+    assert response.status_code == 400
+    assert response.json() == TOKEN_CONFIRMACAO_INVALIDO
+    assert confirmar_email(client, second).status_code == 204
+    credenciais = {"email": email, "senha": cadastro["senha"]}
+    assert client.post("/api/auth/login", json=credenciais).status_code == 204
+
+
+def test_confirmacao_de_email_invalidates_other_open_alteracoes(
+    client, cadastro, emails, execute_sql
+):
+    usuario = registrar_e_autenticar(client, cadastro)
+    token = solicitar_confirmacao(client, emails, cadastro, novo_email())
+    # Two solicitações at once can leave two open alterações (ADR 0027).
+    other_token = "other-open-token"
+    execute_sql(
+        "INSERT INTO alteracoes_email (usuario_id, novo_email, token_hash, expira_em)"
+        " VALUES (:id, :email, encode(sha256(convert_to(:token, 'UTF8')), 'hex'),"
+        " now() + interval '30 minutes')",
+        id=usuario["id"],
+        email=f"outro-{uuid4()}@example.com",
+        token=other_token,
+    )
+    assert confirmar_email(client, token).status_code == 204
+    response = confirmar_email(client, other_token)
+    assert response.status_code == 400
+    assert response.json() == TOKEN_CONFIRMACAO_INVALIDO
+
+
+def test_confirmacao_de_email_token_lasts_30_minutes(
+    client, cadastro, emails, execute_sql
+):
+    registrar_e_autenticar(client, cadastro)
+    solicitar_confirmacao(client, emails, cadastro, novo_email())
+    [(duration,)] = execute_sql("SELECT expira_em - now() FROM alteracoes_email")
+    assert timedelta(minutes=29) < duration <= timedelta(minutes=30)
+
+
+def test_confirmacao_de_email_token_works_only_once(client, cadastro, emails):
+    registrar_e_autenticar(client, cadastro)
+    token = solicitar_confirmacao(client, emails, cadastro, novo_email())
+    assert confirmar_email(client, token).status_code == 204
+    response = confirmar_email(client, token)
+    assert response.status_code == 400
+    assert response.json() == TOKEN_CONFIRMACAO_INVALIDO
+
+
+def test_confirmacao_de_email_rejects_unknown_token(client):
+    response = confirmar_email(client, "token-desconhecido")
+    assert response.status_code == 400
+    assert response.json() == TOKEN_CONFIRMACAO_INVALIDO
+
+
+def test_confirmacao_de_email_rejects_expired_token(
+    client, cadastro, emails, execute_sql
+):
+    registrar_e_autenticar(client, cadastro)
+    token = solicitar_confirmacao(client, emails, cadastro, novo_email())
+    execute_sql("UPDATE alteracoes_email SET expira_em = now() - interval '1 second'")
+    response = confirmar_email(client, token)
+    assert response.status_code == 400
+    assert response.json() == TOKEN_CONFIRMACAO_INVALIDO
+    assert client.post("/api/auth/login", json=cadastro).status_code == 204
+
+
+def test_confirmacao_de_email_conflict_does_not_consume_the_token(
+    client, cadastro, emails, execute_sql
+):
+    registrar_e_autenticar(client, cadastro)
+    email = novo_email()
+    token = solicitar_confirmacao(client, emails, cadastro, email)
+    other = client.post(
+        "/api/auth/register", json={**cadastro, "email": email.upper()}
+    ).json()
+    response = confirmar_email(client, token)
+    assert response.status_code == 409
+    assert response.json() == EMAIL_JA_CADASTRADO
+    execute_sql("DELETE FROM usuarios WHERE id = :id", id=other["id"])
+    assert confirmar_email(client, token).status_code == 204
+
+
+@pytest.mark.parametrize(
+    ("body", "error_type"), [({}, "missing"), ({"token": 1}, "string_type")]
+)
+def test_confirmacao_de_email_rejects_invalid_input(client, body, error_type):
+    response = client.post("/api/auth/confirm-email", json=body)
+    assert response.status_code == 422
+    assert [error["type"] for error in response.json()["detail"]] == [error_type]
+
+
+def test_troca_de_senha_invalidates_open_alteracoes_de_email(client, cadastro, emails):
+    registrar_e_autenticar(client, cadastro)
+    token = solicitar_confirmacao(client, emails, cadastro, novo_email())
+    assert trocar_senha(client, cadastro["senha"]).status_code == 204
+    response = confirmar_email(client, token)
+    assert response.status_code == 400
+    assert response.json() == TOKEN_CONFIRMACAO_INVALIDO
+
+
+def test_redefinicao_de_senha_invalidates_open_alteracoes_de_email(
+    client, cadastro, emails
+):
+    registrar_e_autenticar(client, cadastro)
+    token = solicitar_confirmacao(client, emails, cadastro, novo_email())
+    recuperacao = solicitar_token(client, emails, cadastro["email"])
+    assert redefinir(client, recuperacao).status_code == 204
+    response = confirmar_email(client, token)
+    assert response.status_code == 400
+    assert response.json() == TOKEN_CONFIRMACAO_INVALIDO
+
+
+def test_solicitacao_delivery_failure_keeps_the_response(
+    make_app, migrated_database, cadastro, caplog
+):
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        closed_port = sock.getsockname()[1]
+    settings = Settings(
+        database_url=migrated_database,
+        smtp_host="127.0.0.1",
+        smtp_port=closed_port,
+        _env_file=None,
+    )
+    with TestClient(make_app(settings), base_url=settings.auth_origin) as client:
+        registrar_e_autenticar(client, cadastro)
+        response = alterar_email(client, novo_email(), cadastro["senha"])
+    assert response.status_code == 204
+    assert "E-mail delivery failed" in caplog.text
+    assert "confirmar-email" not in caplog.text
