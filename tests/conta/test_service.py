@@ -284,6 +284,26 @@ async def test_cancelamento_and_exclusao_both_succeed(
     ]
 
 
+async def test_pix_gerado_during_the_exclusao_is_refused(
+    client, usuario_id, create_tipo, reservar, settings, read_sql, status_reserva
+):
+    create_tipo()
+    reserva = reservar()
+
+    results = await run_concurrently(
+        settings,
+        lambda flows: Pause(flows.usuarios, "travar_para_exclusao"),
+        excluir(usuario_id),
+        lambda flows: flows.reservas.gerar_pix(usuario_id, UUID(reserva["id"])),
+    )
+
+    [error] = failures(results)
+    assert isinstance(results[1], NaoAutenticado)
+    assert error is results[1]
+    assert status_reserva(reserva["id"]) == "CANCELADA"
+    assert read_sql("SELECT count(*) FROM pagamentos_pix") == [(0,)]
+
+
 async def test_expiracao_during_the_exclusao_skips_its_reservas(
     client, usuario_id, create_tipo, reservar, database, settings, eventos_auditoria
 ):

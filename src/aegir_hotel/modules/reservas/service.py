@@ -214,6 +214,8 @@ class ReservasService:
         """The PIX that pays the cliente's pending reserva."""
 
         async with self._transactions.begin(ator=cliente_id):
+            # The usuário before the reserva, as in `cancelar` (ADR 0028).
+            await self._identidade.exigir_ativo(cliente_id)
             stored = await self._repository.buscar_do_cliente(reserva_id, cliente_id)
 
             if stored is None:
