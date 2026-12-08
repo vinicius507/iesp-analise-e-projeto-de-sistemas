@@ -4,7 +4,7 @@ from decimal import Decimal
 from typing import NamedTuple
 from uuid import UUID
 
-from sqlalchemy import Row, func, insert, select, update
+from sqlalchemy import Row, and_, func, insert, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aegir_hotel.core.database import DatabaseSession
@@ -227,6 +227,34 @@ class ReservasRepository:
 
         row = (await self._session.execute(stmt)).one_or_none()
         return None if row is None else to_stored(row)
+
+    async def travar_para_exclusao(self, cliente_id: UUID) -> list[StoredReserva]:
+        """
+        The cliente's pending reservas and the confirmed ones from today on,
+        locked in id order until the end of the transaction.
+
+        A reserva confirmed while the lock waits is read again, with the new
+        status, so the exclusão de conta sees it.
+        """
+
+        stmt = (
+            select_stored()
+            .where(
+                Reservas.cliente_id == cliente_id,
+                or_(
+                    Reservas.status == StatusReserva.PENDENTE,
+                    and_(
+                        Reservas.status == StatusReserva.CONFIRMADA,
+                        Reservas.data_check_in >= today(),
+                    ),
+                ),
+            )
+            .order_by(Reservas.id)
+            .with_for_update()
+        )
+
+        rows = await self._session.execute(stmt)
+        return [to_stored(row) for row in rows]
 
     async def alterar_status(self, reserva_id: UUID, status: StatusReserva) -> None:
         stmt = (

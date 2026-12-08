@@ -28,7 +28,7 @@ ADR aceito não é editado, exceto pela nota de substituição: mudar uma decis�
 - [ADR 0006 — Fronteiras de domínio, segurança e HTTP](adr/0006-fronteiras-de-dominio-seguranca-e-http.md) (substituído em parte pelos 0008, 0009, 0012 e 0013)
 - [ADR 0007 — Idioma do código](adr/0007-idioma-do-codigo.md) (substituído em parte pelo 0015)
 - [ADR 0008 — Mecanismos de autenticação na identidade](adr/0008-mecanismos-de-autenticacao-na-identidade.md) (substituído em parte pelo 0013)
-- [ADR 0009 — Usuário autenticado no access token](adr/0009-usuario-autenticado-no-access-token.md) (substituído em parte pelo 0011)
+- [ADR 0009 — Usuário autenticado no access token](adr/0009-usuario-autenticado-no-access-token.md) (substituído em parte pelo 0011, restringido em parte pelo 0028)
 - [ADR 0010 — Objetos de domínio como saída HTTP](adr/0010-objetos-de-dominio-como-saida-http.md)
 - [ADR 0011 — Sessão no access token](adr/0011-sessao-no-access-token.md)
 - [ADR 0012 — Tratamento de exceções declarado nos adaptadores](adr/0012-tratamento-de-excecoes-declarado-nos-adaptadores.md)
@@ -43,6 +43,9 @@ ADR aceito não é editado, exceto pela nota de substituição: mudar uma decis�
 - [ADR 0023 — Imagens da aparência em corpo binário](adr/0023-imagens-da-aparencia-em-corpo-binario.md)
 - [ADR 0024 — Pagamento PIX simulado em módulo próprio](adr/0024-pagamento-pix-simulado-em-modulo-proprio.md)
 - [ADR 0025 — Sem perfil na sessão](adr/0025-sem-perfil-na-sessao.md)
+- [ADR 0026 — Alterações da conta mantêm a sessão de quem alterou](adr/0026-alteracoes-da-conta-mantem-a-sessao-de-quem-alterou.md)
+- [ADR 0027 — Alteração de e-mail confirmada pelo novo e-mail](adr/0027-alteracao-de-email-confirmada-pelo-novo-email.md)
+- [ADR 0028 — Exclusão de conta encerra o acesso e mantém a identidade do hóspede](adr/0028-exclusao-de-conta-encerra-o-acesso-e-mantem-a-identidade.md)
 
 Requisitos, casos de uso e modelo lógico descrevem o produto planejado; o schema em vigor está nas [migrations](../migrations/versions/). ADRs registram decisões e consequências. Especificações e acompanhamento de tarefas ficam nas [issues](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas/issues).
 

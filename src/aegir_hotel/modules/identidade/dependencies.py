@@ -2,6 +2,7 @@ from typing import Annotated
 
 from fastapi import Depends, Security
 
+from aegir_hotel.core.transactions import TransactionService
 from aegir_hotel.http.errors import handles_exception
 from aegir_hotel.modules.identidade.cookies import (
     ACCESS_COOKIE_SCHEME,
@@ -9,6 +10,7 @@ from aegir_hotel.modules.identidade.cookies import (
 )
 from aegir_hotel.modules.identidade.domain import Sessao
 from aegir_hotel.modules.identidade.errors import NaoAutenticado
+from aegir_hotel.modules.identidade.service import IdentidadeService
 from aegir_hotel.modules.identidade.tokens import InvalidTokenError, TokensService
 
 
@@ -29,3 +31,24 @@ def get_sessao_atual(
 
 
 SessaoAtual = Annotated[Sessao, Depends(get_sessao_atual)]
+
+
+@handles_exception(NaoAutenticado, status_code=401)
+async def get_sessao_ativa(
+    sessao: SessaoAtual,
+    identidade: Annotated[IdentidadeService, Depends()],
+    transactions: Annotated[TransactionService, Depends()],
+) -> Sessao:
+    """
+    The session of a conta not excluída, checked in the database (ADR 0028).
+
+    The access token of a conta excluída is valid for up to 5 minutes: routes
+    that write declare this dependency instead of `SessaoAtual`.
+    """
+
+    async with transactions.begin():
+        await identidade.exigir_ativo(sessao.usuario.id)
+    return sessao
+
+
+SessaoAtiva = Annotated[Sessao, Depends(get_sessao_ativa)]

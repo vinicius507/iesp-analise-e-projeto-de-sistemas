@@ -75,6 +75,17 @@ SenhaForte = Annotated[
 ]
 
 
+# No composition rule: an account from before the policy still proves its senha.
+SenhaAtual = Annotated[
+    Senha,
+    Field(
+        min_length=1,
+        max_length=SENHA_MAX_LENGTH,
+        description="Senha atual do usuário, de 1 a 128 caracteres.",
+    ),
+]
+
+
 def validate_email(value: object, handler: ValidatorFunctionWrapHandler) -> object:
     """Flag format failures raised by EmailStr validation only."""
     try:
@@ -140,4 +151,51 @@ class RedefinicaoSenha(BaseModel):
                 }
             ]
         }
+    )
+
+
+class AlteracaoNome(BaseModel):
+    nome: NomeUsuario
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        json_schema_extra={"examples": [{"nome": "Ana Souza"}]}
+    )
+
+
+class TrocaSenha(BaseModel):
+    senha_atual: SenhaAtual
+    senha_nova: SenhaForte
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "senha_atual": "senha-de-exemplo",
+                    "senha_nova": "Senha-de-exemplo1",
+                }
+            ]
+        }
+    )
+
+
+class SolicitacaoAlteracaoEmail(BaseModel):
+    email: EmailInput = Field(description="Novo e-mail das credenciais.")
+    senha_atual: SenhaAtual
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {"email": "ana.souza@example.com", "senha_atual": "senha-de-exemplo"}
+            ]
+        }
+    )
+
+
+class ConfirmacaoEmail(BaseModel):
+    token: SecretStr = Field(
+        description="Token de confirmação de e-mail recebido no novo e-mail."
+    )
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        json_schema_extra={"examples": [{"token": "token-recebido-por-e-mail"}]}
     )

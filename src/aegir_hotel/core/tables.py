@@ -71,6 +71,7 @@ class Usuarios(Base):
     atualizado_em: Mapped[datetime.datetime] = mapped_column(
         DateTime(True), nullable=False, server_default=text("now()")
     )
+    excluido_em: Mapped[datetime.datetime | None] = mapped_column(DateTime(True))
 
 
 class Acomodacoes(Base):
@@ -87,6 +88,22 @@ class Acomodacoes(Base):
     atualizado_em: Mapped[datetime.datetime] = mapped_column(
         DateTime(True), nullable=False, server_default=text("now()")
     )
+
+
+class AlteracoesEmail(Base):
+    __tablename__ = "alteracoes_email"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, primary_key=True, server_default=text("uuidv7()")
+    )
+    usuario_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
+    novo_email: Mapped[str] = mapped_column(String, nullable=False)
+    token_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    expira_em: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False)
+    criado_em: Mapped[datetime.datetime] = mapped_column(
+        DateTime(True), nullable=False, server_default=text("now()")
+    )
+    utilizado_em: Mapped[datetime.datetime | None] = mapped_column(DateTime(True))
 
 
 class AmenidadesTipo(Base):

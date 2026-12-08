@@ -19,6 +19,10 @@ class Email(NamedTuple):
     def token(self):
         return re.search(r"/redefinir-senha#token=(\S+)", self.body).group(1)
 
+    @property
+    def confirmation_token(self):
+        return re.search(r"/confirmar-email#token=(\S+)", self.body).group(1)
+
 
 @pytest.fixture
 def emails(client):

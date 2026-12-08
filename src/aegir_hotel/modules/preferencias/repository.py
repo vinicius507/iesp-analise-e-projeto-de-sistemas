@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -35,5 +35,12 @@ class PreferenciasRepository:
             stmt.on_conflict_do_update(
                 index_elements=[tables.Preferencias.usuario_id],
                 set_={**valores, "atualizado_em": func.now()},
+            )
+        )
+
+    async def apagar(self, usuario_id: UUID) -> None:
+        _ = await self._session.execute(
+            delete(tables.Preferencias).where(
+                tables.Preferencias.usuario_id == usuario_id
             )
         )

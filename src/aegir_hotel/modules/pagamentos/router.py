@@ -6,7 +6,7 @@ from fastapi import Depends, Path
 from aegir_hotel.http.dependencies import require_json
 from aegir_hotel.http.errors import handles_exception
 from aegir_hotel.http.routing import APIRouter
-from aegir_hotel.modules.identidade.dependencies import SessaoAtual
+from aegir_hotel.modules.identidade.dependencies import SessaoAtiva
 from aegir_hotel.modules.pagamentos.domain import PagamentoPix
 from aegir_hotel.modules.pagamentos.errors import (
     PagamentoPixExpirado,
@@ -59,7 +59,7 @@ router = APIRouter(tags=[tag["name"] for tag in TAGS])
 @handles_exception(ReservaNaoPendente, status_code=409)
 async def gerar_pagamento_pix(
     reserva_id: Annotated[UUID, Path(description="Identificador da reserva.")],
-    sessao: SessaoAtual,
+    sessao: SessaoAtiva,
     service: Annotated[ReservasService, Depends()],
 ) -> PagamentoPix:
     return await service.gerar_pix(sessao.usuario.id, reserva_id)

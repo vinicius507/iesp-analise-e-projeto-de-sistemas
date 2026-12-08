@@ -24,7 +24,7 @@ from aegir_hotel.modules.aparencia.errors import (
 from aegir_hotel.modules.aparencia.imagens import FORMATS
 from aegir_hotel.modules.aparencia.schemas import AlteracaoAparencia
 from aegir_hotel.modules.aparencia.service import AparenciaService
-from aegir_hotel.modules.identidade.dependencies import SessaoAtual
+from aegir_hotel.modules.identidade.dependencies import SessaoAtiva, SessaoAtual
 
 
 class UnsupportedImageTypeError(Exception):
@@ -150,7 +150,7 @@ async def consultar_aparencia(
 @handles_exception(ImagemProntaNaoEncontrada, status_code=404)
 async def alterar_aparencia(
     data: AlteracaoAparencia,
-    sessao: SessaoAtual,
+    sessao: SessaoAtiva,
     service: Annotated[AparenciaService, Depends()],
 ) -> Aparencia:
     return await service.alterar(sessao.usuario.id, data)
@@ -167,7 +167,7 @@ async def alterar_aparencia(
 @handles_image_upload
 async def enviar_avatar(
     request: Request,
-    sessao: SessaoAtual,
+    sessao: SessaoAtiva,
     service: Annotated[AparenciaService, Depends()],
 ) -> Aparencia:
     conteudo = await read_image_body(request, TipoImagem.AVATAR)
@@ -202,7 +202,7 @@ async def ler_avatar(
 @handles_image_upload
 async def enviar_capa(
     request: Request,
-    sessao: SessaoAtual,
+    sessao: SessaoAtiva,
     service: Annotated[AparenciaService, Depends()],
 ) -> Aparencia:
     conteudo = await read_image_body(request, TipoImagem.CAPA)

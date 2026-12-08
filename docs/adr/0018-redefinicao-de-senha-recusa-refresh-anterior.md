@@ -9,7 +9,7 @@ Trocar a senha precisa tirar o acesso de quem copiou uma sessão: pelo [ADR 0001
 - Todos os dispositivos do usuário precisam se autenticar de novo depois da redefinição, não só o da cópia. Sem estado de sessões, não há como distingui-los.
 - O `iat` tem precisão de segundos, então a comparação usa `senha_alterada_em` truncada em segundos: um refresh emitido no mesmo segundo da troca é aceito. Sem o truncamento, quem se autentica logo depois de redefinir poderia ter a renovação recusada. O custo é que um refresh copiado e emitido nesse mesmo segundo sobrevive à troca.
 - O `iat` vem do relógio da aplicação e `senha_alterada_em`, do relógio do banco. Assumimos relógios próximos; uma diferença grande recusaria sessões novas ou aceitaria refresh antigos.
-- Só a redefinição altera `senha_alterada_em`. Uma futura troca de senha com sessão ativa precisa decidir se mantém a sessão atual, pois o refresh dela também seria recusado.
+- A redefinição e a troca de senha com sessão ativa alteram `senha_alterada_em`, e as duas invalidam os links de recuperação abertos. A troca mantém a sessão de quem trocou: ela emite tokens novos com o mesmo instante gravado em `senha_alterada_em` ([ADR 0026](0026-alteracoes-da-conta-mantem-a-sessao-de-quem-alterou.md)).
 - O logout continua sem revogar tokens: o restante do ADR 0001 permanece em vigor.
 
 ## Alternativas descartadas

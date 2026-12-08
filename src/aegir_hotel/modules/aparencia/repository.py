@@ -104,6 +104,13 @@ class AparenciasRepository:
             )
         )
 
+    async def apagar(self, usuario_id: UUID) -> None:
+        """Delete the aparência row; its imagens go with it (`ON DELETE CASCADE`)."""
+
+        _ = await self._session.execute(
+            delete(Aparencias).where(Aparencias.usuario_id == usuario_id)
+        )
+
     async def ler_conteudo(self, usuario_id: UUID, tipo: TipoImagem) -> bytes | None:
         """The bytes of the imagem enviada of the tipo; None without one."""
 

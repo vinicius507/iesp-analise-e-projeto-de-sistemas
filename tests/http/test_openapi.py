@@ -91,9 +91,34 @@ def test_authentication_uses_cookie_security_schemes(app, schema):
     assert "bearer" not in str(schema).lower()
 
 
-def test_no_route_declares_403(schema):
-    for path, method, operation in operations(schema):
-        assert "403" not in operation["responses"], (path, method)
+def test_only_routes_with_senha_atual_declare_403(schema):
+    declaring = {
+        (path, method)
+        for path, method, operation in operations(schema)
+        if "403" in operation["responses"]
+    }
+
+    assert declaring == {
+        ("/api/auth/change-password", "post"),
+        ("/api/auth/change-email", "post"),
+        ("/api/conta/excluir", "post"),
+    }
+    for path, method in declaring:
+        responses = schema["paths"][path][method]["responses"]
+        assert responses["403"]["description"] == "Senha atual incorreta."
+
+
+@pytest.mark.parametrize(
+    ("path", "method", "expected"),
+    [
+        ("/api/auth/me", "patch", {"200", "401", "415", "422"}),
+        ("/api/auth/change-password", "post", {"204", "401", "403", "415", "422"}),
+        ("/api/auth/change-email", "post", {"204", "401", "403", "415", "422"}),
+        ("/api/auth/confirm-email", "post", {"204", "400", "409", "415", "422"}),
+    ],
+)
+def test_alteracoes_da_conta_document_their_responses(schema, path, method, expected):
+    assert set(schema["paths"][path][method]["responses"]) == expected
 
 
 def test_status_reserva_lists_only_three_status(schema):

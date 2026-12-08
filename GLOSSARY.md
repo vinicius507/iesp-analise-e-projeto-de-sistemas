@@ -26,7 +26,7 @@ Acesso de um usuário, comprovado por autenticação e válido por tempo limitad
 _Evitar_: Usuário autenticado.
 
 **Renovação**:
-Emissão de uma nova sessão com os dados atuais do usuário, sem nova autenticação. É recusada quando a senha foi redefinida depois da autenticação que originou a sessão.
+Emissão de uma nova sessão com os dados atuais do usuário, sem nova autenticação. É recusada quando a senha foi redefinida ou trocada depois da autenticação que originou a sessão.
 _Evitar_: Refresh como termo de domínio.
 
 **Recuperação de senha**:
@@ -38,6 +38,52 @@ Etapa final da recuperação de senha, em que a nova senha substitui a anterior.
 
 **Token de recuperação**:
 Comprovante de uso único e prazo limitado, enviado ao e-mail do usuário, que autoriza a redefinição de senha.
+
+**Troca de senha**:
+Substituição da senha por um usuário autenticado, que comprova a senha atual. A sessão de quem trocou continua; as outras sessões não são renovadas.
+_Evitar_: Redefinição de senha, que é a etapa final da recuperação.
+
+**Senha atual**:
+Senha que o usuário tem no momento de uma troca de senha, de uma alteração de e-mail ou de uma exclusão de conta, informada para comprová-la.
+
+**Alteração de nome**:
+Substituição do nome por um usuário autenticado. A sessão de quem alterou já mostra o nome novo; as outras o recebem na próxima renovação.
+
+**Alteração de e-mail**:
+Substituição do e-mail das credenciais por um usuário autenticado. Começa com a solicitação e termina com a confirmação de e-mail. A solicitação é a etapa inicial, em que o usuário informa o novo e-mail e comprova a senha atual. Aberta é a alteração de e-mail ainda não confirmada; enquanto ela está aberta, o e-mail atual continua valendo. Toda solicitação invalida as alterações de e-mail abertas do usuário.
+_Evitar_: Mudança de e-mail, Troca de e-mail, Pedido de alteração de e-mail, Alteração de e-mail pendente.
+
+**E-mail atual**:
+E-mail que o usuário tem nas credenciais no momento de uma alteração de e-mail. Continua valendo até a confirmação de e-mail.
+_Evitar_: E-mail anterior.
+
+**Confirmação de e-mail**:
+Etapa final da alteração de e-mail, em que o novo e-mail substitui o e-mail atual. Não autentica o usuário.
+
+**Token de confirmação de e-mail**:
+Comprovante de uso único e prazo limitado, enviado ao novo e-mail na solicitação, que autoriza a confirmação de e-mail.
+
+**Aviso de alteração de e-mail**:
+Mensagem enviada ao e-mail atual na solicitação, com o novo e-mail mascarado. Não autoriza nada: orienta quem não fez a solicitação a trocar a senha.
+
+**Conta**:
+Cadastro de um usuário no site, com as credenciais, a aparência e as preferências. O histórico de reservas é do hotel, não da conta.
+
+**Exclusão de conta**:
+Exclusão, pelo próprio usuário autenticado, da sua conta. Ele comprova a senha atual. Substitui a senha pela senha descartada, apaga a aparência e as preferências e cancela as reservas pendentes. O hotel mantém o nome, o e-mail e o histórico.
+_Evitar_: Anonimização, Exclusão de usuário.
+
+**Conta excluída**:
+Conta que passou pela exclusão de conta. Não autentica nem renova a sessão. O mesmo e-mail pode fazer um novo cadastro, que cria outro usuário.
+
+**Ativo**:
+Usuário cuja conta não é uma conta excluída. Só a sessão de um usuário ativo escreve dados.
+
+**Senha descartada**:
+Senha que ninguém conhece, o Argon2 de um segredo aleatório, que substitui a senha na exclusão de conta.
+
+**Despedida**:
+Mensagem enviada ao e-mail da conta depois da exclusão de conta, com as reservas pendentes canceladas. Não autoriza nada.
 
 ## Aparência
 
@@ -101,6 +147,9 @@ Hora a partir da qual o cliente ocupa a acomodação: 15h da data de check-in, n
 
 **Horário de check-out**:
 Hora limite para o cliente deixar a acomodação: 12h da data de check-out, no fuso `Europe/Athens`.
+
+**Reserva paga por vir**:
+Reserva confirmada com data de check-in de hoje em diante, no fuso `Europe/Athens`. Bloqueia a exclusão de conta. A reserva com check-in passado e check-out futuro não é paga por vir.
 
 **Prazo de cancelamento**:
 Limite até o qual o cliente cancela uma reserva confirmada: 72 horas antes do **Horário de check-in**. Depois dele, ninguém cancela a reserva.

@@ -34,8 +34,9 @@ class TokensService:
     def __init__(self, settings: AppSettings) -> None:
         self._secret: str = settings.jwt_secret.get_secret_value()
 
-    def sign(self, user: Usuario) -> AuthTokens:
-        now = datetime.now(UTC)
+    def sign(self, user: Usuario, now: datetime | None = None) -> AuthTokens:
+        """Sign a new pair; `now` lets the caller share one instant with the database."""
+        now = now if now is not None else datetime.now(UTC)
 
         return AuthTokens(
             access=self._sign(

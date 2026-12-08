@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import datetime
 from decimal import Decimal
 from typing import Annotated
 
@@ -9,13 +9,10 @@ from aegir_hotel.modules.identidade.domain import Usuario
 from aegir_hotel.modules.reservas.domain import (
     HOTEL_TIMEZONE,
     Reserva,
+    format_date,
     horario_check_in,
     prazo_cancelamento,
 )
-
-
-def format_date(value: date) -> str:
-    return f"{value:%d/%m/%Y}"
 
 
 def format_instant(value: datetime) -> str:
