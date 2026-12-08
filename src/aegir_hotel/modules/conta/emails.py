@@ -17,8 +17,8 @@ class EmailExclusaoContaService:
 
         body = (
             f"Olá, {usuario.nome}.\n\n"
-            "A sua conta no Aegir Hotel foi excluída. Este e-mail e a senha não "
-            "entram mais no site.\n\n"
+            "A sua conta no Aegir Hotel foi excluída. Não é mais possível entrar "
+            "no site com este e-mail e esta senha.\n\n"
         )
         if canceladas:
             stays = "".join(
@@ -27,7 +27,7 @@ class EmailExclusaoContaService:
             )
             body += f"As reservas pendentes a seguir foram canceladas:\n{stays}\n"
         body += (
-            "O hotel guarda o nome, o e-mail e o histórico das reservas. Para "
+            "O hotel mantém o nome, o e-mail e o histórico das reservas. Para "
             "voltar a reservar, faça um novo cadastro.\n"
         )
 

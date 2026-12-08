@@ -444,6 +444,13 @@ def test_despedida_without_pending_reservas_has_no_list(client, cliente, emails)
     [despedida] = despedidas(emails)
     assert "canceladas" not in despedida.body
     assert "- " not in despedida.body
+    assert (
+        "Não é mais possível entrar no site com este e-mail e esta senha."
+        in despedida.body
+    )
+    assert "O hotel mantém o nome, o e-mail e o histórico das reservas." in (
+        despedida.body
+    )
 
 
 def test_despedida_goes_to_the_email_and_nome_read_under_the_lock(
