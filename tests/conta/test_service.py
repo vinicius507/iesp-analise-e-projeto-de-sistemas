@@ -117,6 +117,7 @@ async def wait_for_lock(engine: AsyncEngine, task: asyncio.Task) -> None:
             if await connection.scalar(text(WAITING_ON_LOCK)):
                 return
         assert asyncio.get_running_loop().time() < deadline, "No flow waited on a lock."
+    raise AssertionError("The flow ended without waiting on a lock.")
 
 
 async def run_concurrently(
