@@ -356,8 +356,7 @@ def test_paid_reserva_after_its_prazo_de_cancelamento_returns_409(
     assert response.status_code == 409
     assert response.json() == {
         "detail": (
-            f"Você tem 1 reserva paga por vir: {estadia(reserva)}. "
-            f"{PRAZO_ENCERRADO}"
+            f"Você tem 1 reserva paga por vir: {estadia(reserva)}. {PRAZO_ENCERRADO}"
         )
     }
 

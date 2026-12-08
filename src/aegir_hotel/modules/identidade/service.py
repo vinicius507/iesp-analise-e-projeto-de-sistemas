@@ -80,9 +80,7 @@ class IdentidadeService:
 
         return await self._senhas.gerar_hash(Senha(token_urlsafe(32)))
 
-    async def bloquear_para_exclusao(
-        self, credenciais: UsuarioComCredenciais
-    ) -> Usuario:
+    async def travar_para_exclusao(self, credenciais: UsuarioComCredenciais) -> Usuario:
         """
         Lock the usuário for the exclusão de conta, in the caller's transaction,
         and return it as read under the lock.
@@ -92,14 +90,14 @@ class IdentidadeService:
         the despedida uses the ones returned here.
         """
 
-        travado = await self._repository.travar_para_exclusao(credenciais.usuario.id)
+        locked = await self._repository.travar_para_exclusao(credenciais.usuario.id)
 
-        if travado is None:
+        if locked is None:
             raise NaoAutenticado
 
-        if travado.senha_alterada_em != credenciais.senha_alterada_em:
+        if locked.senha_alterada_em != credenciais.senha_alterada_em:
             raise SenhaAtualIncorreta
-        return travado.usuario
+        return locked.usuario
 
     async def encerrar(self, usuario_id: UUID, senha_descartada: str) -> None:
         """

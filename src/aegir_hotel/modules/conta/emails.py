@@ -5,7 +5,7 @@ from fastapi import Depends
 
 from aegir_hotel.core.emails import EmailService
 from aegir_hotel.modules.identidade.domain import Usuario
-from aegir_hotel.modules.reservas.domain import Reserva, format_date
+from aegir_hotel.modules.reservas.domain import Reserva, format_estadia
 
 
 class EmailExclusaoContaService:
@@ -21,11 +21,11 @@ class EmailExclusaoContaService:
             "entram mais no site.\n\n"
         )
         if canceladas:
-            estadias = "".join(
-                f"- {_estadia(reserva)}\n"
+            stays = "".join(
+                f"- {format_estadia(reserva)}\n"
                 for reserva in sorted(canceladas, key=lambda r: (r.data_check_in, r.id))
             )
-            body += f"As reservas pendentes a seguir foram canceladas:\n{estadias}\n"
+            body += f"As reservas pendentes a seguir foram canceladas:\n{stays}\n"
         body += (
             "O hotel guarda o nome, o e-mail e o histórico das reservas. Para "
             "voltar a reservar, faça um novo cadastro.\n"
@@ -34,9 +34,3 @@ class EmailExclusaoContaService:
         self._emails.send(
             to=usuario.email, subject="Conta excluída no Aegir Hotel", body=body
         )
-
-
-def _estadia(reserva: Reserva) -> str:
-    inicio = format_date(reserva.data_check_in)
-    fim = format_date(reserva.data_check_out)
-    return f"{reserva.tipo_acomodacao.nome}, {inicio} a {fim}"

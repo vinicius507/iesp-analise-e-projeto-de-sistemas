@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 
 from aegir_hotel.core.errors import DomainError
-from aegir_hotel.modules.reservas.domain import Reserva, format_date
+from aegir_hotel.modules.reservas.domain import Reserva, format_estadia
 
 
 class TipoAcomodacaoNaoEncontrado(DomainError):
@@ -54,23 +54,19 @@ class ReservasPagasPorVir(DomainError):
             super().__init__("Há reservas pagas por vir.")
             return
 
-        proxima = reservas[0]
-        estadia = (
-            f"{proxima.tipo_acomodacao.nome}, {format_date(proxima.data_check_in)} "
-            f"a {format_date(proxima.data_check_out)}"
-        )
+        stay = format_estadia(reservas[0])
         if len(reservas) == 1:
-            situacao = f"Você tem 1 reserva paga por vir: {estadia}."
-            pedido = "Cancele-a antes de excluir a conta."
+            summary = f"Você tem 1 reserva paga por vir: {stay}."
+            instruction = "Cancele-a antes de excluir a conta."
         else:
-            situacao = (
+            summary = (
                 f"Você tem {len(reservas)} reservas pagas por vir. "
-                f"A mais próxima: {estadia}."
+                f"A mais próxima: {stay}."
             )
-            pedido = "Cancele-as antes de excluir a conta."
+            instruction = "Cancele-as antes de excluir a conta."
         if prazo_encerrado:
-            pedido = (
+            instruction = (
                 "O prazo de cancelamento dessa reserva já terminou. A exclusão da "
                 "conta é possível a partir do dia seguinte ao check-in."
             )
-        super().__init__(f"{situacao} {pedido}")
+        super().__init__(f"{summary} {instruction}")

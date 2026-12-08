@@ -76,6 +76,14 @@ class Reserva(BaseModel):
         )
 
 
+def format_estadia(reserva: Reserva) -> str:
+    """The stay of the reserva, as 'Tipo, DD/MM/AAAA a DD/MM/AAAA'."""
+
+    check_in = format_date(reserva.data_check_in)
+    check_out = format_date(reserva.data_check_out)
+    return f"{reserva.tipo_acomodacao.nome}, {check_in} a {check_out}"
+
+
 def horario_check_in(data_check_in: date) -> datetime:
     """When the cliente may occupy the acomodação: 15h of the check-in date."""
 
