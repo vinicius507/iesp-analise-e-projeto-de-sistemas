@@ -139,6 +139,9 @@ class AlteracaoEmailService:
         async with self._transactions.begin():
             senha_alterada_em = await self._usuarios.travar(usuario_id)
 
+            if senha_alterada_em is None:
+                raise NaoAutenticado
+
             if senha_alterada_em != credenciais.senha_alterada_em:
                 raise SenhaAtualIncorreta
 
@@ -162,7 +165,8 @@ class AlteracaoEmailService:
         Replace the e-mail with the novo e-mail of the token, in one transaction.
 
         The usuário is locked before the token, as in every flow that writes. A
-        removed usuário takes its alterações with it, so `consumir` finds none.
+        removed usuário takes its alterações with it, so `consumir` finds none;
+        so does a conta excluída, whose e-mail no longer changes (ADR 0028).
         The open recuperações stop working: their links went to the e-mail
         atual. If another account has the novo e-mail, the rollback keeps the
         token open. `senha_alterada_em` does not change, so the renewal still
@@ -184,7 +188,9 @@ class AlteracaoEmailService:
                 if novo_email is None:
                     raise TokenConfirmacaoEmailInvalido
 
-                await self._usuarios.alterar_email(usuario_id, novo_email)
+                if await self._usuarios.alterar_email(usuario_id, novo_email) is None:
+                    raise TokenConfirmacaoEmailInvalido
+
                 await self._recuperacoes.invalidar_abertas(usuario_id)
                 await self._alteracoes.invalidar_abertas(usuario_id)
         except IntegrityError as exc:

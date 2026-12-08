@@ -10,7 +10,7 @@ from aegir_hotel.modules.identidade.cookies import (
     REFRESH_COOKIE_SCHEME,
     AuthCookiesService,
 )
-from aegir_hotel.modules.identidade.dependencies import SessaoAtual
+from aegir_hotel.modules.identidade.dependencies import SessaoAtiva, SessaoAtual
 from aegir_hotel.modules.identidade.domain import Sessao, Usuario
 from aegir_hotel.modules.identidade.errors import (
     CredenciaisInvalidas,
@@ -168,10 +168,9 @@ async def me(sessao: SessaoAtual) -> Sessao:
     responses={200: {"content": {"application/json": {"example": USUARIO_EXAMPLE}}}},
     dependencies=[Depends(require_json)],
 )
-@handles_exception(NaoAutenticado, status_code=401)
 async def change_name(
     data: AlteracaoNome,
-    sessao: SessaoAtual,
+    sessao: SessaoAtiva,
     service: Annotated[IdentidadeService, Depends()],
     cookies: Annotated[AuthCookiesService, Depends()],
 ) -> Usuario:
@@ -195,10 +194,9 @@ async def change_name(
     dependencies=[Depends(require_json)],
 )
 @handles_exception(SenhaAtualIncorreta, status_code=403)
-@handles_exception(NaoAutenticado, status_code=401)
 async def change_password(
     data: TrocaSenha,
-    sessao: SessaoAtual,
+    sessao: SessaoAtiva,
     service: Annotated[IdentidadeService, Depends()],
     cookies: Annotated[AuthCookiesService, Depends()],
 ) -> None:
@@ -224,10 +222,9 @@ async def change_password(
     dependencies=[Depends(require_json)],
 )
 @handles_exception(SenhaAtualIncorreta, status_code=403)
-@handles_exception(NaoAutenticado, status_code=401)
 async def change_email(
     data: SolicitacaoAlteracaoEmail,
-    sessao: SessaoAtual,
+    sessao: SessaoAtiva,
     service: Annotated[AlteracaoEmailService, Depends()],
 ) -> None:
     await service.solicitar(sessao.usuario.id, data)

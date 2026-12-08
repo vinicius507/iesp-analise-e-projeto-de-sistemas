@@ -17,6 +17,10 @@ def today() -> date:
     return datetime.now(HOTEL_TIMEZONE).date()
 
 
+def format_date(value: date) -> str:
+    return f"{value:%d/%m/%Y}"
+
+
 def valor_total(
     diaria_contratada: Decimal, data_check_in: date, data_check_out: date
 ) -> Decimal:
@@ -70,6 +74,14 @@ class Reserva(BaseModel):
         return valor_total(
             self.diaria_contratada, self.data_check_in, self.data_check_out
         )
+
+
+def format_estadia(reserva: Reserva) -> str:
+    """The stay of the reserva, as 'Tipo, DD/MM/AAAA a DD/MM/AAAA'."""
+
+    check_in = format_date(reserva.data_check_in)
+    check_out = format_date(reserva.data_check_out)
+    return f"{reserva.tipo_acomodacao.nome}, {check_in} a {check_out}"
 
 
 def horario_check_in(data_check_in: date) -> datetime:

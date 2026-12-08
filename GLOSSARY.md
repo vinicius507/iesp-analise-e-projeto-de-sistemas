@@ -44,7 +44,7 @@ Substituição da senha por um usuário autenticado, que comprova a senha atual.
 _Evitar_: Redefinição de senha, que é a etapa final da recuperação.
 
 **Senha atual**:
-Senha que o usuário tem no momento de uma troca de senha ou de uma alteração de e-mail, informada para comprová-la.
+Senha que o usuário tem no momento de uma troca de senha, de uma alteração de e-mail ou de uma exclusão de conta, informada para comprová-la.
 
 **Alteração de nome**:
 Substituição do nome por um usuário autenticado. A sessão de quem alterou já mostra o nome novo; as outras o recebem na próxima renovação.
@@ -65,6 +65,25 @@ Comprovante de uso único e prazo limitado, enviado ao novo e-mail na solicitaç
 
 **Aviso de alteração de e-mail**:
 Mensagem enviada ao e-mail atual na solicitação, com o novo e-mail mascarado. Não autoriza nada: orienta quem não fez a solicitação a trocar a senha.
+
+**Conta**:
+Cadastro de um usuário no site, com as credenciais, a aparência e as preferências. O histórico de reservas é do hotel, não da conta.
+
+**Exclusão de conta**:
+Exclusão, pelo próprio usuário autenticado, da sua conta. Ele comprova a senha atual. Substitui a senha pela senha descartada, apaga a aparência e as preferências e cancela as reservas pendentes. O hotel mantém o nome, o e-mail e o histórico.
+_Evitar_: Anonimização, Exclusão de usuário.
+
+**Conta excluída**:
+Conta que passou pela exclusão de conta. Não autentica nem renova a sessão. O mesmo e-mail pode fazer um novo cadastro, que cria outro usuário.
+
+**Ativo**:
+Usuário cuja conta não é uma conta excluída. Só a sessão de um usuário ativo escreve dados.
+
+**Senha descartada**:
+Senha que ninguém conhece, o Argon2 de um segredo aleatório, que substitui a senha na exclusão de conta.
+
+**Despedida**:
+Mensagem enviada ao e-mail da conta depois da exclusão de conta, com as reservas pendentes canceladas. Não autoriza nada.
 
 ## Aparência
 
@@ -128,6 +147,9 @@ Hora a partir da qual o cliente ocupa a acomodação: 15h da data de check-in, n
 
 **Horário de check-out**:
 Hora limite para o cliente deixar a acomodação: 12h da data de check-out, no fuso `Europe/Athens`.
+
+**Reserva paga por vir**:
+Reserva confirmada com data de check-in de hoje em diante, no fuso `Europe/Athens`. Bloqueia a exclusão de conta. A reserva com check-in passado e check-out futuro não é paga por vir.
 
 **Prazo de cancelamento**:
 Limite até o qual o cliente cancela uma reserva confirmada: 72 horas antes do **Horário de check-in**. Depois dele, ninguém cancela a reserva.
