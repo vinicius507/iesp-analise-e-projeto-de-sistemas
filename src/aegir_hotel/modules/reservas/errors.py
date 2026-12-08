@@ -70,7 +70,7 @@ class ReservasPagasPorVir(DomainError):
             pedido = "Cancele-as antes de excluir a conta."
         if prazo_encerrado:
             pedido = (
-                "O prazo de cancelamento dessa reserva já terminou; a conta só "
-                "poderá ser excluída depois do início da estadia."
+                "O prazo de cancelamento dessa reserva já terminou. A exclusão da "
+                "conta é possível a partir do dia seguinte ao check-in."
             )
         super().__init__(f"{situacao} {pedido}")

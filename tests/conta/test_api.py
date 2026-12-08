@@ -15,6 +15,10 @@ DESPEDIDA = "Conta excluída no Aegir Hotel"
 SENHA_INCORRETA = {"detail": "Senha atual incorreta."}
 NAO_AUTENTICADO = {"detail": "Autenticação inválida."}
 NOVO_EMAIL = "ana.lima@example.com"
+PRAZO_ENCERRADO = (
+    "O prazo de cancelamento dessa reserva já terminou. "
+    "A exclusão da conta é possível a partir do dia seguinte ao check-in."
+)
 
 
 def excluir(client, senha=SENHA, **kwargs):
@@ -353,8 +357,27 @@ def test_paid_reserva_after_its_prazo_de_cancelamento_returns_409(
     assert response.json() == {
         "detail": (
             f"Você tem 1 reserva paga por vir: {estadia(reserva)}. "
-            "O prazo de cancelamento dessa reserva já terminou; a conta só poderá "
-            "ser excluída depois do início da estadia."
+            f"{PRAZO_ENCERRADO}"
+        )
+    }
+
+
+def test_many_paid_reservas_after_the_prazo_of_the_nearest_return_409(
+    client, cliente, create_tipo, reservar, pagar
+):
+    create_tipo()
+    proxima, seguinte = reservar(inicio=1), reservar(inicio=20)
+    for reserva in (proxima, seguinte):
+        pagar(reserva["id"])
+
+    response = excluir(client)
+
+    assert response.status_code == 409
+    assert response.json() == {
+        "detail": (
+            "Você tem 2 reservas pagas por vir. "
+            f"A mais próxima: {estadia(proxima)}. "
+            f"{PRAZO_ENCERRADO}"
         )
     }
 

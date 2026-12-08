@@ -13,7 +13,7 @@ A exclusão muda dados de quatro módulos. O `ReservasService` já depende do `I
 - Toda reserva `PENDENTE` é cancelada, com a cobrança e o PIX, de qualquer data. O prazo de cancelamento não vale para ela. O evento de auditoria registra o próprio usuário como ator ([ADR 0017](0017-auditoria-de-reserva-por-trigger.md)).
 - O PIX é simulado e não transfere dinheiro, então o cancelamento não faz estorno ([ADR 0024](0024-pagamento-pix-simulado-em-modulo-proprio.md)). Com um prestador real, um PIX pago depois do cancelamento precisaria de estorno.
 - Uma reserva paga por vir bloqueia a exclusão com `409`, e nada é cancelado. A reserva com check-in hoje ainda bloqueia. Quem está hospedado agora pode excluir a conta.
-- A mensagem do `409` cita a reserva paga por vir mais próxima. Depois do prazo de cancelamento, ela diz que a exclusão só é possível depois do início da estadia.
+- A mensagem do `409` cita a reserva paga por vir mais próxima. Depois do prazo de cancelamento, ela diz que a exclusão da conta é possível a partir do dia seguinte ao check-in.
 - O access token já emitido vale até expirar, em até 5 minutos ([ADR 0001](0001-autenticacao-jwt-stateless.md)). As rotas que escrevem usam `SessaoAtiva`, que recusa com `401` a sessão de uma conta excluída. As rotas que só leem aceitam a sessão até ela expirar.
 - A exclusão trava a linha do usuário com `FOR UPDATE`. Os fluxos que escrevem dados do usuário travam a mesma linha antes com `FOR KEY SHARE`, por `IdentidadeService.exigir_ativo`. Assim, uma escrita e a exclusão ao mesmo tempo correm uma depois da outra.
 - O `FOR KEY SHARE` só conflita com o `FOR UPDATE`. A alteração de nome e a troca de senha, que usam `FOR NO KEY UPDATE`, não esperam a criação de uma reserva, e ela não espera por elas.
