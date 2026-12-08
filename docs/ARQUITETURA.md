@@ -94,7 +94,7 @@ O exemplo vigente da composição é o módulo [`health`](../src/aegir_hotel/mod
 
 O `EmailService` de `core/emails.py` agenda o envio em `BackgroundTasks`, e o caso de uso só o chama depois do commit. A entrega não é garantida: a falha fica no log, só com o tipo da exceção, sem reenvio nem outbox. Não há autenticação nem TLS no SMTP atual, destinado ao Mailpit local ([ADR 0019](adr/0019-envio-de-email-sem-garantia-de-entrega.md)).
 
-Há quatro usos do `EmailService`: a recuperação de senha e a alteração de e-mail, na identidade, a confirmação da reserva, em `reservas/emails.py`, enviada depois do commit da confirmação pelo pagamento, e a despedida da exclusão de conta, em `conta/emails.py`, com as reservas canceladas. Para obter o nome e o e-mail do cliente, `reservas` usa `IdentidadeService.buscar_usuario`, uma leitura pública da identidade que não abre transação, como o `CatalogoService` ([ADR 0022](adr/0022-leitura-do-catalogo-por-servico-publico.md)).
+Há quatro usos do `EmailService`. A identidade envia a recuperação de senha e a alteração de e-mail. `reservas/emails.py` envia a confirmação da reserva depois do commit da confirmação pelo pagamento, e `conta/emails.py` envia a despedida da exclusão de conta, com as reservas canceladas. Para obter o nome e o e-mail do cliente, `reservas` usa `IdentidadeService.buscar_usuario`, uma leitura pública da identidade que não abre transação, como o `CatalogoService` ([ADR 0022](adr/0022-leitura-do-catalogo-por-servico-publico.md)).
 
 ## Estado no processo
 
