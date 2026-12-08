@@ -9,7 +9,7 @@ from aegir_hotel.modules.conta.schemas import ExclusaoConta
 from aegir_hotel.modules.conta.service import ContaService
 from aegir_hotel.modules.identidade.cookies import AuthCookiesService
 from aegir_hotel.modules.identidade.dependencies import SessaoAtiva
-from aegir_hotel.modules.identidade.errors import NaoAutenticado, SenhaAtualIncorreta
+from aegir_hotel.modules.identidade.errors import SenhaAtualIncorreta
 from aegir_hotel.modules.reservas.errors import ReservasPagasPorVir
 
 TAGS = [
@@ -49,7 +49,6 @@ router = APIRouter(prefix="/conta", tags=[tag["name"] for tag in TAGS])
         "liberar a exclusão."
     ),
 )
-@handles_exception(NaoAutenticado, status_code=401)
 async def excluir_conta(
     data: ExclusaoConta,
     sessao: SessaoAtiva,

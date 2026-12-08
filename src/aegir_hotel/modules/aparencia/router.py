@@ -25,7 +25,6 @@ from aegir_hotel.modules.aparencia.imagens import FORMATS
 from aegir_hotel.modules.aparencia.schemas import AlteracaoAparencia
 from aegir_hotel.modules.aparencia.service import AparenciaService
 from aegir_hotel.modules.identidade.dependencies import SessaoAtiva, SessaoAtual
-from aegir_hotel.modules.identidade.errors import NaoAutenticado
 
 
 class UnsupportedImageTypeError(Exception):
@@ -149,7 +148,6 @@ async def consultar_aparencia(
     dependencies=[Depends(require_json)],
 )
 @handles_exception(ImagemProntaNaoEncontrada, status_code=404)
-@handles_exception(NaoAutenticado, status_code=401)
 async def alterar_aparencia(
     data: AlteracaoAparencia,
     sessao: SessaoAtiva,
@@ -167,7 +165,6 @@ async def alterar_aparencia(
     openapi_extra=IMAGEM_ENVIADA_BODY,
 )
 @handles_image_upload
-@handles_exception(NaoAutenticado, status_code=401)
 async def enviar_avatar(
     request: Request,
     sessao: SessaoAtiva,
@@ -203,7 +200,6 @@ async def ler_avatar(
     openapi_extra=IMAGEM_ENVIADA_BODY,
 )
 @handles_image_upload
-@handles_exception(NaoAutenticado, status_code=401)
 async def enviar_capa(
     request: Request,
     sessao: SessaoAtiva,

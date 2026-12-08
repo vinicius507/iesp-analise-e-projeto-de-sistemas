@@ -3,10 +3,8 @@ from typing import Annotated
 from fastapi import Depends
 
 from aegir_hotel.http.dependencies import require_json
-from aegir_hotel.http.errors import handles_exception
 from aegir_hotel.http.routing import APIRouter
 from aegir_hotel.modules.identidade.dependencies import SessaoAtiva, SessaoAtual
-from aegir_hotel.modules.identidade.errors import NaoAutenticado
 from aegir_hotel.modules.preferencias.domain import Preferencias
 from aegir_hotel.modules.preferencias.schemas import AlteracaoPreferencias
 from aegir_hotel.modules.preferencias.service import PreferenciasService
@@ -73,7 +71,6 @@ async def consultar_preferencias(
     },
     dependencies=[Depends(require_json)],
 )
-@handles_exception(NaoAutenticado, status_code=401)
 async def alterar_preferencias(
     data: AlteracaoPreferencias,
     sessao: SessaoAtiva,
